@@ -5,6 +5,7 @@ import (
 	"context"
 	"sync"
 
+	"github.com/denkhaus/forgejo-cli/internal/auth"
 	"github.com/denkhaus/forgejo-cli/internal/config"
 	"github.com/denkhaus/forgejo-cli/internal/forgejo"
 	"github.com/denkhaus/forgejo-cli/internal/hint"
@@ -46,9 +47,12 @@ func (p *containerImpl) GetInjector() do.Injector {
 }
 
 // RegisterServices registers all services in the dependency injection container
-func (p *containerImpl) RegisterServices(ctx context.Context) do.Injector {
+func (p *containerImpl) RegisterServices(_ context.Context) do.Injector {
 	// Register config service first (other services depend on it)
 	do.Provide(p.injector, config.ProvideService)
+
+	// Register auth service (depends on config)
+	do.Provide(p.injector, auth.ProvideService)
 
 	// Register core services
 	do.Provide(p.injector, forgejo.ProvideService)
@@ -66,10 +70,9 @@ func (p *containerImpl) Shutdown() {
 // GetOrCreateInjector returns the singleton DI container.
 // This is the recommended way to access the DI container
 // if no injector instance is in the scope of the code in question.
-func GetOrCreateInjector() do.Injector {
+func GetOrCreateInjector(ctx context.Context) do.Injector {
 	once.Do(func() {
 		container := NewContainer()
-		ctx := context.Background()
 		instance = container.RegisterServices(ctx)
 	})
 	return instance
@@ -79,7 +82,7 @@ func GetOrCreateInjector() do.Injector {
 //
 // Usage:
 //
-//	cfg := di.MustInvoke[config.ConfigService]()
-func MustInvoke[T any]() T {
-	return do.MustInvoke[T](GetOrCreateInjector())
+//	cfg := di.MustInvoke[config.ConfigService](context.Background())
+func MustInvoke[T any](ctx context.Context) T {
+	return do.MustInvoke[T](GetOrCreateInjector(ctx))
 }

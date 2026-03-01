@@ -62,7 +62,9 @@ func TestLogoutPurge(t *testing.T) {
 		URL:   "https://test.com",
 		Token: "test-token",
 	}
-	config.SaveFileConfig(configPath, cfg)
+	if err := config.SaveFileConfig(configPath, cfg); err != nil {
+		t.Fatalf("failed to create test config: %v", err)
+	}
 
 	injector := do.New()
 	do.ProvideValue(injector, configPath)

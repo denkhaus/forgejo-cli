@@ -28,7 +28,7 @@ type authImpl struct {
 var _ AuthService = (*authImpl)(nil)
 
 // ProvideService creates and returns an AuthService instance.
-func ProvideService(injector do.Injector) (AuthService, error) {
+func ProvideService(_ do.Injector) (AuthService, error) {
 	configPath, err := config.GetConfigPath()
 	if err != nil {
 		return nil, fmt.Errorf("getting config path: %w", err)

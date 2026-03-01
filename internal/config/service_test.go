@@ -20,11 +20,11 @@ func TestProvideService(t *testing.T) {
 		wantToken  string
 		wantFormat string
 		wantHints  bool
+		wantErr    bool
 	}{
 		{
-			name:       "default values",
-			wantFormat: "text",
-			wantHints:  true,
+			name:    "default values (no config)",
+			wantErr: true, // Now requires FORGEJO_URL and FORGEJO_TOKEN
 		},
 		{
 			name:       "with forgejo config",
@@ -34,18 +34,29 @@ func TestProvideService(t *testing.T) {
 			wantToken:  "test-token",
 			wantFormat: "text",
 			wantHints:  true,
+			wantErr:    false,
 		},
 		{
 			name:       "with json output",
+			envURL:     "https://forgejo.example.com",
+			envToken:   "test-token",
 			envFormat:  "json",
+			wantURL:    "https://forgejo.example.com",
+			wantToken:  "test-token",
 			wantFormat: "json",
 			wantHints:  true,
+			wantErr:    false,
 		},
 		{
 			name:       "with hints disabled",
+			envURL:     "https://forgejo.example.com",
+			envToken:   "test-token",
 			envNoHints: "true",
+			wantURL:    "https://forgejo.example.com",
+			wantToken:  "test-token",
 			wantFormat: "text",
 			wantHints:  false,
+			wantErr:    false,
 		},
 	}
 
@@ -80,8 +91,12 @@ func TestProvideService(t *testing.T) {
 			// Create service
 			injector := do.New()
 			svc, err := ProvideService(injector)
-			if err != nil {
-				t.Fatalf("ProvideService() error = %v", err)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("ProvideService() error = %v, wantErr %v", err, tt.wantErr)
+			}
+
+			if tt.wantErr {
+				return
 			}
 
 			// Verify interface compliance
@@ -105,24 +120,19 @@ func TestProvideService(t *testing.T) {
 }
 
 func TestConfigServiceDefaults(t *testing.T) {
-	// Clear all relevant env vars
+	// Test that config service requires credentials
 	_ = os.Unsetenv("FORGEJO_URL")
 	_ = os.Unsetenv("FORGEJO_TOKEN")
 	_ = os.Unsetenv("OUTPUT_FORMAT")
 	_ = os.Unsetenv("OUTPUT_NO_HINTS")
 
 	injector := do.New()
-	svc, err := ProvideService(injector)
-	if err != nil {
-		t.Fatalf("ProvideService() error = %v", err)
+	_, err := ProvideService(injector)
+	if err == nil {
+		t.Fatal("ProvideService() should fail without FORGEJO_URL and FORGEJO_TOKEN")
 	}
-
-	// Test defaults
-	if svc.GetOutputFormat() != "text" {
-		t.Errorf("Default output format should be 'text', got %v", svc.GetOutputFormat())
-	}
-	if !svc.IsHintsEnabled() {
-		t.Errorf("Hints should be enabled by default")
+	if !errors.Is(err, ErrNoConfig) {
+		t.Errorf("expected ErrNoConfig, got: %v", err)
 	}
 }
 
