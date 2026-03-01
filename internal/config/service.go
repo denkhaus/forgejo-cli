@@ -2,6 +2,8 @@
 package config
 
 import (
+	"fmt"
+
 	"github.com/kelseyhightower/envconfig"
 	"github.com/samber/do/v2"
 )
@@ -18,61 +20,99 @@ type outputConfig struct {
 	NoHints bool   `envconfig:"NO_HINTS"`
 }
 
+// envConfig holds all environment-based configuration
+type envConfig struct {
+	Forgejo forgejoConfig `envconfig:"FORGEJO"`
+	Output  outputConfig  `envconfig:"OUTPUT"`
+}
+
 // ConfigService defines the interface for application configuration.
 type ConfigService interface {
-	// Forgejo configuration
 	GetForgejoURL() string
 	GetForgejoToken() string
-
-	// Output configuration
 	GetOutputFormat() string
 	IsHintsEnabled() bool
 }
 
 // configImpl is the private implementation of ConfigService.
-// IMPORTANT: Implementation MUST be private
 type configImpl struct {
-	// Forgejo subconfig - loads FORGEJO_* prefixed environment variables
-	Forgejo forgejoConfig `envconfig:"FORGEJO"`
-
-	// Output subconfig - loads OUTPUT_* prefixed environment variables
-	Output outputConfig `envconfig:"OUTPUT"`
+	env  envConfig
+	file *fileConfig
 }
 
 // Ensure configImpl implements ConfigService at compile time
 var _ ConfigService = (*configImpl)(nil)
 
 // ProvideService creates and returns a ConfigService instance.
-// This follows the DI pattern with the standard constructor signature.
-func ProvideService(injector do.Injector) (ConfigService, error) {
-	cfg := &configImpl{}
-	if err := envconfig.Process("", cfg); err != nil {
-		return nil, err
+func ProvideService(_ do.Injector) (ConfigService, error) {
+	return provideServiceWithPath(nil)
+}
+
+// provideServiceWithPath creates a ConfigService with a custom config path (for testing).
+func provideServiceWithPath(injector do.Injector) (ConfigService, error) {
+	cfg := &configImpl{
+		file: &fileConfig{},
 	}
+
+	configPath, err := getConfigPath()
+	if err != nil {
+		return nil, fmt.Errorf("getting config path: %w", err)
+	}
+
+	// Check if a custom path was provided via DI
+	if injector != nil {
+		if customPath, err := do.Invoke[string](injector); err == nil && customPath != "" {
+			configPath = customPath
+		}
+	}
+
+	// 1. Load file config (if exists)
+	fileCfg, err := loadFileConfig(configPath)
+	if err != nil {
+		return nil, fmt.Errorf("loading file config: %w", err)
+	}
+	cfg.file = fileCfg
+
+	// 2. Load env config (overrides file)
+	if err := envconfig.Process("", &cfg.env); err != nil {
+		return nil, fmt.Errorf("processing env config: %w", err)
+	}
+
+	// 3. Validate: at least one source provides credentials
+	if cfg.GetForgejoURL() == "" || cfg.GetForgejoToken() == "" {
+		return nil, ErrNoConfig
+	}
+
 	return cfg, nil
 }
 
 // GetForgejoURL returns the Forgejo server URL.
+// Environment variable takes precedence over file config.
 func (p *configImpl) GetForgejoURL() string {
-	return p.Forgejo.URL
+	if p.env.Forgejo.URL != "" {
+		return p.env.Forgejo.URL
+	}
+	return p.file.URL
 }
 
 // GetForgejoToken returns the Forgejo API token.
+// Environment variable takes precedence over file config.
 func (p *configImpl) GetForgejoToken() string {
-	return p.Forgejo.Token
+	if p.env.Forgejo.Token != "" {
+		return p.env.Forgejo.Token
+	}
+	return p.file.Token
 }
 
 // GetOutputFormat returns the default output format.
-// Defaults to "text" if not set.
 func (p *configImpl) GetOutputFormat() string {
-	if p.Output.Format == "" {
+	if p.env.Output.Format == "" {
 		return "text"
 	}
-	return p.Output.Format
+	return p.env.Output.Format
 }
 
 // IsHintsEnabled returns whether hints should be displayed.
-// Defaults to true (hints enabled).
 func (p *configImpl) IsHintsEnabled() bool {
-	return !p.Output.NoHints
+	return !p.env.Output.NoHints
 }

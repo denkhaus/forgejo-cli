@@ -1,0 +1,231 @@
+package config
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/samber/do/v2"
+)
+
+func TestProvideService(t *testing.T) {
+	tests := []struct {
+		name       string
+		envURL     string
+		envToken   string
+		envFormat  string
+		envNoHints string
+		wantURL    string
+		wantToken  string
+		wantFormat string
+		wantHints  bool
+	}{
+		{
+			name:       "default values",
+			wantFormat: "text",
+			wantHints:  true,
+		},
+		{
+			name:       "with forgejo config",
+			envURL:     "https://forgejo.example.com",
+			envToken:   "test-token",
+			wantURL:    "https://forgejo.example.com",
+			wantToken:  "test-token",
+			wantFormat: "text",
+			wantHints:  true,
+		},
+		{
+			name:       "with json output",
+			envFormat:  "json",
+			wantFormat: "json",
+			wantHints:  true,
+		},
+		{
+			name:       "with hints disabled",
+			envNoHints: "true",
+			wantFormat: "text",
+			wantHints:  false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Set environment variables
+			if tt.envURL != "" {
+				if err := os.Setenv("FORGEJO_URL", tt.envURL); err != nil {
+					t.Fatalf("Setenv failed: %v", err)
+				}
+				defer func() { _ = os.Unsetenv("FORGEJO_URL") }()
+			}
+			if tt.envToken != "" {
+				if err := os.Setenv("FORGEJO_TOKEN", tt.envToken); err != nil {
+					t.Fatalf("Setenv failed: %v", err)
+				}
+				defer func() { _ = os.Unsetenv("FORGEJO_TOKEN") }()
+			}
+			if tt.envFormat != "" {
+				if err := os.Setenv("OUTPUT_FORMAT", tt.envFormat); err != nil {
+					t.Fatalf("Setenv failed: %v", err)
+				}
+				defer func() { _ = os.Unsetenv("OUTPUT_FORMAT") }()
+			}
+			if tt.envNoHints != "" {
+				if err := os.Setenv("OUTPUT_NO_HINTS", tt.envNoHints); err != nil {
+					t.Fatalf("Setenv failed: %v", err)
+				}
+				defer func() { _ = os.Unsetenv("OUTPUT_NO_HINTS") }()
+			}
+
+			// Create service
+			injector := do.New()
+			svc, err := ProvideService(injector)
+			if err != nil {
+				t.Fatalf("ProvideService() error = %v", err)
+			}
+
+			// Verify interface compliance
+			var _ = svc
+
+			// Check values
+			if got := svc.GetForgejoURL(); got != tt.wantURL {
+				t.Errorf("GetForgejoURL() = %v, want %v", got, tt.wantURL)
+			}
+			if got := svc.GetForgejoToken(); got != tt.wantToken {
+				t.Errorf("GetForgejoToken() = %v, want %v", got, tt.wantToken)
+			}
+			if got := svc.GetOutputFormat(); got != tt.wantFormat {
+				t.Errorf("GetOutputFormat() = %v, want %v", got, tt.wantFormat)
+			}
+			if got := svc.IsHintsEnabled(); got != tt.wantHints {
+				t.Errorf("IsHintsEnabled() = %v, want %v", got, tt.wantHints)
+			}
+		})
+	}
+}
+
+func TestConfigServiceDefaults(t *testing.T) {
+	// Clear all relevant env vars
+	_ = os.Unsetenv("FORGEJO_URL")
+	_ = os.Unsetenv("FORGEJO_TOKEN")
+	_ = os.Unsetenv("OUTPUT_FORMAT")
+	_ = os.Unsetenv("OUTPUT_NO_HINTS")
+
+	injector := do.New()
+	svc, err := ProvideService(injector)
+	if err != nil {
+		t.Fatalf("ProvideService() error = %v", err)
+	}
+
+	// Test defaults
+	if svc.GetOutputFormat() != "text" {
+		t.Errorf("Default output format should be 'text', got %v", svc.GetOutputFormat())
+	}
+	if !svc.IsHintsEnabled() {
+		t.Errorf("Hints should be enabled by default")
+	}
+}
+
+func TestEnvOverridesFile(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+	content := `url: https://file.example.com
+token: file-token
+`
+	if err := os.WriteFile(configPath, []byte(content), 0600); err != nil {
+		t.Fatalf("failed to write test config: %v", err)
+	}
+
+	t.Setenv("FORGEJO_URL", "https://env.example.com")
+	t.Setenv("FORGEJO_TOKEN", "env-token")
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, provideServiceWithPath)
+
+	cfg, err := do.Invoke[ConfigService](injector)
+	if err != nil {
+		t.Fatalf("failed to create config service: %v", err)
+	}
+
+	if cfg.GetForgejoURL() != "https://env.example.com" {
+		t.Errorf("GetForgejoURL() = %v, want https://env.example.com", cfg.GetForgejoURL())
+	}
+	if cfg.GetForgejoToken() != "env-token" {
+		t.Errorf("GetForgejoToken() = %v, want env-token", cfg.GetForgejoToken())
+	}
+}
+
+func TestFileOnlyConfig(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+	content := `url: https://file.example.com
+token: file-token
+`
+	if err := os.WriteFile(configPath, []byte(content), 0600); err != nil {
+		t.Fatalf("failed to write test config: %v", err)
+	}
+
+	t.Setenv("FORGEJO_URL", "")
+	t.Setenv("FORGEJO_TOKEN", "")
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, provideServiceWithPath)
+
+	cfg, err := do.Invoke[ConfigService](injector)
+	if err != nil {
+		t.Fatalf("failed to create config service: %v", err)
+	}
+
+	if cfg.GetForgejoURL() != "https://file.example.com" {
+		t.Errorf("GetForgejoURL() = %v, want https://file.example.com", cfg.GetForgejoURL())
+	}
+	if cfg.GetForgejoToken() != "file-token" {
+		t.Errorf("GetForgejoToken() = %v, want file-token", cfg.GetForgejoToken())
+	}
+}
+
+func TestEnvOnlyConfig(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "nonexistent.yaml")
+
+	t.Setenv("FORGEJO_URL", "https://env.example.com")
+	t.Setenv("FORGEJO_TOKEN", "env-token")
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, provideServiceWithPath)
+
+	cfg, err := do.Invoke[ConfigService](injector)
+	if err != nil {
+		t.Fatalf("failed to create config service: %v", err)
+	}
+
+	if cfg.GetForgejoURL() != "https://env.example.com" {
+		t.Errorf("GetForgejoURL() = %v, want https://env.example.com", cfg.GetForgejoURL())
+	}
+	if cfg.GetForgejoToken() != "env-token" {
+		t.Errorf("GetForgejoToken() = %v, want env-token", cfg.GetForgejoToken())
+	}
+}
+
+func TestMissingBothSources(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "nonexistent.yaml")
+
+	t.Setenv("FORGEJO_URL", "")
+	t.Setenv("FORGEJO_TOKEN", "")
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, provideServiceWithPath)
+
+	_, err := do.Invoke[ConfigService](injector)
+	if err == nil {
+		t.Fatal("expected error when no config available")
+	}
+	if !errors.Is(err, ErrNoConfig) {
+		t.Errorf("expected ErrNoConfig, got: %v", err)
+	}
+}
