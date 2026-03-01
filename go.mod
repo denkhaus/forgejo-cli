@@ -9,6 +9,7 @@ require (
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/samber/do/v2 v2.0.0
 	github.com/urfave/cli/v3 v3.6.2
+	go.uber.org/mock v0.6.0
 )
 
 require (
