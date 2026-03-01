@@ -15,6 +15,7 @@ import (
 func CloseCmd() *cli.Command {
 	return &cli.Command{
 		Name:      "close",
+		Aliases:   []string{"c"},
 		Usage:     "Close an issue",
 		ArgsUsage: "<issue-number>",
 		Flags: []cli.Flag{
@@ -52,8 +53,8 @@ func closeAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("invalid issue number", 1)
 	}
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	// Add comment if provided
 	if comment := cmd.String("comment"); comment != "" {

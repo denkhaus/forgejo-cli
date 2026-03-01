@@ -35,6 +35,14 @@ func MergeCmd() *cli.Command {
 				Name:  "commit-message",
 				Usage: "Custom commit message",
 			},
+			&cli.BoolFlag{
+				Name:  "delete-branch",
+				Usage: "Delete branch after merging",
+			},
+			&cli.StringFlag{
+				Name:  "comment",
+				Usage: "Add a comment when merging",
+			},
 		},
 		Action: mergeAction,
 	}
@@ -60,8 +68,25 @@ func mergeAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("invalid PR number", 1)
 	}
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	// Get PR info first (for branch name if deleting)
+	pr, err := forgejoSvc.GetPullRequest(owner, repo, index)
+	if err != nil {
+		outputSvc.PrintError(err)
+		return cli.Exit("", 1)
+	}
+
+	// Add comment if provided
+	if comment := cmd.String("comment"); comment != "" {
+		_, err := forgejoSvc.CreateIssueComment(owner, repo, index, forgejo_sdk.CreateIssueCommentOption{
+			Body: comment,
+		})
+		if err != nil {
+			outputSvc.Print(fmt.Sprintf("Warning: Failed to add comment: %v", err))
+		}
+	}
 
 	// Determine merge style
 	mergeStyle := forgejo_sdk.MergeStyleMerge
@@ -83,6 +108,15 @@ func mergeAction(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
+	}
+
+	// Delete branch if requested
+	if cmd.Bool("delete-branch") && pr.Head != nil && pr.Head.Ref != "" {
+		if err := forgejoSvc.DeleteBranch(owner, repo, pr.Head.Ref); err != nil {
+			outputSvc.Print(fmt.Sprintf("Warning: Failed to delete branch '%s': %v", pr.Head.Ref, err))
+		} else {
+			outputSvc.Print(fmt.Sprintf("Deleted branch: %s", pr.Head.Ref))
+		}
 	}
 
 	outputSvc.PrintSuccess(fmt.Sprintf("Merged PR #%d", index))

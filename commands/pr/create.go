@@ -3,8 +3,10 @@ package pr
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/forgejo"
 	"github.com/denkhaus/forgejo-cli/internal/output"
@@ -41,6 +43,10 @@ func CreateCmd() *cli.Command {
 				Usage: "Base branch (target)",
 				Value: "main",
 			},
+			&cli.StringFlag{
+				Name:  "label",
+				Usage: "Labels to add (comma-separated)",
+			},
 		},
 		Action: createAction,
 	}
@@ -57,8 +63,8 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.CreatePullRequestOption{
 		Title: cmd.String("title"),
@@ -71,6 +77,22 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
+	}
+
+	// Add labels if specified
+	if labels := cmd.String("label"); labels != "" {
+		labelList := strings.Split(labels, ",")
+		for _, label := range labelList {
+			label = strings.TrimSpace(label)
+			if label != "" {
+				_, err := forgejoSvc.AddIssueLabels(owner, repo, pr.Index, models.IssueLabelsOption{
+					Labels: []any{label},
+				})
+				if err != nil {
+					outputSvc.Print(fmt.Sprintf("Warning: Failed to add label '%s': %v", label, err))
+				}
+			}
+		}
 	}
 
 	if outputSvc.IsJSONMode() {

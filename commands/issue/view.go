@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/forgejo"
 	"github.com/denkhaus/forgejo-cli/internal/output"
@@ -27,6 +28,10 @@ func ViewCmd() *cli.Command {
 			&cli.BoolFlag{
 				Name:  "comments",
 				Usage: "Show comments",
+			},
+			&cli.BoolFlag{
+				Name:  "deps",
+				Usage: "Show issue dependencies",
 			},
 		},
 		Action: viewAction,
@@ -53,8 +58,8 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("invalid issue number", 1)
 	}
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	issue, err := forgejoSvc.GetIssue(owner, repo, index)
 	if err != nil {
@@ -67,9 +72,9 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	// Text output - minimal format
-	status := "open"
-	if issue.State == "closed" {
-		status = "closed"
+	status := constants.StateOpen
+	if string(issue.State) == constants.StateClosed {
+		status = constants.StateClosed
 	}
 	outputSvc.Print(fmt.Sprintf("Issue #%d: %s", issue.Index, issue.Title))
 	outputSvc.Print(fmt.Sprintf("Status: %s | Author: %s", status, issue.User.UserName))
@@ -86,6 +91,29 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 			outputSvc.Print("--- Comments ---")
 			for _, c := range comments {
 				outputSvc.Print(fmt.Sprintf("%s: %s", c.User.UserName, c.Body))
+			}
+		}
+	}
+
+	// Show dependencies if requested
+	if cmd.Bool("deps") {
+		// Get issues this issue depends on
+		deps, err := forgejoSvc.ListIssueDependencies(owner, repo, index, forgejo_sdk.ListDependenciesOptions{})
+		if err == nil && len(deps) > 0 {
+			outputSvc.Print("")
+			outputSvc.Print("--- Depends on ---")
+			for _, dep := range deps {
+				outputSvc.Print(fmt.Sprintf("#%d: %s", dep.Index, dep.Title))
+			}
+		}
+
+		// Get issues that depend on this issue (blocked by)
+		blockedBy, err := forgejoSvc.ListIssueBlockedBy(owner, repo, index)
+		if err == nil && len(blockedBy) > 0 {
+			outputSvc.Print("")
+			outputSvc.Print("--- Blocked by ---")
+			for _, blocker := range blockedBy {
+				outputSvc.Print(fmt.Sprintf("#%d: %s", blocker.Index, blocker.Title))
 			}
 		}
 	}

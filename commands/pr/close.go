@@ -15,6 +15,7 @@ import (
 func CloseCmd() *cli.Command {
 	return &cli.Command{
 		Name:      "close",
+		Aliases:   []string{"c"},
 		Usage:     "Close a pull request",
 		ArgsUsage: "<pr-number>",
 		Flags: []cli.Flag{
@@ -22,6 +23,10 @@ func CloseCmd() *cli.Command {
 				Name:    "repo",
 				Usage:   "Repository in owner/repo format",
 				Sources: cli.EnvVars("FORGEJO_REPO"),
+			},
+			&cli.StringFlag{
+				Name:  "comment",
+				Usage: "Add a comment when closing",
 			},
 		},
 		Action: closeAction,
@@ -48,8 +53,19 @@ func closeAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("invalid PR number", 1)
 	}
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	// Add comment if provided
+	if comment := cmd.String("comment"); comment != "" {
+		_, err := forgejoSvc.CreateIssueComment(owner, repo, index, forgejo_sdk.CreateIssueCommentOption{
+			Body: comment,
+		})
+		if err != nil {
+			outputSvc.PrintError(err)
+			return cli.Exit("", 1)
+		}
+	}
 
 	// Close the PR
 	state := forgejo_sdk.StateClosed

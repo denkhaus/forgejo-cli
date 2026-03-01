@@ -41,6 +41,8 @@ type ForgejoService interface {
 	CreatePullRequest(owner, repo string, opts forgejo_sdk.CreatePullRequestOption) (*models.PullRequest, error)
 	UpdatePullRequest(owner, repo string, index int64, opts forgejo_sdk.EditPullRequestOption) (*models.PullRequest, error)
 	MergePullRequest(owner, repo string, index int64, opts forgejo_sdk.MergePullRequestOption) (bool, error)
+	ListPRCommits(owner, repo string, index int64, opts forgejo_sdk.ListPullRequestCommitsOptions) ([]*models.Commit, error)
+	ListPRFiles(owner, repo string, index int64, opts forgejo_sdk.ListPullRequestFilesOptions) ([]*models.ChangedFile, error)
 
 	// Repository operations
 	GetRepo(owner, repo string) (*models.Repository, error)
@@ -190,6 +192,16 @@ func (p *forgejoImpl) UpdatePullRequest(owner, repo string, index int64, opts fo
 func (p *forgejoImpl) MergePullRequest(owner, repo string, index int64, opts forgejo_sdk.MergePullRequestOption) (bool, error) {
 	merged, _, err := p.client.MergePullRequest(owner, repo, index, opts)
 	return merged, err
+}
+
+func (p *forgejoImpl) ListPRCommits(owner, repo string, index int64, opts forgejo_sdk.ListPullRequestCommitsOptions) ([]*models.Commit, error) {
+	commits, _, err := p.client.ListPullRequestCommits(owner, repo, index, opts)
+	return commits, err
+}
+
+func (p *forgejoImpl) ListPRFiles(owner, repo string, index int64, opts forgejo_sdk.ListPullRequestFilesOptions) ([]*models.ChangedFile, error) {
+	files, _, err := p.client.ListPullRequestFiles(owner, repo, index, opts)
+	return files, err
 }
 
 // Repository operations

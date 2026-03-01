@@ -28,6 +28,10 @@ func ListCmd() *cli.Command {
 				Usage: "Maximum number of branches to list",
 				Value: 20,
 			},
+			&cli.BoolFlag{
+				Name:  "protected",
+				Usage: "Show only protected branches",
+			},
 		},
 		Action: listAction,
 	}
@@ -45,9 +49,10 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	limit := cmd.Int("limit")
+	protectedOnly := cmd.Bool("protected")
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.ListRepoBranchesOptions{
 		ListOptions: forgejo_sdk.ListOptions{
@@ -57,7 +62,9 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	branches, err := forgejoSvc.ListBranches(owner, repo, opts)
 	if err != nil {
-		outputSvc.PrintError(err)
+		if printErr := outputSvc.PrintError(err); printErr != nil {
+			return cli.Exit(printErr.Error(), 1)
+		}
 		return cli.Exit("", 1)
 	}
 
@@ -65,9 +72,23 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		return outputSvc.Print(branches)
 	}
 
-	// Text output - minimal format
+	// Text output - show branch name and commit SHA
 	for _, branch := range branches {
-		fmt.Printf("%s\n", branch.Name)
+		// Filter by protected if requested
+		if protectedOnly && !branch.Protected {
+			continue
+		}
+
+		var output string
+		if branch.Commit != nil && branch.Commit.ID != "" {
+			output = fmt.Sprintf("%s\t%s", branch.Name, branch.Commit.ID)
+		} else {
+			output = branch.Name
+		}
+
+		if printErr := outputSvc.Print(output); printErr != nil {
+			return printErr
+		}
 	}
 
 	return nil
