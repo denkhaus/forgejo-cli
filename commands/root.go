@@ -1,4 +1,4 @@
-// Package cmd contains the CLI commands for forgejo-cli.
+// Package commands contains the CLI commands for forgejo-cli.
 package commands
 
 import (
@@ -10,6 +10,7 @@ import (
 	"github.com/denkhaus/forgejo-cli/commands/pr"
 	"github.com/denkhaus/forgejo-cli/commands/repo"
 	"github.com/denkhaus/forgejo-cli/internal/di"
+	"github.com/denkhaus/forgejo-cli/internal/hint"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/urfave/cli/v3"
 )
@@ -28,9 +29,9 @@ func Execute() error {
 				Name:    "json",
 				Aliases: []string{"j"},
 				Usage:   "Output in JSON format",
-				Action: func(ctx context.Context, cmd *cli.Command, val bool) error {
+				Action: func(ctx context.Context, _ *cli.Command, val bool) error {
 					if val {
-						outSvc := di.MustInvoke[output.OutputService]()
+						outSvc := di.MustInvoke[output.OutputService](ctx)
 						outSvc.SetJSONMode(true)
 					}
 					return nil
@@ -39,28 +40,30 @@ func Execute() error {
 			&cli.BoolFlag{
 				Name:  "no-hints",
 				Usage: "Disable helpful hints on errors",
-				Action: func(ctx context.Context, cmd *cli.Command, val bool) error {
+				Action: func(ctx context.Context, _ *cli.Command, val bool) error {
 					if val {
-						// Hint service will be disabled via output service
-						// This is handled at the service level
+						hintSvc := di.MustInvoke[hint.HintService](ctx)
+						hintSvc.SetEnabled(false)
 					}
 					return nil
 				},
 			},
 		},
 		Commands: []*cli.Command{
+			LoginCmd(),
+			LogoutCmd(),
 			issue.Command(),
 			pr.Command(),
 			repo.Command(),
 			branch.Command(),
 			VersionCmd(),
 		},
-		Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
+		Before: func(ctx context.Context, _ *cli.Command) (context.Context, error) {
 			// Initialize DI container
-			_ = di.GetOrCreateInjector()
+			_ = di.GetOrCreateInjector(ctx)
 			return ctx, nil
 		},
-		After: func(ctx context.Context, cmd *cli.Command) error {
+		After: func(_ context.Context, _ *cli.Command) error {
 			// Cleanup is handled by the DI container
 			return nil
 		},
