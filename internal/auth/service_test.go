@@ -1,0 +1,89 @@
+package auth
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/denkhaus/forgejo-cli/internal/config"
+	"github.com/samber/do/v2"
+)
+
+func TestLoginInvalidURL(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, provideServiceWithConfigPath)
+
+	authSvc, _ := do.Invoke[AuthService](injector)
+
+	_, err := authSvc.Login("not-a-valid-url", "token")
+	if err == nil {
+		t.Fatal("Login() should fail with invalid URL")
+	}
+}
+
+func TestLogout(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+
+	cfg := &config.FileConfig{
+		URL:   "https://test.com",
+		Token: "test-token",
+	}
+	if err := config.SaveFileConfig(configPath, cfg); err != nil {
+		t.Fatalf("failed to create test config: %v", err)
+	}
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, provideServiceWithConfigPath)
+
+	authSvc, _ := do.Invoke[AuthService](injector)
+
+	err := authSvc.Logout(false)
+	if err != nil {
+		t.Fatalf("Logout() error = %v", err)
+	}
+
+	if _, err := os.Stat(configPath); !os.IsNotExist(err) {
+		t.Error("Logout() did not remove config file")
+	}
+}
+
+func TestLogoutPurge(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+	configDir := filepath.Dir(configPath)
+
+	cfg := &config.FileConfig{
+		URL:   "https://test.com",
+		Token: "test-token",
+	}
+	config.SaveFileConfig(configPath, cfg)
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, provideServiceWithConfigPath)
+
+	authSvc, _ := do.Invoke[AuthService](injector)
+
+	err := authSvc.Logout(true)
+	if err != nil {
+		t.Fatalf("Logout(true) error = %v", err)
+	}
+
+	if _, err := os.Stat(configDir); !os.IsNotExist(err) {
+		t.Error("Logout(true) did not remove config directory")
+	}
+}
+
+func provideServiceWithConfigPath(injector do.Injector) (AuthService, error) {
+	configPath, err := do.Invoke[string](injector)
+	if err != nil {
+		return nil, err
+	}
+	return &authImpl{configPath: configPath}, nil
+}
