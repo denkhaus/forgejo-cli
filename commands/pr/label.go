@@ -9,7 +9,6 @@ import (
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/di"
-	"github.com/denkhaus/forgejo-cli/internal/forgejo"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/urfave/cli/v3"
@@ -61,7 +60,7 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("invalid PR number", 1)
 	}
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	// Set labels (replace all)
@@ -128,7 +127,7 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 	return cli.Exit("no label action specified (use --add, --remove, or --set)", 1)
 }
 
-func resolveLabelName(owner, repo, name string, forgejoSvc forgejo.ForgejoService) (int64, error) {
+func resolveLabelName(owner, repo, name string, forgejoSvc shared.ForgejoService) (int64, error) {
 	labels, err := forgejoSvc.ListRepoLabels(owner, repo, forgejo_sdk.ListLabelsOptions{})
 	if err != nil {
 		return 0, err

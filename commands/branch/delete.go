@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/denkhaus/forgejo-cli/internal/di"
-	"github.com/denkhaus/forgejo-cli/internal/forgejo"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/urfave/cli/v3"
@@ -42,7 +41,7 @@ func deleteAction(ctx context.Context, cmd *cli.Command) error {
 
 	branchName := cmd.Args().First()
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	err = forgejoSvc.DeleteBranch(owner, repo, branchName)

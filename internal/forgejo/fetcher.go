@@ -6,29 +6,23 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 )
 
-// IssueDetailed holds an issue with optional comments and dependencies.
-type IssueDetailed struct {
-	Issue        *models.Issue       `json:"issue"`
-	Comments     []*models.Comment   `json:"comments,omitempty"`
-	Dependencies *Dependencies       `json:"dependencies,omitempty"`
-}
-
 // GetIssueDetailed fetches issue + comments + deps in optimized parallel calls.
-func (s *forgejoImpl) GetIssueDetailed(owner, repo string, index int64, includeComments, includeDeps bool) (*IssueDetailed, error) {
+func (s *forgejoImpl) GetIssueDetailed(owner, repo string, index int64, includeComments, includeDeps bool) (*shared.IssueDetailed, error) {
 	issue, err := s.GetIssue(owner, repo, index)
 	if err != nil {
 		return nil, err
 	}
 
-	result := &IssueDetailed{Issue: issue}
+	result := &shared.IssueDetailed{Issue: issue}
 
 	// Parallel fetch if both needed
 	if includeComments && includeDeps {
 		var wg sync.WaitGroup
 		var comments []*models.Comment
-		var deps *Dependencies
+		var deps *shared.Dependencies
 		var commentsErr, depsErr error
 
 		wg.Add(2)

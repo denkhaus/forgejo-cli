@@ -3,16 +3,11 @@ package forgejo
 
 import (
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 )
 
-// Dependencies holds issue dependency information.
-type Dependencies struct {
-	BlockedBy []int64 `json:"blocked_by"`
-	Blocking  []int64 `json:"blocking"`
-}
-
 // GetDependencies returns issue dependencies (both blocked by and blocking).
-func (s *forgejoImpl) GetDependencies(owner, repo string, index int64) (*Dependencies, error) {
+func (s *forgejoImpl) GetDependencies(owner, repo string, index int64) (*shared.Dependencies, error) {
 	blockedBy, err := s.ListIssueDependencies(owner, repo, index, forgejo_sdk.ListDependenciesOptions{})
 	if err != nil {
 		return nil, err
@@ -31,7 +26,7 @@ func (s *forgejoImpl) GetDependencies(owner, repo string, index int64) (*Depende
 		blockingIDs = append(blockingIDs, dep.ID)
 	}
 
-	return &Dependencies{
+	return &shared.Dependencies{
 		BlockedBy: blockedByIDs,
 		Blocking:  blockingIDs,
 	}, nil

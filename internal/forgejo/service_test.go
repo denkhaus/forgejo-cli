@@ -7,6 +7,7 @@ import (
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/config"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/samber/do/v2"
 	"go.uber.org/mock/gomock"
 )
@@ -37,7 +38,7 @@ func TestForgejoServiceInterface(t *testing.T) {
 	mockSvc := mocks.NewMockForgejoService(ctrl)
 
 	// Verify interface compliance
-	var _ ForgejoService = mockSvc
+	var _ shared.ForgejoService = mockSvc
 }
 
 func TestMockForgejoService_Issues(t *testing.T) {

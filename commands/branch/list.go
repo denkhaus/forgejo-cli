@@ -6,7 +6,6 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
-	"github.com/denkhaus/forgejo-cli/internal/forgejo"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/urfave/cli/v3"
@@ -48,7 +47,7 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	limit := cmd.Int("limit")
 	protectedOnly := cmd.Bool("protected")
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.ListRepoBranchesOptions{
