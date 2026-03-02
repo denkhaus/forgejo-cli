@@ -36,8 +36,8 @@ func CreateCmd() *cli.Command {
 }
 
 func createAction(ctx context.Context, cmd *cli.Command) error {
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.CreateRepoOption{
 		Name:        cmd.String("name"),

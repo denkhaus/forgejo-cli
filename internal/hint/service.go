@@ -12,6 +12,7 @@ import (
 // HintCategory represents the category of hint to provide.
 type HintCategory string
 
+// Hint category constants for classifying different types of hints.
 const (
 	HintCategoryInput      HintCategory = "input"
 	HintCategoryNotFound   HintCategory = "not_found"
@@ -160,7 +161,7 @@ func (p *hintImpl) getPermissionHint(context HintContext) string {
 }
 
 // getConfigHint returns hints for configuration errors.
-func (p *hintImpl) getConfigHint(context HintContext) string {
+func (p *hintImpl) getConfigHint(_ HintContext) string {
 	return `Configuration missing. Set required environment variables:
   FORGEJO_URL    - Forgejo server URL (e.g., https://codeberg.org)
   FORGEJO_TOKEN  - API token with appropriate scopes
@@ -169,6 +170,6 @@ Generate a token at: FORGEJO_URL/user/settings/applications`
 }
 
 // getAPIHint returns hints for API errors.
-func (p *hintImpl) getAPIHint(context HintContext) string {
+func (p *hintImpl) getAPIHint(_ HintContext) string {
 	return "API error occurred. The server may be temporarily unavailable or rate-limited. Try again later."
 }

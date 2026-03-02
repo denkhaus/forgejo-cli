@@ -64,8 +64,8 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("invalid PR number", 1)
 	}
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	// Set labels (replace all)
 	if setLabels := cmd.String("set"); setLabels != "" {

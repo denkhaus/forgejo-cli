@@ -21,6 +21,21 @@ linters:
     - goconst
     - forbidigo
 
+  exclusions:
+    rules:
+      # Allow PrintSuccess/PrintError/Print calls in command handlers to ignore return values
+      # since errors are already handled via cli.Exit
+      - path: commands/
+        linters:
+          - errcheck
+        text: "PrintSuccess|PrintError|Print"
+
+      # Allow stuttering type names for service interfaces (common Go pattern)
+      - path: internal/
+        linters:
+          - revive
+        text: "stutters"
+
 formatters:
   enable:
     - gofmt

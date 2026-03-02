@@ -31,8 +31,8 @@ func ListCmd() *cli.Command {
 func listAction(ctx context.Context, cmd *cli.Command) error {
 	limit := cmd.Int("limit")
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.ListReposOptions{
 		ListOptions: forgejo_sdk.ListOptions{
@@ -42,7 +42,9 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	repos, err := forgejoSvc.ListRepos(opts)
 	if err != nil {
-		outputSvc.PrintError(err)
+		if printErr := outputSvc.PrintError(err); printErr != nil {
+			return cli.Exit(printErr.Error(), 1)
+		}
 		return cli.Exit("", 1)
 	}
 
@@ -51,8 +53,10 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	// Text output - minimal format
-	for _, repo := range repos {
-		fmt.Printf("%s\t%s\n", repo.FullName, repo.Description)
+	for _, r := range repos {
+		if printErr := outputSvc.Print(fmt.Sprintf("%s\t%s", r.FullName, r.Description)); printErr != nil {
+			return printErr
+		}
 	}
 
 	return nil

@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 
+	"github.com/denkhaus/forgejo-cli/commands/auth"
 	"github.com/denkhaus/forgejo-cli/commands/branch"
 	"github.com/denkhaus/forgejo-cli/commands/issue"
 	"github.com/denkhaus/forgejo-cli/commands/pr"
@@ -50,8 +51,8 @@ func Execute() error {
 			},
 		},
 		Commands: []*cli.Command{
-			LoginCmd(),
-			LogoutCmd(),
+			auth.LoginCmd(),
+			auth.LogoutCmd(),
 			issue.Command(),
 			pr.Command(),
 			repo.Command(),

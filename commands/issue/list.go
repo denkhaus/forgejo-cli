@@ -58,8 +58,8 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	limit := cmd.Int("limit")
 	labels := cmd.String("label")
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.ListIssueOption{
 		ListOptions: forgejo_sdk.ListOptions{

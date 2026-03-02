@@ -52,8 +52,8 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	state := forgejo_sdk.StateType(cmd.String("state"))
 	limit := cmd.Int("limit")
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.ListPullRequestsOptions{
 		ListOptions: forgejo_sdk.ListOptions{

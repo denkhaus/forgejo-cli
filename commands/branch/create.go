@@ -51,8 +51,8 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	branchName := cmd.Args().First()
 	ref := cmd.String("ref")
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.CreateBranchOption{
 		BranchName:    branchName,

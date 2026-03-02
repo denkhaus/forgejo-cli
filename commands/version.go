@@ -3,6 +3,7 @@ package commands
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/urfave/cli/v3"
 )
@@ -13,8 +14,9 @@ func VersionCmd() *cli.Command {
 		Name:    "version",
 		Usage:   "Show the forgejo-cli version",
 		Aliases: []string{"v"},
-		Action: func(ctx context.Context, cmd *cli.Command) error {
-			fmt.Printf("forgejo-cli version %s\n", cmd.Root().Version)
+		Action: func(_ context.Context, cmd *cli.Command) error {
+			//nolint:errcheck // version output - nothing to do on error
+			fmt.Fprintf(os.Stdout, "forgejo-cli version %s\n", cmd.Root().Version)
 			return nil
 		},
 	}

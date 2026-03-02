@@ -61,8 +61,8 @@ func (p *outputImpl) Print(data any) error {
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(data)
 	}
-	fmt.Println(data)
-	return nil
+	_, err := fmt.Fprintln(os.Stdout, data)
+	return err
 }
 
 // PrintError outputs an error message to stderr.
@@ -90,6 +90,6 @@ func (p *outputImpl) PrintSuccess(msg string) error {
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(successResp)
 	}
-	fmt.Println(msg)
-	return nil
+	_, err := fmt.Fprintln(os.Stdout, msg)
+	return err
 }

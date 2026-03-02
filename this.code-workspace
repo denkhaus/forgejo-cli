@@ -1,0 +1,16 @@
+{
+  "folders": [
+    {
+      "path": ".",
+    },
+    {
+      "name": "knowledge-base",
+      "path": "/home/denkhaus/dev/kb",
+    },
+    {
+      "name": "claude-settings",
+      "path": "/home/denkhaus/.claude/",
+    },
+  ],
+  "settings": {},
+}

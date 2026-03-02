@@ -45,8 +45,8 @@ func deleteAction(ctx context.Context, cmd *cli.Command) error {
 
 	branchName := cmd.Args().First()
 
-	forgejoSvc := di.MustInvoke[forgejo.ForgejoService]()
-	outputSvc := di.MustInvoke[output.OutputService]()
+	forgejoSvc := di.MustInvoke[forgejo.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	err = forgejoSvc.DeleteBranch(owner, repo, branchName)
 	if err != nil {
