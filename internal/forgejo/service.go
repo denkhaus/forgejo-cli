@@ -35,6 +35,10 @@ type ForgejoService interface {
 	CreateIssueDependency(owner, repo string, index int64, dependency int64) error
 	RemoveIssueDependency(owner, repo string, index int64, dependency int64) error
 
+	// Smart features
+	GetDependencies(owner, repo string, index int64) (*Dependencies, error)
+	GetIssueDetailed(owner, repo string, index int64, includeComments, includeDeps bool) (*IssueDetailed, error)
+
 	// Pull request operations
 	ListPullRequests(owner, repo string, opts forgejo_sdk.ListPullRequestsOptions) ([]*models.PullRequest, error)
 	GetPullRequest(owner, repo string, index int64) (*models.PullRequest, error)
