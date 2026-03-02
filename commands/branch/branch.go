@@ -2,9 +2,6 @@
 package branch
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/urfave/cli/v3"
 )
 
@@ -20,13 +17,4 @@ func Command() *cli.Command {
 			DeleteCmd(),
 		},
 	}
-}
-
-// parseRepoRef parses a repository reference in owner/repo format.
-func parseRepoRef(ref string) (owner, repo string, err error) {
-	parts := strings.Split(ref, "/")
-	if len(parts) != 2 {
-		return "", "", fmt.Errorf("invalid repository format: %s (expected owner/repo)", ref)
-	}
-	return parts[0], parts[1], nil
 }

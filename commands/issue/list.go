@@ -3,12 +3,12 @@ package issue
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/forgejo"
 	"github.com/denkhaus/forgejo-cli/internal/output"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/urfave/cli/v3"
 )
 
@@ -19,11 +19,7 @@ func ListCmd() *cli.Command {
 		Usage:   "List issues in a repository",
 		Aliases: []string{"ls"},
 		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:    "repo",
-				Usage:   "Repository in owner/repo format",
-				Sources: cli.EnvVars("FORGEJO_REPO"),
-			},
+			shared.RepoFlag,
 			&cli.StringFlag{
 				Name:  "state",
 				Usage: "Filter by state (open, closed, all)",
@@ -49,7 +45,7 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
 	}
 
-	owner, repo, err := parseRepoRef(repoRef)
+	owner, repo, err := shared.ParseRepoRef(repoRef)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
@@ -92,13 +88,4 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return nil
-}
-
-// parseRepoRef parses a repository reference in owner/repo format.
-func parseRepoRef(ref string) (owner, repo string, err error) {
-	parts := strings.Split(ref, "/")
-	if len(parts) != 2 {
-		return "", "", fmt.Errorf("invalid repository format: %s (expected owner/repo)", ref)
-	}
-	return parts[0], parts[1], nil
 }

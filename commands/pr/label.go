@@ -11,6 +11,7 @@ import (
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/forgejo"
 	"github.com/denkhaus/forgejo-cli/internal/output"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/urfave/cli/v3"
 )
 
@@ -22,11 +23,7 @@ func LabelCmd() *cli.Command {
 		Aliases:   []string{"labels"},
 		ArgsUsage: "<pr-number>",
 		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:    "repo",
-				Usage:   "Repository in owner/repo format",
-				Sources: cli.EnvVars("FORGEJO_REPO"),
-			},
+			shared.RepoFlag,
 			&cli.StringFlag{
 				Name:  "add",
 				Usage: "Labels to add (comma-separated, by name or ID)",
@@ -54,12 +51,12 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
 	}
 
-	owner, repo, err := parseRepoRef(repoRef)
+	owner, repo, err := shared.ParseRepoRef(repoRef)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	index, err := parseIndex(cmd.Args().First())
+	index, err := shared.ParseIndex(cmd.Args().First())
 	if err != nil {
 		return cli.Exit("invalid PR number", 1)
 	}
@@ -71,7 +68,7 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 	if setLabels := cmd.String("set"); setLabels != "" {
 		labels := strings.Split(setLabels, ",")
 		opts := models.IssueLabelsOption{
-			Labels: stringsToAny(labels),
+			Labels: shared.StringsToAny(labels),
 		}
 		result, err := forgejoSvc.ReplaceIssueLabels(owner, repo, index, opts)
 		if err != nil {
@@ -90,7 +87,7 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 	if addLabels := cmd.String("add"); addLabels != "" {
 		labels := strings.Split(addLabels, ",")
 		opts := models.IssueLabelsOption{
-			Labels: stringsToAny(labels),
+			Labels: shared.StringsToAny(labels),
 		}
 		result, err := forgejoSvc.AddIssueLabels(owner, repo, index, opts)
 		if err != nil {
@@ -144,13 +141,4 @@ func resolveLabelName(owner, repo, name string, forgejoSvc forgejo.ForgejoServic
 	}
 
 	return 0, fmt.Errorf("label '%s' not found", name)
-}
-
-// stringsToAny converts a string slice to []any for models.IssueLabelsOption
-func stringsToAny(s []string) []any {
-	result := make([]any, len(s))
-	for i, v := range s {
-		result[i] = v
-	}
-	return result
 }

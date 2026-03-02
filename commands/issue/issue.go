@@ -2,8 +2,6 @@
 package issue
 
 import (
-	"strconv"
-
 	"github.com/urfave/cli/v3"
 )
 
@@ -24,9 +22,4 @@ func Command() *cli.Command {
 			LabelCmd(),
 		},
 	}
-}
-
-// parseIndex parses an issue/PR index from a string.
-func parseIndex(s string) (int64, error) {
-	return strconv.ParseInt(s, 10, 64)
 }

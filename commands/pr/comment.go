@@ -8,6 +8,7 @@ import (
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/forgejo"
 	"github.com/denkhaus/forgejo-cli/internal/output"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/urfave/cli/v3"
 )
 
@@ -18,11 +19,7 @@ func CommentCmd() *cli.Command {
 		Usage:     "Add a comment to a pull request",
 		ArgsUsage: "<pr-number>",
 		Flags: []cli.Flag{
-			&cli.StringFlag{
-				Name:    "repo",
-				Usage:   "Repository in owner/repo format",
-				Sources: cli.EnvVars("FORGEJO_REPO"),
-			},
+			shared.RepoFlag,
 			&cli.StringFlag{
 				Name:     "body",
 				Usage:    "Comment body",
@@ -43,12 +40,12 @@ func commentAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
 	}
 
-	owner, repo, err := parseRepoRef(repoRef)
+	owner, repo, err := shared.ParseRepoRef(repoRef)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	index, err := parseIndex(cmd.Args().First())
+	index, err := shared.ParseIndex(cmd.Args().First())
 	if err != nil {
 		return cli.Exit("invalid PR number", 1)
 	}
