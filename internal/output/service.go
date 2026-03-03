@@ -1,95 +1,79 @@
-// Package output provides output formatting for the CLI (JSON/Text).
+// Package output provides JSON output formatting for the CLI (LLM-optimized).
 package output
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 
-	"github.com/denkhaus/forgejo-cli/internal/config"
 	"github.com/samber/do/v2"
 )
 
+// CompactKeyMapping defines the mapping from full keys to semi-compact keys.
+// This reduces token usage for LLM consumers while maintaining clarity.
+var CompactKeyMapping = map[string]string{
+	"number":       "num",
+	"dependencies": "deps",
+	"comments": "comments",
+	"files":    "files",
+	"commits":  "commits",
+	"mergeable": "mergeable",
+	"created": "created",
+	"updated": "updated",
+	"assignee": "assignee",
+	"milestone": "milestone",
+	"body": "body",
+	"title": "title",
+	"state": "state",
+	"labels": "labels",
+}
+
 // OutputService defines the interface for output formatting.
 type OutputService interface {
-	// Print outputs data in the configured format (JSON or text)
+	// Print outputs data as JSON
 	Print(data any) error
 
-	// PrintError outputs an error message to stderr
+	// PrintError outputs an error message to stderr as JSON
 	PrintError(err error) error
 
-	// PrintSuccess outputs a success message
+	// PrintSuccess outputs a success message as JSON
 	PrintSuccess(msg string) error
-
-	// SetJSONMode enables or disables JSON output mode
-	SetJSONMode(enabled bool)
-
-	// IsJSONMode returns whether JSON mode is enabled
-	IsJSONMode() bool
 }
 
 // outputImpl is the private implementation of OutputService.
-type outputImpl struct {
-	jsonMode bool
-}
+type outputImpl struct{}
 
 // Ensure outputImpl implements OutputService at compile time
 var _ OutputService = (*outputImpl)(nil)
 
 // ProvideService creates and returns an OutputService instance.
-func ProvideService(injector do.Injector) (OutputService, error) {
-	cfg := do.MustInvoke[config.ConfigService](injector)
-	return &outputImpl{
-		jsonMode: cfg.GetOutputFormat() == "json",
-	}, nil
+func ProvideService(_ do.Injector) (OutputService, error) {
+	return &outputImpl{}, nil
 }
 
-// SetJSONMode enables or disables JSON output mode.
-func (p *outputImpl) SetJSONMode(enabled bool) {
-	p.jsonMode = enabled
-}
-
-// IsJSONMode returns whether JSON mode is enabled.
-func (p *outputImpl) IsJSONMode() bool {
-	return p.jsonMode
-}
-
-// Print outputs data in the configured format.
+// Print outputs data as JSON.
 func (p *outputImpl) Print(data any) error {
-	if p.jsonMode {
-		encoder := json.NewEncoder(os.Stdout)
-		encoder.SetIndent("", "  ")
-		return encoder.Encode(data)
-	}
-	_, err := fmt.Fprintln(os.Stdout, data)
-	return err
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(data)
 }
 
-// PrintError outputs an error message to stderr.
+// PrintError outputs an error message to stderr as JSON.
 func (p *outputImpl) PrintError(err error) error {
-	if p.jsonMode {
-		errorResp := map[string]string{
-			"error": err.Error(),
-		}
-		encoder := json.NewEncoder(os.Stderr)
-		encoder.SetIndent("", "  ")
-		return encoder.Encode(errorResp)
+	errorResp := map[string]string{
+		"error": err.Error(),
 	}
-	fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-	return nil
+	encoder := json.NewEncoder(os.Stderr)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(errorResp)
 }
 
-// PrintSuccess outputs a success message.
+// PrintSuccess outputs a success message as JSON.
 func (p *outputImpl) PrintSuccess(msg string) error {
-	if p.jsonMode {
-		successResp := map[string]string{
-			"status":  "success",
-			"message": msg,
-		}
-		encoder := json.NewEncoder(os.Stdout)
-		encoder.SetIndent("", "  ")
-		return encoder.Encode(successResp)
+	successResp := map[string]string{
+		"status":  "success",
+		"message": msg,
 	}
-	_, err := fmt.Fprintln(os.Stdout, msg)
-	return err
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", "  ")
+	return encoder.Encode(successResp)
 }

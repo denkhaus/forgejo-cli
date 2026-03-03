@@ -2,7 +2,6 @@ package branch
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -61,10 +60,5 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(branch)
-	}
-
-	outputSvc.PrintSuccess(fmt.Sprintf("Created branch: %s", branch.Name))
-	return nil
+	return outputSvc.Print(branch)
 }

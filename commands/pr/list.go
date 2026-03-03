@@ -2,7 +2,6 @@ package pr
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -64,18 +63,5 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(prs)
-	}
-
-	// Text output - minimal format
-	for _, pr := range prs {
-		status := "open"
-		if string(pr.State) == "closed" {
-			status = "closed"
-		}
-		outputSvc.Print(fmt.Sprintf("#%d\t%s\t[%s]\t%s -> %s", pr.Index, pr.Title, status, pr.Head.Ref, pr.Base.Ref))
-	}
-
-	return nil
+	return outputSvc.Print(prs)
 }

@@ -2,10 +2,8 @@ package pr
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
-	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -67,75 +65,42 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(pr)
+	// Build response with optional data
+	result := map[string]any{
+		"num":       pr.Index,
+		"title":     pr.Title,
+		"state":     string(pr.State),
+		"merged":    pr.HasMerged,
+		"mergeable": pr.Mergeable,
+		"author":    pr.User.UserName,
+		"head":      pr.Head.Ref,
+		"base":      pr.Base.Ref,
+		"body":      pr.Body,
 	}
 
-	// Text output - minimal format
-	status := constants.StateOpen
-	if string(pr.State) == constants.StateClosed {
-		status = constants.StateClosed
-		if pr.HasMerged {
-			status = "merged"
-		}
-	}
-	outputSvc.Print(fmt.Sprintf("PR #%d: %s", pr.Index, pr.Title))
-	outputSvc.Print(fmt.Sprintf("Status: %s | Author: %s", status, pr.User.UserName))
-	outputSvc.Print(fmt.Sprintf("Branch: %s -> %s", pr.Head.Ref, pr.Base.Ref))
-	if pr.Body != "" {
-		outputSvc.Print("")
-		outputSvc.Print(pr.Body)
-	}
-
-	// Show commits if requested
+	// Include commits if requested
 	if cmd.Bool("commits") {
 		commits, err := forgejoSvc.ListPRCommits(owner, repo, index, forgejo_sdk.ListPullRequestCommitsOptions{})
-		if err == nil && len(commits) > 0 {
-			outputSvc.Print("")
-			outputSvc.Print("--- Commits ---")
-			for _, c := range commits {
-				sha := c.SHA
-				if len(sha) > 7 {
-					sha = sha[:7]
-				}
-				message := ""
-				if c.Commit != nil {
-					message = c.Commit.Message
-				}
-				outputSvc.Print(fmt.Sprintf("%s %s", sha, message))
-			}
+		if err == nil {
+			result["commits"] = commits
 		}
 	}
 
-	// Show files if requested
+	// Include files if requested
 	if cmd.Bool("files") {
 		files, err := forgejoSvc.ListPRFiles(owner, repo, index, forgejo_sdk.ListPullRequestFilesOptions{})
-		if err == nil && len(files) > 0 {
-			outputSvc.Print("")
-			outputSvc.Print("--- Changed Files ---")
-			for _, f := range files {
-				status := "M"
-				if f.Additions > 0 && f.Deletions == 0 {
-					status = "A"
-				} else if f.Deletions > 0 && f.Additions == 0 {
-					status = "D"
-				}
-				outputSvc.Print(fmt.Sprintf("%s %s (+%d/-%d)", status, f.Filename, f.Additions, f.Deletions))
-			}
+		if err == nil {
+			result["files"] = files
 		}
 	}
 
-	// Show comments if requested
+	// Include comments if requested
 	if cmd.Bool("comments") {
 		comments, err := forgejoSvc.ListIssueComments(owner, repo, index, forgejo_sdk.ListIssueCommentOptions{})
-		if err == nil && len(comments) > 0 {
-			outputSvc.Print("")
-			outputSvc.Print("--- Comments ---")
-			for _, c := range comments {
-				outputSvc.Print(fmt.Sprintf("%s: %s", c.User.UserName, c.Body))
-			}
+		if err == nil {
+			result["comments"] = comments
 		}
 	}
 
-	return nil
+	return outputSvc.Print(result)
 }

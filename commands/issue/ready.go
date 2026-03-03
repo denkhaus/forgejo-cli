@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -51,9 +50,9 @@ func readyAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	type issueStatus struct {
-		number       int64
-		title        string
-		dependencies []int64
+		Num  int64   `json:"num"`
+		Title string `json:"title"`
+		Deps []int64 `json:"deps,omitempty"`
 	}
 
 	var readyIssues []issueStatus
@@ -65,57 +64,30 @@ func readyAction(ctx context.Context, cmd *cli.Command) error {
 		if err != nil {
 			// If we can't get dependencies, treat as potentially blocked
 			blockedIssues = append(blockedIssues, issueStatus{
-				number:       issue.Index,
-				title:        issue.Title,
-				dependencies: nil,
+				Num:   issue.Index,
+				Title: issue.Title,
+				Deps:  nil,
 			})
 			continue
 		}
 
 		if len(deps.BlockedBy) == 0 {
 			readyIssues = append(readyIssues, issueStatus{
-				number:       issue.Index,
-				title:        issue.Title,
-				dependencies: []int64{},
+				Num:   issue.Index,
+				Title: issue.Title,
+				Deps:  []int64{},
 			})
 		} else {
 			blockedIssues = append(blockedIssues, issueStatus{
-				number:       issue.Index,
-				title:        issue.Title,
-				dependencies: deps.BlockedBy,
+				Num:   issue.Index,
+				Title: issue.Title,
+				Deps:  deps.BlockedBy,
 			})
 		}
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(map[string]any{
-			"ready":   readyIssues,
-			"blocked": blockedIssues,
-		})
-	}
-
-	// Text output
-	if len(readyIssues) > 0 {
-		outputSvc.Print("Ready to work on:")
-		for _, i := range readyIssues {
-			outputSvc.Print(fmt.Sprintf("  #%d  %s", i.number, i.title))
-		}
-	} else {
-		outputSvc.Print("No issues ready to work on.")
-	}
-
-	if len(blockedIssues) > 0 {
-		outputSvc.Print("")
-		outputSvc.Print("Blocked:")
-		for _, i := range blockedIssues {
-			if len(i.dependencies) > 0 {
-				depsStr := fmt.Sprintf("%v", i.dependencies)
-				outputSvc.Print(fmt.Sprintf("  #%d  %s  (blocked by: %s)", i.number, i.title, depsStr))
-			} else {
-				outputSvc.Print(fmt.Sprintf("  #%d  %s  (dependency check failed)", i.number, i.title))
-			}
-		}
-	}
-
-	return nil
+	return outputSvc.Print(map[string]any{
+		"ready":   readyIssues,
+		"blocked": blockedIssues,
+	})
 }

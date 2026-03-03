@@ -2,7 +2,6 @@ package pr
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
@@ -81,20 +80,12 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		for _, label := range labelList {
 			label = strings.TrimSpace(label)
 			if label != "" {
-				_, err := forgejoSvc.AddIssueLabels(owner, repo, pr.Index, models.IssueLabelsOption{
+				_, _ = forgejoSvc.AddIssueLabels(owner, repo, pr.Index, models.IssueLabelsOption{
 					Labels: []any{label},
 				})
-				if err != nil {
-					outputSvc.Print(fmt.Sprintf("Warning: Failed to add label '%s': %v", label, err))
-				}
 			}
 		}
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(pr)
-	}
-
-	outputSvc.PrintSuccess(fmt.Sprintf("Created PR #%d: %s", pr.Index, pr.Title))
-	return nil
+	return outputSvc.Print(pr)
 }

@@ -2,7 +2,6 @@ package pr
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -75,10 +74,12 @@ func closeAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(pr)
-	}
-
-	outputSvc.PrintSuccess(fmt.Sprintf("Closed PR #%d", pr.Index))
-	return nil
+	return outputSvc.Print(map[string]any{
+		"status":  "success",
+		"action":  "closed",
+		"num":     pr.Index,
+		"title":   pr.Title,
+		"state":   string(pr.State),
+		"message": "Closed PR",
+	})
 }

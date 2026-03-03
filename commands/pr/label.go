@@ -75,11 +75,13 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 			return cli.Exit("", 1)
 		}
 
-		if outputSvc.IsJSONMode() {
-			return outputSvc.Print(result)
-		}
-		outputSvc.PrintSuccess(fmt.Sprintf("Set labels on PR #%d", index))
-		return nil
+		return outputSvc.Print(map[string]any{
+			"status":  "success",
+			"action":  "set",
+			"num":     index,
+			"labels":  result,
+			"message": "Labels replaced on PR",
+		})
 	}
 
 	// Add labels
@@ -94,11 +96,13 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 			return cli.Exit("", 1)
 		}
 
-		if outputSvc.IsJSONMode() {
-			return outputSvc.Print(result)
-		}
-		outputSvc.PrintSuccess(fmt.Sprintf("Added labels to PR #%d", index))
-		return nil
+		return outputSvc.Print(map[string]any{
+			"status":  "success",
+			"action":  "add",
+			"num":     index,
+			"labels":  result,
+			"message": "Labels added to PR",
+		})
 	}
 
 	// Remove label
@@ -120,8 +124,12 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 			return cli.Exit("", 1)
 		}
 
-		outputSvc.PrintSuccess(fmt.Sprintf("Removed label from PR #%d", index))
-		return nil
+		return outputSvc.Print(map[string]any{
+			"status":  "success",
+			"action":  "remove",
+			"num":     index,
+			"message": "Label removed from PR",
+		})
 	}
 
 	return cli.Exit("no label action specified (use --add, --remove, or --set)", 1)

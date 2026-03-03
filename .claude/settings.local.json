@@ -27,7 +27,11 @@
       "mcp__forgejo__get_file_content",
       "mcp__forgejo__create_label",
       "mcp__forgejo__replace_issue_labels",
-      "mcp__forgejo__list_blocked_issues"
+      "mcp__forgejo__list_blocked_issues",
+      "mcp__forgejo__get_pull_request_by_index",
+      "mcp__forgejo__delete_issue_label",
+      "Bash(go generate:*)",
+      "mcp__forgejo__list_repo_commits"
     ]
   }
 }

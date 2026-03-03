@@ -2,7 +2,6 @@ package pr
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -62,10 +61,5 @@ func commentAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(comment)
-	}
-
-	outputSvc.PrintSuccess(fmt.Sprintf("Added comment to PR #%d", index))
-	return nil
+	return outputSvc.Print(comment)
 }
