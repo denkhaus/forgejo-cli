@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
@@ -29,11 +28,19 @@ func LabelCmd() *cli.Command {
 			},
 			&cli.StringFlag{
 				Name:  "remove",
-				Usage: "Label to remove (by name or ID)",
+				Usage: "Labels to remove (comma-separated, by name or ID)",
 			},
 			&cli.StringFlag{
 				Name:  "set",
 				Usage: "Replace all labels (comma-separated, by name or ID)",
+			},
+			&cli.StringFlag{
+				Name:  "from",
+				Usage: "Label to remove in atomic transition (use with --to)",
+			},
+			&cli.StringFlag{
+				Name:  "to",
+				Usage: "Label to add in atomic transition (use with --from)",
 			},
 		},
 		Action: labelAction,
@@ -55,9 +62,10 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	index, err := shared.ParseIndex(cmd.Args().First())
+	// Parse PR numbers (support multi-PR: N,M,O)
+	indexes, err := parseIndexes(cmd.Args().Slice())
 	if err != nil {
-		return cli.Exit("invalid PR number", 1)
+		return cli.Exit("invalid PR number(s)", 1)
 	}
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
@@ -66,8 +74,85 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 	// Set labels (replace all)
 	if setLabels := cmd.String("set"); setLabels != "" {
 		labels := strings.Split(setLabels, ",")
+		return performSetLabels(cmd, indexes, owner, repo, labels, forgejoSvc, outputSvc)
+	}
+
+	// Atomic transition: --from X --to Y
+	if fromLabel := cmd.String("from"); fromLabel != "" {
+		toLabel := cmd.String("to")
+		if toLabel == "" {
+			return cli.Exit("--to is required when using --from", 1)
+		}
+		return performAtomicTransition(cmd, indexes, owner, repo, fromLabel, toLabel, forgejoSvc, outputSvc)
+	}
+
+	// Add and/or remove labels (batch operation)
+	addLabels := cmd.String("add")
+	removeLabels := cmd.String("remove")
+
+	if addLabels == "" && removeLabels == "" {
+		return cli.Exit("no label action specified (use --add, --remove, --set, or --from/--to)", 1)
+	}
+
+	return performBatchLabels(cmd, indexes, owner, repo, addLabels, removeLabels, forgejoSvc, outputSvc)
+}
+
+// parseIndexes parses multiple PR numbers from arguments.
+func parseIndexes(args []string) ([]int64, error) {
+	indexes := make([]int64, 0, len(args))
+	for _, arg := range args {
+		idx, err := strconv.ParseInt(arg, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("invalid PR number: %s", arg)
+		}
+		indexes = append(indexes, idx)
+	}
+	return indexes, nil
+}
+
+// performSetLabels performs the set labels operation.
+func performSetLabels(_ *cli.Command, indexes []int64, owner, repo string, labels []string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
+	opts := models.IssueLabelsOption{
+		Labels: shared.StringsToAny(labels),
+	}
+
+	results := make([]map[string]any, 0, len(indexes))
+	for _, index := range indexes {
+		result, err := forgejoSvc.ReplaceIssueLabels(owner, repo, index, opts)
+		if err != nil {
+			outputSvc.PrintError(err)
+			return cli.Exit("", 1)
+		}
+
+		results = append(results, map[string]any{
+			"status": "success",
+			"action": "set",
+			"num":    index,
+			"labels": shared.Labels2LabelNames(result),
+		})
+	}
+
+	return outputSvc.Print(results)
+}
+
+// performAtomicTransition performs atomic label transition (--from X --to Y).
+func performAtomicTransition(_ *cli.Command, indexes []int64, owner, repo, fromLabel, toLabel string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
+	results := make([]map[string]any, 0, len(indexes))
+	for _, index := range indexes {
+		// First, get current labels
+		pr, err := forgejoSvc.GetPullRequest(owner, repo, index)
+		if err != nil {
+			outputSvc.PrintError(err)
+			return cli.Exit("", 1)
+		}
+
+		// Build new label list without 'from' label, with 'to' label
+		newLabels := filterLabel(pr.Labels, fromLabel)
+		newLabels = append(newLabels, toLabel)
+
+		// Replace all labels
 		opts := models.IssueLabelsOption{
-			Labels: shared.StringsToAny(labels),
+			Labels: shared.StringsToAny(newLabels),
 		}
 		result, err := forgejoSvc.ReplaceIssueLabels(owner, repo, index, opts)
 		if err != nil {
@@ -75,77 +160,139 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 			return cli.Exit("", 1)
 		}
 
-		return outputSvc.Print(map[string]any{
+		results = append(results, map[string]any{
 			"status":  "success",
-			"action":  "set",
+			"action":  "transition",
+			"from":    fromLabel,
+			"to":      toLabel,
 			"num":     index,
-			"labels":  result,
-			"message": "Labels replaced on PR",
+			"labels":  shared.Labels2LabelNames(result),
+			"message": fmt.Sprintf("Transitioned label from '%s' to '%s'", fromLabel, toLabel),
 		})
 	}
 
-	// Add labels
-	if addLabels := cmd.String("add"); addLabels != "" {
-		labels := strings.Split(addLabels, ",")
-		opts := models.IssueLabelsOption{
-			Labels: shared.StringsToAny(labels),
-		}
-		result, err := forgejoSvc.AddIssueLabels(owner, repo, index, opts)
+	return outputSvc.Print(results)
+}
+
+// performBatchLabels performs batch add/remove label operations.
+func performBatchLabels(_ *cli.Command, indexes []int64, owner, repo, addLabelsStr, removeLabelsStr string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
+	results := make([]map[string]any, 0, len(indexes))
+
+	for _, index := range indexes {
+		// Get current labels first
+		pr, err := forgejoSvc.GetPullRequest(owner, repo, index)
 		if err != nil {
 			outputSvc.PrintError(err)
 			return cli.Exit("", 1)
 		}
 
-		return outputSvc.Print(map[string]any{
-			"status":  "success",
-			"action":  "add",
-			"num":     index,
-			"labels":  result,
-			"message": "Labels added to PR",
-		})
-	}
+		// Start with current labels
+		currentLabels := shared.Labels2LabelNames(pr.Labels)
 
-	// Remove label
-	if removeLabel := cmd.String("remove"); removeLabel != "" {
-		var labelID int64
-		if id, err := strconv.ParseInt(removeLabel, 10, 64); err == nil {
-			labelID = id
-		} else {
-			labelID, err = resolveLabelName(owner, repo, removeLabel, forgejoSvc)
+		// Add labels
+		if addLabelsStr != "" {
+			addLabels := strings.Split(addLabelsStr, ",")
+			for _, label := range addLabels {
+				label = strings.TrimSpace(label)
+				if !containsLabel(currentLabels, label) {
+					currentLabels = append(currentLabels, label)
+				}
+			}
+
+			opts := models.IssueLabelsOption{
+				Labels: shared.StringsToAny(currentLabels),
+			}
+			pr.Labels, err = forgejoSvc.AddIssueLabels(owner, repo, index, opts)
 			if err != nil {
 				outputSvc.PrintError(err)
 				return cli.Exit("", 1)
 			}
+			currentLabels = shared.Labels2LabelNames(pr.Labels)
 		}
 
-		err := forgejoSvc.RemoveIssueLabel(owner, repo, index, labelID)
-		if err != nil {
-			outputSvc.PrintError(err)
-			return cli.Exit("", 1)
+		// Remove labels
+		if removeLabelsStr != "" {
+			removeLabels := strings.Split(removeLabelsStr, ",")
+			for _, labelToRemove := range removeLabels {
+				labelToRemove = strings.TrimSpace(labelToRemove)
+
+				// Resolve label name to ID
+				labelID, err := resolveLabelID(owner, repo, labelToRemove, forgejoSvc)
+				if err != nil {
+					outputSvc.PrintError(err)
+					return cli.Exit("", 1)
+				}
+
+				if err := forgejoSvc.RemoveIssueLabel(owner, repo, index, labelID); err != nil {
+					outputSvc.PrintError(err)
+					return cli.Exit("", 1)
+				}
+				currentLabels = filterLabelByName(currentLabels, labelToRemove)
+			}
 		}
 
-		return outputSvc.Print(map[string]any{
-			"status":  "success",
-			"action":  "remove",
-			"num":     index,
-			"message": "Label removed from PR",
-		})
+		result := map[string]any{
+			"status": "success",
+			"num":    index,
+			"labels": currentLabels,
+		}
+
+		if addLabelsStr != "" && removeLabelsStr != "" { //nolint:gocritic
+			result["action"] = "batch"
+			result["message"] = "Labels added and removed"
+		} else if addLabelsStr != "" {
+			result["action"] = "add"
+			result["message"] = "Labels added to PR"
+		} else {
+			result["action"] = "remove"
+			result["message"] = "Labels removed from PR"
+		}
+
+		results = append(results, result)
 	}
 
-	return cli.Exit("no label action specified (use --add, --remove, or --set)", 1)
+	return outputSvc.Print(results)
 }
 
-func resolveLabelName(owner, repo, name string, forgejoSvc shared.ForgejoService) (int64, error) {
-	labels, err := forgejoSvc.ListRepoLabels(owner, repo, forgejo_sdk.ListLabelsOptions{})
-	if err != nil {
-		return 0, err
-	}
-
+// filterLabel filters out a label by name from a slice of labels.
+func filterLabel(labels []*models.Label, excludeName string) []string {
+	result := make([]string, 0, len(labels))
 	for _, label := range labels {
-		if strings.EqualFold(label.Name, name) {
-			return label.ID, nil
+		if !strings.EqualFold(label.Name, excludeName) {
+			result = append(result, label.Name)
 		}
 	}
+	return result
+}
 
-	return 0, fmt.Errorf("label '%s' not found", name)
+// filterLabelByName filters out a label by name from a slice of label names.
+func filterLabelByName(labels []string, excludeName string) []string {
+	result := make([]string, 0, len(labels))
+	for _, label := range labels {
+		if !strings.EqualFold(label, excludeName) {
+			result = append(result, label)
+		}
+	}
+	return result
+}
+
+// containsLabel checks if a label name exists in a slice.
+func containsLabel(labels []string, name string) bool {
+	for _, label := range labels {
+		if strings.EqualFold(label, name) {
+			return true
+		}
+	}
+	return false
+}
+
+// resolveLabelID resolves a label name or ID to a label ID.
+func resolveLabelID(owner, repo, labelRef string, forgejoSvc shared.ForgejoService) (int64, error) {
+	// Try parsing as ID first
+	if id, err := strconv.ParseInt(labelRef, 10, 64); err == nil {
+		return id, nil
+	}
+
+	// Resolve by name
+	return shared.ResolveLabelName(owner, repo, labelRef, forgejoSvc)
 }
