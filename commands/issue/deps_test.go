@@ -1,0 +1,91 @@
+package issue
+
+import (
+	"testing"
+
+	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"github.com/stretchr/testify/assert"
+	"go.uber.org/mock/gomock"
+)
+
+func TestDepsCmd(t *testing.T) {
+	t.Run("command definition", func(t *testing.T) {
+		cmd := DepsCmd()
+		assert.Equal(t, "deps", cmd.Name)
+		assert.Equal(t, "<issue-number>", cmd.ArgsUsage)
+		assert.Len(t, cmd.Flags, 2) // repo flag + deep flag
+	})
+}
+
+func TestShowSimpleDeps(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSvc := mocks.NewMockForgejoService(ctrl)
+	mockOutput := mocks.NewMockOutputService(ctrl)
+
+	t.Run("simple deps returns data", func(t *testing.T) {
+		mockSvc.EXPECT().
+			GetDependencies("owner", "repo", int64(1)).
+			Return(&shared.Dependencies{
+				BlockedBy: []int64{2, 3},
+				Blocking:  []int64{4},
+			}, nil)
+
+		mockOutput.EXPECT().
+			Print(gomock.Any()).
+			DoAndReturn(func(data any) error {
+				m := data.(map[string]any)
+				assert.Equal(t, int64(1), m["num"])
+				deps := m["deps"].(map[string]any)
+				assert.Equal(t, []int64{2, 3}, deps["blocked_by"])
+				assert.Equal(t, []int64{4}, deps["blocking"])
+				return nil
+			})
+
+		err := showSimpleDeps(mockOutput, mockSvc, "owner", "repo", 1)
+		assert.NoError(t, err)
+	})
+}
+
+func TestShowDeepDeps(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockSvc := mocks.NewMockForgejoService(ctrl)
+	mockOutput := mocks.NewMockOutputService(ctrl)
+
+	t.Run("deep deps returns full chain", func(t *testing.T) {
+		mockSvc.EXPECT().
+			ListIssueDependencies("owner", "repo", int64(1), gomock.Any()).
+			Return([]*models.Issue{
+				{Index: 2, State: models.StateType(forgejo_sdk.StateOpen), Title: "Blocker 1"},
+				{Index: 3, State: models.StateType(forgejo_sdk.StateClosed), Title: "Blocker 2"},
+			}, nil)
+
+		mockSvc.EXPECT().
+			ListIssueBlockedBy("owner", "repo", int64(1)).
+			Return([]*models.Issue{
+				{Index: 4, State: models.StateType(forgejo_sdk.StateOpen), Title: "Blocked Issue"},
+			}, nil)
+
+		mockOutput.EXPECT().
+			Print(gomock.Any()).
+			DoAndReturn(func(data any) error {
+				m := data.(map[string]any)
+				assert.Equal(t, int64(1), m["num"])
+				deps := m["deps"].(map[string]any)
+				blockedBy := deps["blocked_by"].([]map[string]any)
+				assert.Len(t, blockedBy, 2)
+				assert.Equal(t, int64(2), blockedBy[0]["num"])
+				assert.Equal(t, "open", blockedBy[0]["state"])
+				return nil
+			})
+
+		err := showDeepDeps(mockOutput, mockSvc, "owner", "repo", 1)
+		assert.NoError(t, err)
+	})
+}

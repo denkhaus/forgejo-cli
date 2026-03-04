@@ -20,6 +20,7 @@ func Command() *cli.Command {
 			ReopenCmd(),
 			CommentCmd(),
 			LabelCmd(),
+			DepsCmd(),
 			ReadyCmd(),
 		},
 	}

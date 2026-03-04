@@ -3,7 +3,6 @@ package issue
 import (
 	"context"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -20,12 +19,12 @@ func ViewCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			&cli.BoolFlag{
-				Name:  "comments",
-				Usage: "Show comments",
+				Name:  "with-comments",
+				Usage: "Include comments in the response",
 			},
 			&cli.BoolFlag{
-				Name:  "deps",
-				Usage: "Show issue dependencies",
+				Name:  "with-deps",
+				Usage: "Include dependencies in the response",
 			},
 		},
 		Action: viewAction,
@@ -55,40 +54,38 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	issue, err := forgejoSvc.GetIssue(owner, repo, index)
+	// Use batched fetch for efficiency
+	includeComments := cmd.Bool("with-comments")
+	includeDeps := cmd.Bool("with-deps")
+
+	detailed, err := forgejoSvc.GetIssueDetailed(owner, repo, index, includeComments, includeDeps)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	// Build response with optional data
+	// Build response with semi-compact keys
 	result := map[string]any{
-		"num":    issue.Index,
-		"title":  issue.Title,
-		"state":  string(issue.State),
-		"author": issue.User.UserName,
-		"body":   issue.Body,
+		"num":    detailed.Issue.Index,
+		"title":  detailed.Issue.Title,
+		"state":  string(detailed.Issue.State),
+		"author": detailed.Issue.User.UserName,
+		"body":   detailed.Issue.Body,
+	}
+
+	// Include labels if present
+	if len(detailed.Issue.Labels) > 0 {
+		result["labels"] = shared.Labels2LabelNames(detailed.Issue.Labels)
 	}
 
 	// Include comments if requested
-	if cmd.Bool("comments") {
-		comments, err := forgejoSvc.ListIssueComments(owner, repo, index, forgejo_sdk.ListIssueCommentOptions{})
-		if err == nil {
-			result["comments"] = comments
-		}
+	if includeComments && len(detailed.Comments) > 0 {
+		result["comments"] = detailed.Comments
 	}
 
 	// Include dependencies if requested
-	if cmd.Bool("deps") {
-		deps, err := forgejoSvc.ListIssueDependencies(owner, repo, index, forgejo_sdk.ListDependenciesOptions{})
-		if err == nil {
-			result["deps"] = deps
-		}
-
-		blockedBy, err := forgejoSvc.ListIssueBlockedBy(owner, repo, index)
-		if err == nil {
-			result["blocked_by"] = blockedBy
-		}
+	if includeDeps && detailed.Dependencies != nil {
+		result["deps"] = detailed.Dependencies
 	}
 
 	return outputSvc.Print(result)
