@@ -31,7 +31,8 @@
       "mcp__forgejo__get_pull_request_by_index",
       "mcp__forgejo__delete_issue_label",
       "Bash(go generate:*)",
-      "mcp__forgejo__list_repo_commits"
+      "mcp__forgejo__list_repo_commits",
+      "mcp__forgejo__list_action_runs"
     ]
   }
 }

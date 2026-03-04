@@ -3,6 +3,7 @@ package output
 
 import (
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 )
 
 // MinimalIssue prints minimal issue info as JSON with compact keys.
@@ -11,7 +12,7 @@ func (s *outputImpl) MinimalIssue(issue *models.Issue) error {
 		"num":    issue.Index,
 		"title":  issue.Title,
 		"state":  string(issue.State),
-		"labels": labelNames(issue.Labels),
+		"labels": shared.Labels2LabelNames(issue.Labels),
 	})
 }
 
@@ -22,18 +23,6 @@ func (s *outputImpl) MinimalPR(pr *models.PullRequest) error {
 		"title":     pr.Title,
 		"state":     string(pr.State),
 		"mergeable": pr.Mergeable,
-		"labels":    labelNames(pr.Labels),
+		"labels":    shared.Labels2LabelNames(pr.Labels),
 	})
-}
-
-// labelNames extracts label names from a slice of labels.
-func labelNames(labels []*models.Label) []string {
-	if labels == nil {
-		return nil
-	}
-	names := make([]string, 0, len(labels))
-	for _, l := range labels {
-		names = append(names, l.Name)
-	}
-	return names
 }

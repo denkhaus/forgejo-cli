@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 )
 
 // ResolveLabelName resolves a label name to its ID.
@@ -20,4 +21,16 @@ func ResolveLabelName(owner, repo, name string, svc ForgejoService) (int64, erro
 		}
 	}
 	return 0, fmt.Errorf("label '%s' not found", name)
+}
+
+// labelNames extracts label names from a slice of labels.
+func Labels2LabelNames(labels []*models.Label) []string {
+	if labels == nil {
+		return nil
+	}
+	names := make([]string, 0, len(labels))
+	for _, l := range labels {
+		names = append(names, l.Name)
+	}
+	return names
 }
