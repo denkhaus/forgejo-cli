@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -69,10 +68,5 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(issue)
-	}
-
-	outputSvc.PrintSuccess(fmt.Sprintf("Created issue #%d: %s", issue.Index, issue.Title))
-	return nil
+	return outputSvc.Print(issue)
 }

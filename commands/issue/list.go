@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -73,18 +72,5 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(issues)
-	}
-
-	// Text output - minimal format
-	for _, issue := range issues {
-		status := "open"
-		if string(issue.State) == "closed" {
-			status = "closed"
-		}
-		outputSvc.Print(fmt.Sprintf("#%d\t%s\t[%s]\t%s", issue.Index, issue.Title, status, issue.User.UserName))
-	}
-
-	return nil
+	return outputSvc.PrintIssues(issues)
 }

@@ -2,7 +2,6 @@ package repo
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -42,22 +41,9 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	repos, err := forgejoSvc.ListRepos(opts)
 	if err != nil {
-		if printErr := outputSvc.PrintError(err); printErr != nil {
-			return cli.Exit(printErr.Error(), 1)
-		}
+		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(repos)
-	}
-
-	// Text output - minimal format
-	for _, r := range repos {
-		if printErr := outputSvc.Print(fmt.Sprintf("%s\t%s", r.FullName, r.Description)); printErr != nil {
-			return printErr
-		}
-	}
-
-	return nil
+	return outputSvc.Print(repos)
 }

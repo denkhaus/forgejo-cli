@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -75,10 +74,12 @@ func closeAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(issue)
-	}
-
-	outputSvc.PrintSuccess(fmt.Sprintf("Closed issue #%d", issue.Index))
-	return nil
+	return outputSvc.Print(map[string]any{
+		"status":  "success",
+		"action":  "closed",
+		"num":     issue.Index,
+		"title":   issue.Title,
+		"state":   string(issue.State),
+		"message": "Closed issue",
+	})
 }

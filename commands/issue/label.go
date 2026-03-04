@@ -75,11 +75,13 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 			return cli.Exit("", 1)
 		}
 
-		if outputSvc.IsJSONMode() {
-			return outputSvc.Print(result)
-		}
-		outputSvc.PrintSuccess(fmt.Sprintf("Set labels on issue #%d", index))
-		return nil
+		return outputSvc.Print(map[string]any{
+			"status":  "success",
+			"action":  "set",
+			"num":     index,
+			"labels":  result,
+			"message": "Labels replaced on issue",
+		})
 	}
 
 	// Add labels
@@ -94,21 +96,21 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 			return cli.Exit("", 1)
 		}
 
-		if outputSvc.IsJSONMode() {
-			return outputSvc.Print(result)
-		}
-		outputSvc.PrintSuccess(fmt.Sprintf("Added labels to issue #%d", index))
-		return nil
+		return outputSvc.Print(map[string]any{
+			"status":  "success",
+			"action":  "add",
+			"num":     index,
+			"labels":  result,
+			"message": "Labels added to issue",
+		})
 	}
 
 	// Remove label
 	if removeLabel := cmd.String("remove"); removeLabel != "" {
-		// Try to parse as ID first, then resolve by name
 		var labelID int64
 		if id, err := strconv.ParseInt(removeLabel, 10, 64); err == nil {
 			labelID = id
 		} else {
-			// Resolve label name to ID
 			labelID, err = resolveLabelName(owner, repo, removeLabel, forgejoSvc)
 			if err != nil {
 				outputSvc.PrintError(err)
@@ -122,8 +124,12 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 			return cli.Exit("", 1)
 		}
 
-		outputSvc.PrintSuccess(fmt.Sprintf("Removed label from issue #%d", index))
-		return nil
+		return outputSvc.Print(map[string]any{
+			"status":  "success",
+			"action":  "remove",
+			"num":     index,
+			"message": "Label removed from issue",
+		})
 	}
 
 	return cli.Exit("no label action specified (use --add, --remove, or --set)", 1)

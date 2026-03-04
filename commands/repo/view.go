@@ -2,7 +2,6 @@ package repo
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
@@ -47,15 +46,5 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(repository)
-	}
-
-	// Text output - minimal format
-	outputSvc.Print(fmt.Sprintf("%s/%s", owner, repo))
-	outputSvc.Print(fmt.Sprintf("Description: %s", repository.Description))
-	outputSvc.Print(fmt.Sprintf("Stars: %d | Forks: %d | Issues: %d", repository.Stars, repository.Forks, repository.OpenIssues))
-	outputSvc.Print(fmt.Sprintf("URL: %s", repository.HTMLURL))
-
-	return nil
+	return outputSvc.Print(repository)
 }

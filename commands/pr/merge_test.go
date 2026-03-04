@@ -87,15 +87,21 @@ func TestValidatePRForMerge(t *testing.T) {
 type StateType = models.StateType
 
 // mockOutputService implements output.OutputService for testing
-type mockOutputService struct {
-	jsonMode bool
-}
+type mockOutputService struct{}
 
-func (m *mockOutputService) Print(_ any) error           { return nil }
-func (m *mockOutputService) PrintError(_ error) error    { return nil }
-func (m *mockOutputService) PrintSuccess(_ string) error { return nil }
-func (m *mockOutputService) SetJSONMode(enabled bool)    { m.jsonMode = enabled }
-func (m *mockOutputService) IsJSONMode() bool            { return m.jsonMode }
+func (m *mockOutputService) Print(_ any) error { return nil }
+func (m *mockOutputService) PrintError(_ error) error {
+	return nil
+}
+func (m *mockOutputService) PrintSuccess(_ string) error {
+	return nil
+}
+func (m *mockOutputService) PrintIssues(_ []*models.Issue) error {
+	return nil
+}
+func (m *mockOutputService) PrintPullRequests(_ []*models.PullRequest) error {
+	return nil
+}
 
 // Ensure mockOutputService implements OutputService
 var _ output.OutputService = (*mockOutputService)(nil)

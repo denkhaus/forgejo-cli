@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -78,10 +77,12 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if outputSvc.IsJSONMode() {
-		return outputSvc.Print(issue)
-	}
-
-	outputSvc.PrintSuccess(fmt.Sprintf("Updated issue #%d", issue.Index))
-	return nil
+	return outputSvc.Print(map[string]any{
+		"status":  "success",
+		"action":  "updated",
+		"num":     issue.Index,
+		"title":   issue.Title,
+		"state":   string(issue.State),
+		"message": "Issue updated",
+	})
 }

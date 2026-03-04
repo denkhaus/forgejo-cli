@@ -12,7 +12,6 @@ import (
 	"github.com/denkhaus/forgejo-cli/commands/repo"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/hint"
-	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/urfave/cli/v3"
 )
 
@@ -26,18 +25,6 @@ func Execute() error {
 		Usage:   "A smart CLI for Forgejo - token-efficient for LLM applications",
 		Version: version,
 		Flags: []cli.Flag{
-			&cli.BoolFlag{
-				Name:    "json",
-				Aliases: []string{"j"},
-				Usage:   "Output in JSON format",
-				Action: func(ctx context.Context, _ *cli.Command, val bool) error {
-					if val {
-						outSvc := di.MustInvoke[output.OutputService](ctx)
-						outSvc.SetJSONMode(true)
-					}
-					return nil
-				},
-			},
 			&cli.BoolFlag{
 				Name:  "no-hints",
 				Usage: "Disable helpful hints on errors",
