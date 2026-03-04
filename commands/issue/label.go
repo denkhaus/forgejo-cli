@@ -19,7 +19,7 @@ func LabelCmd() *cli.Command {
 		Name:      "label",
 		Usage:     "Manage labels on an issue",
 		Aliases:   []string{"labels"},
-		ArgsUsage: "<issue-number>",
+		ArgsUsage: "<issue-numbers>",
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			&cli.StringFlag{
