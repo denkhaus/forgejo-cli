@@ -72,5 +72,5 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.Print(issues)
+	return outputSvc.PrintIssues(issues)
 }

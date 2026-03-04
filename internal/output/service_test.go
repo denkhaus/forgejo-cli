@@ -14,7 +14,7 @@ func TestProvideService(t *testing.T) {
 	}
 
 	// Verify interface compliance
-	var _ OutputService = svc
+	var _ OutputService = svc //nolint:staticcheck
 }
 
 func TestOutputServicePrint(t *testing.T) {

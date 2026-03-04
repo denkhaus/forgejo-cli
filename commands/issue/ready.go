@@ -50,9 +50,9 @@ func readyAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	type issueStatus struct {
-		Num  int64   `json:"num"`
-		Title string `json:"title"`
-		Deps []int64 `json:"deps,omitempty"`
+		Num   int64   `json:"num"`
+		Title string  `json:"title"`
+		Deps  []int64 `json:"deps,omitempty"`
 	}
 
 	var readyIssues []issueStatus
