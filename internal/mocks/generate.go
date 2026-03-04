@@ -2,5 +2,4 @@
 package mocks
 
 //go:generate go run go.uber.org/mock/mockgen -source=../shared/interface.go -destination=mock_forgejo_service.go -package=mocks github.com/denkhaus/forgejo-cli/internal/shared ForgejoService
-
-// Add more mocks when needed
+//go:generate go run go.uber.org/mock/mockgen -source=../output/service.go -destination=mock_output_service.go -package=mocks github.com/denkhaus/forgejo-cli/internal/output OutputService
