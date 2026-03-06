@@ -1,7 +1,6 @@
 package issue
 
 import (
-	"context"
 	"testing"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
@@ -149,7 +148,7 @@ func TestFilterNoBlockers(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.setupMocks()
 
-			result, err := filterNoBlockers(context.Background(), mockSvc, "owner", "repo", tt.issues)
+			result, err := filterNoBlockers(mockSvc, "owner", "repo", tt.issues)
 			if tt.wantErr {
 				assert.Error(t, err)
 			} else {

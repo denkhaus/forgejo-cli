@@ -49,6 +49,41 @@ func TestShowSimpleDeps(t *testing.T) {
 		err := showSimpleDeps(mockOutput, mockSvc, "owner", "repo", 1)
 		assert.NoError(t, err)
 	})
+
+	t.Run("simple deps with empty dependencies", func(t *testing.T) {
+		mockSvc.EXPECT().
+			GetDependencies("owner", "repo", int64(1)).
+			Return(&shared.Dependencies{
+				BlockedBy: []int64{},
+				Blocking:  []int64{},
+			}, nil)
+
+		mockOutput.EXPECT().
+			Print(gomock.Any()).
+			DoAndReturn(func(data any) error {
+				m := data.(map[string]any)
+				assert.Equal(t, int64(1), m["num"])
+				deps := m["deps"].(map[string]any)
+				assert.Equal(t, []int64{}, deps["blocked_by"])
+				assert.Equal(t, []int64{}, deps["blocking"])
+				return nil
+			})
+
+		err := showSimpleDeps(mockOutput, mockSvc, "owner", "repo", 1)
+		assert.NoError(t, err)
+	})
+
+	t.Run("simple deps API error", func(t *testing.T) {
+		mockSvc.EXPECT().
+			GetDependencies("owner", "repo", int64(1)).
+			Return(nil, assert.AnError)
+
+		mockOutput.EXPECT().
+			PrintError(assert.AnError)
+
+		err := showSimpleDeps(mockOutput, mockSvc, "owner", "repo", 1)
+		assert.Error(t, err)
+	})
 }
 
 func TestShowDeepDeps(t *testing.T) {
@@ -87,5 +122,59 @@ func TestShowDeepDeps(t *testing.T) {
 
 		err := showDeepDeps(mockOutput, mockSvc, "owner", "repo", 1)
 		assert.NoError(t, err)
+	})
+
+	t.Run("deep deps with empty results", func(t *testing.T) {
+		mockSvc.EXPECT().
+			ListIssueDependencies("owner", "repo", int64(1), gomock.Any()).
+			Return([]*models.Issue{}, nil)
+
+		mockSvc.EXPECT().
+			ListIssueBlockedBy("owner", "repo", int64(1)).
+			Return([]*models.Issue{}, nil)
+
+		mockOutput.EXPECT().
+			Print(gomock.Any()).
+			DoAndReturn(func(data any) error {
+				m := data.(map[string]any)
+				assert.Equal(t, int64(1), m["num"])
+				deps := m["deps"].(map[string]any)
+				blockedBy := deps["blocked_by"].([]map[string]any)
+				blocking := deps["blocking"].([]map[string]any)
+				assert.Len(t, blockedBy, 0)
+				assert.Len(t, blocking, 0)
+				return nil
+			})
+
+		err := showDeepDeps(mockOutput, mockSvc, "owner", "repo", 1)
+		assert.NoError(t, err)
+	})
+
+	t.Run("deep deps ListIssueDependencies error", func(t *testing.T) {
+		mockSvc.EXPECT().
+			ListIssueDependencies("owner", "repo", int64(1), gomock.Any()).
+			Return(nil, assert.AnError)
+
+		mockOutput.EXPECT().
+			PrintError(assert.AnError)
+
+		err := showDeepDeps(mockOutput, mockSvc, "owner", "repo", 1)
+		assert.Error(t, err)
+	})
+
+	t.Run("deep deps ListIssueBlockedBy error", func(t *testing.T) {
+		mockSvc.EXPECT().
+			ListIssueDependencies("owner", "repo", int64(1), gomock.Any()).
+			Return([]*models.Issue{}, nil)
+
+		mockSvc.EXPECT().
+			ListIssueBlockedBy("owner", "repo", int64(1)).
+			Return(nil, assert.AnError)
+
+		mockOutput.EXPECT().
+			PrintError(assert.AnError)
+
+		err := showDeepDeps(mockOutput, mockSvc, "owner", "repo", 1)
+		assert.Error(t, err)
 	})
 }

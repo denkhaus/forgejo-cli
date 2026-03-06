@@ -97,7 +97,7 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	// Apply dependency filter
 	if noBlockers {
-		issues, err = filterNoBlockers(ctx, forgejoSvc, owner, repo, issues)
+		issues, err = filterNoBlockers(forgejoSvc, owner, repo, issues)
 		if err != nil {
 			outputSvc.PrintError(err)
 			return cli.Exit("", 1)
@@ -131,7 +131,7 @@ func filterByLabels(issues []*models.Issue, hasLabel, missingLabel string) []*mo
 }
 
 // filterNoBlockers filters out issues that have open dependencies.
-func filterNoBlockers(_ context.Context, svc shared.ForgejoService, owner, repo string, issues []*models.Issue) ([]*models.Issue, error) {
+func filterNoBlockers(svc shared.ForgejoService, owner, repo string, issues []*models.Issue) ([]*models.Issue, error) {
 	var result []*models.Issue
 
 	for _, issue := range issues {

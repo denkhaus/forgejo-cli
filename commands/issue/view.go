@@ -54,10 +54,14 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	// Use batched fetch for efficiency
 	includeComments := cmd.Bool("with-comments")
 	includeDeps := cmd.Bool("with-deps")
 
+	return printIssueView(outputSvc, forgejoSvc, owner, repo, index, includeComments, includeDeps)
+}
+
+// printIssueView fetches and prints issue details with optional comments and dependencies.
+func printIssueView(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, includeComments, includeDeps bool) error {
 	detailed, err := forgejoSvc.GetIssueDetailed(owner, repo, index, includeComments, includeDeps)
 	if err != nil {
 		outputSvc.PrintError(err)
