@@ -45,6 +45,11 @@ type ForgejoService interface {
 	MergePullRequest(owner, repo string, index int64, opts forgejo_sdk.MergePullRequestOption) (bool, error)
 	ListPRCommits(owner, repo string, index int64, opts forgejo_sdk.ListPullRequestCommitsOptions) ([]*models.Commit, error)
 	ListPRFiles(owner, repo string, index int64, opts forgejo_sdk.ListPullRequestFilesOptions) ([]*models.ChangedFile, error)
+	ListPRReviews(owner, repo string, index int64, opts forgejo_sdk.ListPullReviewsOptions) ([]*models.PullReview, error)
+
+	// PR batching features
+	GetPRDetailed(owner, repo string, index int64, includeCommits, includeFiles, includeComments, includeReviews bool) (*PRDetailed, error)
+	GetReviewSummary(owner, repo string, index int64) (*ReviewSummary, error)
 
 	// Repository operations
 	GetRepo(owner, repo string) (*models.Repository, error)

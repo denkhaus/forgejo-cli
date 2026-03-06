@@ -248,6 +248,21 @@ func (mr *MockForgejoServiceMockRecorder) GetMyUserInfo() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMyUserInfo", reflect.TypeOf((*MockForgejoService)(nil).GetMyUserInfo))
 }
 
+// GetPRDetailed mocks base method.
+func (m *MockForgejoService) GetPRDetailed(owner, repo string, index int64, includeCommits, includeFiles, includeComments, includeReviews bool) (*shared.PRDetailed, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetPRDetailed", owner, repo, index, includeCommits, includeFiles, includeComments, includeReviews)
+	ret0, _ := ret[0].(*shared.PRDetailed)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetPRDetailed indicates an expected call of GetPRDetailed.
+func (mr *MockForgejoServiceMockRecorder) GetPRDetailed(owner, repo, index, includeCommits, includeFiles, includeComments, includeReviews any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPRDetailed", reflect.TypeOf((*MockForgejoService)(nil).GetPRDetailed), owner, repo, index, includeCommits, includeFiles, includeComments, includeReviews)
+}
+
 // GetPullRequest mocks base method.
 func (m *MockForgejoService) GetPullRequest(owner, repo string, index int64) (*models.PullRequest, error) {
 	m.ctrl.T.Helper()
@@ -276,6 +291,21 @@ func (m *MockForgejoService) GetRepo(owner, repo string) (*models.Repository, er
 func (mr *MockForgejoServiceMockRecorder) GetRepo(owner, repo any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepo", reflect.TypeOf((*MockForgejoService)(nil).GetRepo), owner, repo)
+}
+
+// GetReviewSummary mocks base method.
+func (m *MockForgejoService) GetReviewSummary(owner, repo string, index int64) (*shared.ReviewSummary, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetReviewSummary", owner, repo, index)
+	ret0, _ := ret[0].(*shared.ReviewSummary)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetReviewSummary indicates an expected call of GetReviewSummary.
+func (mr *MockForgejoServiceMockRecorder) GetReviewSummary(owner, repo, index any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetReviewSummary", reflect.TypeOf((*MockForgejoService)(nil).GetReviewSummary), owner, repo, index)
 }
 
 // ListBranches mocks base method.
@@ -381,6 +411,21 @@ func (m *MockForgejoService) ListPRFiles(owner, repo string, index int64, opts f
 func (mr *MockForgejoServiceMockRecorder) ListPRFiles(owner, repo, index, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPRFiles", reflect.TypeOf((*MockForgejoService)(nil).ListPRFiles), owner, repo, index, opts)
+}
+
+// ListPRReviews mocks base method.
+func (m *MockForgejoService) ListPRReviews(owner, repo string, index int64, opts forgejo.ListPullReviewsOptions) ([]*models.PullReview, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListPRReviews", owner, repo, index, opts)
+	ret0, _ := ret[0].([]*models.PullReview)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListPRReviews indicates an expected call of ListPRReviews.
+func (mr *MockForgejoServiceMockRecorder) ListPRReviews(owner, repo, index, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPRReviews", reflect.TypeOf((*MockForgejoService)(nil).ListPRReviews), owner, repo, index, opts)
 }
 
 // ListPullRequests mocks base method.

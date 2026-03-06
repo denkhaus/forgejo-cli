@@ -3,7 +3,6 @@ package pr
 import (
 	"context"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -20,16 +19,20 @@ func ViewCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			&cli.BoolFlag{
-				Name:  "commits",
-				Usage: "Show commits",
+				Name:  "with-commits",
+				Usage: "Include commits in the response",
 			},
 			&cli.BoolFlag{
-				Name:  "files",
-				Usage: "Show changed files",
+				Name:  "with-files",
+				Usage: "Include changed files in the response",
 			},
 			&cli.BoolFlag{
-				Name:  "comments",
-				Usage: "Show comments",
+				Name:  "with-comments",
+				Usage: "Include comments in the response",
+			},
+			&cli.BoolFlag{
+				Name:  "review-summary",
+				Usage: "Show aggregated review state",
 			},
 		},
 		Action: viewAction,
@@ -59,13 +62,25 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	pr, err := forgejoSvc.GetPullRequest(owner, repo, index)
+	includeCommits := cmd.Bool("with-commits")
+	includeFiles := cmd.Bool("with-files")
+	includeComments := cmd.Bool("with-comments")
+	reviewSummary := cmd.Bool("review-summary")
+
+	return printPRView(outputSvc, forgejoSvc, owner, repo, index, includeCommits, includeFiles, includeComments, reviewSummary)
+}
+
+// printPRView fetches and prints PR details with optional data.
+func printPRView(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, includeCommits, includeFiles, includeComments, reviewSummary bool) error {
+	detailed, err := forgejoSvc.GetPRDetailed(owner, repo, index, includeCommits, includeFiles, includeComments, reviewSummary)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	// Build response with optional data
+	pr := detailed.PullRequest
+
+	// Build response with semi-compact keys
 	result := map[string]any{
 		"num":       pr.Index,
 		"title":     pr.Title,
@@ -79,26 +94,25 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	// Include commits if requested
-	if cmd.Bool("commits") {
-		commits, err := forgejoSvc.ListPRCommits(owner, repo, index, forgejo_sdk.ListPullRequestCommitsOptions{})
-		if err == nil {
-			result["commits"] = commits
-		}
+	if includeCommits && len(detailed.Commits) > 0 {
+		result["commits"] = detailed.Commits
 	}
 
 	// Include files if requested
-	if cmd.Bool("files") {
-		files, err := forgejoSvc.ListPRFiles(owner, repo, index, forgejo_sdk.ListPullRequestFilesOptions{})
-		if err == nil {
-			result["files"] = files
-		}
+	if includeFiles && len(detailed.Files) > 0 {
+		result["files"] = detailed.Files
 	}
 
 	// Include comments if requested
-	if cmd.Bool("comments") {
-		comments, err := forgejoSvc.ListIssueComments(owner, repo, index, forgejo_sdk.ListIssueCommentOptions{})
+	if includeComments && len(detailed.Comments) > 0 {
+		result["comments"] = detailed.Comments
+	}
+
+	// Include review summary if requested
+	if reviewSummary && detailed.Reviews != nil {
+		summary, err := forgejoSvc.GetReviewSummary(owner, repo, index)
 		if err == nil {
-			result["comments"] = comments
+			result["reviews"] = summary
 		}
 	}
 
