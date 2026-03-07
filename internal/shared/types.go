@@ -18,19 +18,19 @@ type IssueDetailed struct {
 
 // PRDetailed holds a pull request with optional related data.
 type PRDetailed struct {
-	PullRequest *models.PullRequest `json:"pr"`
-	Commits     []*models.Commit    `json:"commits,omitempty"`
+	PullRequest *models.PullRequest   `json:"pr"`
+	Commits     []*models.Commit      `json:"commits,omitempty"`
 	Files       []*models.ChangedFile `json:"files,omitempty"`
-	Comments    []*models.Comment   `json:"comments,omitempty"`
-	Reviews     []*models.PullReview `json:"reviews,omitempty"`
+	Comments    []*models.Comment     `json:"comments,omitempty"`
+	Reviews     []*models.PullReview  `json:"reviews,omitempty"`
 }
 
 // ReviewSummary aggregates review state for a PR.
 type ReviewSummary struct {
-	Approved          int `json:"approved"`
+	Approved         int `json:"approved"`
 	ChangesRequested int `json:"changes_requested"`
-	Pending           int `json:"pending"`
-	Total             int `json:"total"`
+	Pending          int `json:"pending"`
+	Total            int `json:"total"`
 	// OverallState is the combined state: "approved", "changes_requested", "pending", or "no_reviews"
 	OverallState string `json:"overall_state"`
 }

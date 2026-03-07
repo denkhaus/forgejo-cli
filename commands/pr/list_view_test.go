@@ -165,7 +165,7 @@ func TestFilterPRsByMergeable(t *testing.T) {
 
 // mockForgejoService implements shared.ForgejoService for testing
 type mockForgejoService struct {
-	getPRDetailed func(owner, repo string, index int64, includeCommits, includeFiles, includeComments, includeReviews bool) (*shared.PRDetailed, error)
+	getPRDetailed    func(owner, repo string, index int64, includeCommits, includeFiles, includeComments, includeReviews bool) (*shared.PRDetailed, error)
 	getReviewSummary func(owner, repo string, index int64) (*shared.ReviewSummary, error)
 }
 
@@ -188,7 +188,9 @@ func (m *mockForgejoService) ListIssueComments(owner, repo string, index int64, 
 func (m *mockForgejoService) CreateIssueComment(owner, repo string, index int64, opts forgejo_sdk.CreateIssueCommentOption) (*models.Comment, error) {
 	return nil, nil
 }
-func (m *mockForgejoService) DeleteIssueComment(owner, repo string, commentID int64) error { return nil }
+func (m *mockForgejoService) DeleteIssueComment(owner, repo string, commentID int64) error {
+	return nil
+}
 func (m *mockForgejoService) AddIssueLabels(owner, repo string, index int64, opts models.IssueLabelsOption) ([]*models.Label, error) {
 	return nil, nil
 }
@@ -263,9 +265,9 @@ func (m *mockForgejoService) GetReviewSummary(owner, repo string, index int64) (
 		return m.getReviewSummary(owner, repo, index)
 	}
 	return &shared.ReviewSummary{
-		Total:       2,
-		Approved:    1,
-		Pending:     1,
+		Total:        2,
+		Approved:     1,
+		Pending:      1,
 		OverallState: "pending",
 	}, nil
 }
@@ -313,8 +315,8 @@ func TestPrintPRView(t *testing.T) {
 			includeCommits: true,
 		},
 		{
-			name:          "view with files",
-			includeFiles:  true,
+			name:         "view with files",
+			includeFiles: true,
 		},
 		{
 			name:            "view with comments",

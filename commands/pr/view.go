@@ -72,7 +72,11 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 
 // printPRView fetches and prints PR details with optional data.
 func printPRView(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, includeCommits, includeFiles, includeComments, reviewSummary bool) error {
-	detailed, err := forgejoSvc.GetPRDetailed(owner, repo, index, includeCommits, includeFiles, includeComments, reviewSummary)
+	// Note: We don't fetch full reviews via GetPRDetailed because:
+	// - For --review-summary, GetReviewSummary fetches and aggregates them separately
+	// - There's no --with-reviews flag to include full review data
+	// This avoids a redundant API call.
+	detailed, err := forgejoSvc.GetPRDetailed(owner, repo, index, includeCommits, includeFiles, includeComments, false)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -109,7 +113,7 @@ func printPRView(outputSvc output.OutputService, forgejoSvc shared.ForgejoServic
 	}
 
 	// Include review summary if requested
-	if reviewSummary && detailed.Reviews != nil {
+	if reviewSummary {
 		summary, err := forgejoSvc.GetReviewSummary(owner, repo, index)
 		if err == nil {
 			result["reviews"] = summary

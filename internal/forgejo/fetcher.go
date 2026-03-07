@@ -19,7 +19,8 @@ func (s *forgejoImpl) GetIssueDetailed(owner, repo string, index int64, includeC
 	result := &shared.IssueDetailed{Issue: issue}
 
 	// Parallel fetch if both needed
-	if includeComments && includeDeps {
+	switch {
+	case includeComments && includeDeps:
 		var wg sync.WaitGroup
 		var comments []*models.Comment
 		var deps *shared.Dependencies
@@ -50,14 +51,14 @@ func (s *forgejoImpl) GetIssueDetailed(owner, repo string, index int64, includeC
 
 		result.Comments = comments
 		result.Dependencies = deps
-	} else if includeComments {
+	case includeComments:
 		result.Comments, err = s.ListIssueComments(owner, repo, index, forgejo_sdk.ListIssueCommentOptions{
 			ListOptions: forgejo_sdk.ListOptions{Page: 1, PageSize: 50},
 		})
 		if err != nil {
 			return nil, err
 		}
-	} else if includeDeps {
+	case includeDeps:
 		result.Dependencies, err = s.GetDependencies(owner, repo, index)
 		if err != nil {
 			return nil, err
@@ -170,28 +171,31 @@ func (s *forgejoImpl) GetReviewSummary(owner, repo string, index int64) (*shared
 
 	for _, review := range reviews {
 		summary.Total++
-		// Convert to string for comparison since types differ between packages
+		// Convert to string for comparison since models.ReviewStateType and
+		// forgejo_sdk.ReviewStateType are different types from different packages.
+		// Note: COMMENT state is informational only, not counted toward approval status.
 		state := string(review.State)
 		switch state {
-		case "APPROVED":
+		case string(forgejo_sdk.ReviewStateApproved):
 			summary.Approved++
-		case "REQUEST_CHANGES":
+		case string(forgejo_sdk.ReviewStateRequestChanges):
 			summary.ChangesRequested++
-		case "PENDING", "REQUEST_REVIEW":
+		case string(forgejo_sdk.ReviewStatePending), string(forgejo_sdk.ReviewStateRequestReview):
 			summary.Pending++
 		}
 	}
 
 	// Determine overall state
-	if summary.Total == 0 {
+	switch {
+	case summary.Total == 0:
 		summary.OverallState = "no_reviews"
-	} else if summary.ChangesRequested > 0 {
+	case summary.ChangesRequested > 0:
 		summary.OverallState = "changes_requested"
-	} else if summary.Pending > 0 {
+	case summary.Pending > 0:
 		summary.OverallState = "pending"
-	} else if summary.Approved > 0 {
+	case summary.Approved > 0:
 		summary.OverallState = "approved"
-	} else {
+	default:
 		summary.OverallState = "no_reviews"
 	}
 
