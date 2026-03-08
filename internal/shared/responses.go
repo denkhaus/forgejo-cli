@@ -205,3 +205,94 @@ func MapDependencies(deps *Dependencies) *DependenciesResponse {
 		Blocking:  deps.Blocking,
 	}
 }
+
+// CommitResponse represents a commit in CLI output.
+// Used by PR view command.
+type CommitResponse struct {
+	SHA       string `json:"sha,omitempty"`
+	Message   string `json:"message,omitempty"`
+	Author    string `json:"author,omitempty"`
+	CreatedAt string `json:"created_at,omitempty"`
+	HTMLURL   string `json:"html_url,omitempty"`
+}
+
+// FileResponse represents a changed file in CLI output.
+// Used by PR view command.
+type FileResponse struct {
+	Filename  string `json:"filename,omitempty"`
+	Status    string `json:"status,omitempty"`
+	Additions int64  `json:"additions,omitempty"`
+	Deletions int64  `json:"deletions,omitempty"`
+	Changes   int64  `json:"changes,omitempty"`
+}
+
+// PRViewResponse represents a PR view with optional details.
+// Used by PR view command and integration tests.
+type PRViewResponse struct {
+	Num       int64  `json:"num"`
+	Title     string `json:"title"`
+	State     string `json:"state"`
+	Body      string `json:"body,omitempty"`
+	Merged    bool   `json:"merged"`
+	Mergeable bool   `json:"mergeable"`
+	Author    string `json:"author,omitempty"`
+	Head      string `json:"head,omitempty"`
+	Base      string `json:"base,omitempty"`
+
+	// Optional details
+	Commits  []CommitResponse `json:"commits,omitempty"`
+	Files    []FileResponse   `json:"files,omitempty"`
+	Comments []CommentResponse `json:"comments,omitempty"`
+	Reviews  *ReviewSummary    `json:"reviews,omitempty"`
+}
+
+// MapCommits converts SDK commits to CommitResponse slices.
+// Handles nil slices gracefully.
+func MapCommits(commits []*models.Commit) []CommitResponse {
+	if commits == nil {
+		return nil
+	}
+	result := make([]CommitResponse, 0, len(commits))
+	for _, commit := range commits {
+		if commit == nil {
+			continue
+		}
+		cr := CommitResponse{
+			SHA:     commit.SHA,
+			HTMLURL: commit.HTMLURL,
+		}
+		if commit.Commit != nil {
+			cr.Message = commit.Commit.Message
+		}
+		if commit.Author != nil {
+			cr.Author = commit.Author.UserName
+		}
+		if !commit.Created.IsZero() {
+			cr.CreatedAt = commit.Created.String()
+		}
+		result = append(result, cr)
+	}
+	return result
+}
+
+// MapFiles converts SDK changed files to FileResponse slices.
+// Handles nil slices gracefully.
+func MapFiles(files []*models.ChangedFile) []FileResponse {
+	if files == nil {
+		return nil
+	}
+	result := make([]FileResponse, 0, len(files))
+	for _, file := range files {
+		if file == nil {
+			continue
+		}
+		result = append(result, FileResponse{
+			Filename:  file.Filename,
+			Status:    file.Status,
+			Additions: file.Additions,
+			Deletions: file.Deletions,
+			Changes:   file.Changes,
+		})
+	}
+	return result
+}

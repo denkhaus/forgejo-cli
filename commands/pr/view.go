@@ -84,39 +84,45 @@ func printPRView(outputSvc output.OutputService, forgejoSvc shared.ForgejoServic
 
 	pr := detailed.PullRequest
 
-	// Build response with semi-compact keys
-	result := map[string]any{
-		"num":       pr.Index,
-		"title":     pr.Title,
-		"state":     string(pr.State),
-		"merged":    pr.HasMerged,
-		"mergeable": pr.Mergeable,
-		"author":    pr.User.UserName,
-		"head":      pr.Head.Ref,
-		"base":      pr.Base.Ref,
-		"body":      pr.Body,
+	// Build typed response
+	result := shared.PRViewResponse{
+		Num:       pr.Index,
+		Title:     pr.Title,
+		State:     string(pr.State),
+		Body:      pr.Body,
+		Merged:    pr.HasMerged,
+		Mergeable: pr.Mergeable,
+	}
+	if pr.User != nil {
+		result.Author = pr.User.UserName
+	}
+	if pr.Head != nil {
+		result.Head = pr.Head.Ref
+	}
+	if pr.Base != nil {
+		result.Base = pr.Base.Ref
 	}
 
 	// Include commits if requested
 	if includeCommits && len(detailed.Commits) > 0 {
-		result["commits"] = detailed.Commits
+		result.Commits = shared.MapCommits(detailed.Commits)
 	}
 
 	// Include files if requested
 	if includeFiles && len(detailed.Files) > 0 {
-		result["files"] = detailed.Files
+		result.Files = shared.MapFiles(detailed.Files)
 	}
 
 	// Include comments if requested
 	if includeComments && len(detailed.Comments) > 0 {
-		result["comments"] = detailed.Comments
+		result.Comments = shared.MapComments(detailed.Comments)
 	}
 
 	// Include review summary if requested
 	if reviewSummary {
 		summary, err := forgejoSvc.GetReviewSummary(owner, repo, index)
 		if err == nil {
-			result["reviews"] = summary
+			result.Reviews = summary
 		}
 	}
 
