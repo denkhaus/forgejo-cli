@@ -69,43 +69,7 @@ func (p *outputImpl) PrintSuccess(msg string) error {
 
 // PrintIssues prints a list of issues with semi-compact keys for LLM efficiency.
 func (p *outputImpl) PrintIssues(issues []*models.Issue) error {
-	type IssueCompact struct {
-		Num       int64    `json:"num"`
-		Title     string   `json:"title"`
-		State     string   `json:"state"`
-		Labels    []string `json:"labels,omitempty"`
-		Assignee  string   `json:"assignee,omitempty"`
-		Milestone string   `json:"milestone,omitempty"`
-		Created   string   `json:"created,omitempty"`
-		Updated   string   `json:"updated,omitempty"`
-		Body      string   `json:"body,omitempty"`
-	}
-
-	compact := make([]IssueCompact, 0, len(issues))
-	for _, issue := range issues {
-		c := IssueCompact{
-			Num:    issue.Index,
-			Title:  issue.Title,
-			State:  string(issue.State),
-			Labels: shared.Labels2LabelNames(issue.Labels),
-			Body:   issue.Body,
-		}
-		if !issue.Created.IsZero() {
-			c.Created = issue.Created.String()
-		}
-		if !issue.Updated.IsZero() {
-			c.Updated = issue.Updated.String()
-		}
-		if issue.Assignee != nil {
-			c.Assignee = issue.Assignee.UserName
-		}
-		if issue.Milestone != nil {
-			c.Milestone = issue.Milestone.Title
-		}
-		compact = append(compact, c)
-	}
-
-	return p.Print(compact)
+	return p.Print(shared.MapIssuesToListItems(issues))
 }
 
 // PrintPullRequests prints a list of PRs with semi-compact keys for LLM efficiency.
