@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"github.com/go-openapi/strfmt"
 	"github.com/urfave/cli/v3"
 )
 
@@ -113,10 +115,11 @@ func parseIndexes(args []string) ([]int64, error) {
 // performSetLabels performs the set labels operation.
 func performSetLabels(_ *cli.Command, indexes []int64, owner, repo string, labels []string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
 	opts := models.IssueLabelsOption{
-		Labels: shared.StringsToAny(labels),
+		Labels:  shared.StringsToAny(labels),
+		Updated: strfmt.DateTime(time.Now()),
 	}
 
-	results := make([]map[string]any, 0, len(indexes))
+	results := make([]shared.LabelOperationResponse, 0, len(indexes))
 	for _, index := range indexes {
 		result, err := forgejoSvc.ReplaceIssueLabels(owner, repo, index, opts)
 		if err != nil {
@@ -124,11 +127,11 @@ func performSetLabels(_ *cli.Command, indexes []int64, owner, repo string, label
 			return cli.Exit("", 1)
 		}
 
-		results = append(results, map[string]any{
-			"status": "success",
-			"action": "set",
-			"num":    index,
-			"labels": shared.Labels2LabelNames(result),
+		results = append(results, shared.LabelOperationResponse{
+			Status: "success",
+			Action: "set",
+			Num:    index,
+			Labels: shared.Labels2LabelNames(result),
 		})
 	}
 
@@ -137,7 +140,7 @@ func performSetLabels(_ *cli.Command, indexes []int64, owner, repo string, label
 
 // performAtomicTransition performs atomic label transition (--from X --to Y).
 func performAtomicTransition(_ *cli.Command, indexes []int64, owner, repo, fromLabel, toLabel string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
-	results := make([]map[string]any, 0, len(indexes))
+	results := make([]shared.LabelOperationResponse, 0, len(indexes))
 	for _, index := range indexes {
 		// First, get current labels
 		pr, err := forgejoSvc.GetPullRequest(owner, repo, index)
@@ -152,7 +155,8 @@ func performAtomicTransition(_ *cli.Command, indexes []int64, owner, repo, fromL
 
 		// Replace all labels
 		opts := models.IssueLabelsOption{
-			Labels: shared.StringsToAny(newLabels),
+			Labels:  shared.StringsToAny(newLabels),
+			Updated: strfmt.DateTime(time.Now()),
 		}
 		result, err := forgejoSvc.ReplaceIssueLabels(owner, repo, index, opts)
 		if err != nil {
@@ -160,14 +164,14 @@ func performAtomicTransition(_ *cli.Command, indexes []int64, owner, repo, fromL
 			return cli.Exit("", 1)
 		}
 
-		results = append(results, map[string]any{
-			"status":  "success",
-			"action":  "transition",
-			"from":    fromLabel,
-			"to":      toLabel,
-			"num":     index,
-			"labels":  shared.Labels2LabelNames(result),
-			"message": fmt.Sprintf("Transitioned label from '%s' to '%s'", fromLabel, toLabel),
+		results = append(results, shared.LabelOperationResponse{
+			Status:  "success",
+			Action:  "transition",
+			From:    fromLabel,
+			To:      toLabel,
+			Num:     index,
+			Labels:  shared.Labels2LabelNames(result),
+			Message: fmt.Sprintf("Transitioned label from '%s' to '%s'", fromLabel, toLabel),
 		})
 	}
 
@@ -176,7 +180,7 @@ func performAtomicTransition(_ *cli.Command, indexes []int64, owner, repo, fromL
 
 // performBatchLabels performs batch add/remove label operations.
 func performBatchLabels(_ *cli.Command, indexes []int64, owner, repo, addLabelsStr, removeLabelsStr string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
-	results := make([]map[string]any, 0, len(indexes))
+	results := make([]shared.LabelOperationResponse, 0, len(indexes))
 
 	for _, index := range indexes {
 		// Get current labels first
@@ -200,7 +204,8 @@ func performBatchLabels(_ *cli.Command, indexes []int64, owner, repo, addLabelsS
 			}
 
 			opts := models.IssueLabelsOption{
-				Labels: shared.StringsToAny(currentLabels),
+				Labels:  shared.StringsToAny(currentLabels),
+				Updated: strfmt.DateTime(time.Now()),
 			}
 			pr.Labels, err = forgejoSvc.AddIssueLabels(owner, repo, index, opts)
 			if err != nil {
@@ -231,21 +236,21 @@ func performBatchLabels(_ *cli.Command, indexes []int64, owner, repo, addLabelsS
 			}
 		}
 
-		result := map[string]any{
-			"status": "success",
-			"num":    index,
-			"labels": currentLabels,
+		result := shared.LabelOperationResponse{
+			Status: "success",
+			Num:    index,
+			Labels: currentLabels,
 		}
 
 		if addLabelsStr != "" && removeLabelsStr != "" { //nolint:gocritic
-			result["action"] = "batch"
-			result["message"] = "Labels added and removed"
+			result.Action = "batch"
+			result.Message = "Labels added and removed"
 		} else if addLabelsStr != "" {
-			result["action"] = "add"
-			result["message"] = "Labels added to PR"
+			result.Action = "add"
+			result.Message = "Labels added to PR"
 		} else {
-			result["action"] = "remove"
-			result["message"] = "Labels removed from PR"
+			result.Action = "remove"
+			result.Message = "Labels removed from PR"
 		}
 
 		results = append(results, result)
