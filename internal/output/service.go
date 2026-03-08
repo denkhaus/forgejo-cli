@@ -74,43 +74,5 @@ func (p *outputImpl) PrintIssues(issues []*models.Issue) error {
 
 // PrintPullRequests prints a list of PRs with semi-compact keys for LLM efficiency.
 func (p *outputImpl) PrintPullRequests(prs []*models.PullRequest) error {
-	type PRCompact struct {
-		Num       int64    `json:"num"`
-		Title     string   `json:"title"`
-		State     string   `json:"state"`
-		Mergeable bool     `json:"mergeable"`
-		Labels    []string `json:"labels,omitempty"`
-		Assignee  string   `json:"assignee,omitempty"`
-		Milestone string   `json:"milestone,omitempty"`
-		Created   string   `json:"created,omitempty"`
-		Updated   string   `json:"updated,omitempty"`
-		Body      string   `json:"body,omitempty"`
-	}
-
-	compact := make([]PRCompact, 0, len(prs))
-	for _, pr := range prs {
-		c := PRCompact{
-			Num:       pr.Index,
-			Title:     pr.Title,
-			State:     string(pr.State),
-			Mergeable: pr.Mergeable,
-			Labels:    shared.Labels2LabelNames(pr.Labels),
-			Body:      pr.Body,
-		}
-		if !pr.Created.IsZero() {
-			c.Created = pr.Created.String()
-		}
-		if !pr.Updated.IsZero() {
-			c.Updated = pr.Updated.String()
-		}
-		if pr.Assignee != nil {
-			c.Assignee = pr.Assignee.UserName
-		}
-		if pr.Milestone != nil {
-			c.Milestone = pr.Milestone.Title
-		}
-		compact = append(compact, c)
-	}
-
-	return p.Print(compact)
+	return p.Print(shared.MapPullRequestsToListItems(prs))
 }
