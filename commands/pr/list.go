@@ -2,8 +2,10 @@ package pr
 
 import (
 	"context"
+	"slices"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -28,6 +30,18 @@ func ListCmd() *cli.Command {
 				Usage: "Maximum number of PRs to list",
 				Value: 20,
 			},
+			&cli.BoolFlag{
+				Name:  "mergeable",
+				Usage: "Only show PRs that are mergeable",
+			},
+			&cli.StringFlag{
+				Name:  "has-label",
+				Usage: "Only show PRs that have this label",
+			},
+			&cli.StringFlag{
+				Name:  "missing-label",
+				Usage: "Only show PRs that do NOT have this label",
+			},
 		},
 		Action: listAction,
 	}
@@ -46,6 +60,9 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	state := forgejo_sdk.StateType(cmd.String("state"))
 	limit := cmd.Int("limit")
+	mergeable := cmd.Bool("mergeable")
+	hasLabel := cmd.String("has-label")
+	missingLabel := cmd.String("missing-label")
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
@@ -63,5 +80,51 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
+	// Apply label filters
+	if hasLabel != "" || missingLabel != "" {
+		prs = filterPRsByLabels(prs, hasLabel, missingLabel)
+	}
+
+	// Apply mergeable filter
+	if mergeable {
+		prs = filterPRsByMergeable(prs)
+	}
+
 	return outputSvc.PrintPullRequests(prs)
+}
+
+// filterPRsByLabels filters PRs by has-label and missing-label criteria.
+func filterPRsByLabels(prs []*models.PullRequest, hasLabel, missingLabel string) []*models.PullRequest {
+	var result []*models.PullRequest
+
+	for _, pr := range prs {
+		labelNames := shared.Labels2LabelNames(pr.Labels)
+
+		// Check has-label requirement
+		if hasLabel != "" && !slices.Contains(labelNames, hasLabel) {
+			continue
+		}
+
+		// Check missing-label requirement
+		if missingLabel != "" && slices.Contains(labelNames, missingLabel) {
+			continue
+		}
+
+		result = append(result, pr)
+	}
+
+	return result
+}
+
+// filterPRsByMergeable filters PRs to only include mergeable ones.
+func filterPRsByMergeable(prs []*models.PullRequest) []*models.PullRequest {
+	var result []*models.PullRequest
+
+	for _, pr := range prs {
+		if pr.Mergeable && !pr.HasMerged {
+			result = append(result, pr)
+		}
+	}
+
+	return result
 }
