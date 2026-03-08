@@ -68,28 +68,32 @@ func printIssueView(outputSvc output.OutputService, forgejoSvc shared.ForgejoSer
 		return cli.Exit("", 1)
 	}
 
-	// Build response with semi-compact keys
-	result := map[string]any{
-		"num":    detailed.Issue.Index,
-		"title":  detailed.Issue.Title,
-		"state":  string(detailed.Issue.State),
-		"author": detailed.Issue.User.UserName,
-		"body":   detailed.Issue.Body,
+	// Build typed response
+	result := shared.IssueViewResponse{
+		Num:   detailed.Issue.Index,
+		Title: detailed.Issue.Title,
+		State: string(detailed.Issue.State),
+		Body:  detailed.Issue.Body,
+	}
+
+	// Add author if available
+	if detailed.Issue.User != nil {
+		result.Author = detailed.Issue.User.UserName
 	}
 
 	// Include labels if present
 	if len(detailed.Issue.Labels) > 0 {
-		result["labels"] = shared.Labels2LabelNames(detailed.Issue.Labels)
+		result.Labels = shared.Labels2LabelNames(detailed.Issue.Labels)
 	}
 
 	// Include comments if requested
 	if includeComments && len(detailed.Comments) > 0 {
-		result["comments"] = detailed.Comments
+		result.Comments = shared.MapComments(detailed.Comments)
 	}
 
 	// Include dependencies if requested
 	if includeDeps && detailed.Dependencies != nil {
-		result["deps"] = detailed.Dependencies
+		result.Dependencies = shared.MapDependencies(detailed.Dependencies)
 	}
 
 	return outputSvc.Print(result)

@@ -136,3 +136,72 @@ func MapPullRequestToListItem(pr *models.PullRequest) PRListItem {
 
 	return item
 }
+
+// CommentResponse represents a comment in CLI output.
+// Used by issue/PR view commands.
+type CommentResponse struct {
+	ID        int64  `json:"id"`
+	Body      string `json:"body"`
+	Author    string `json:"author,omitempty"`
+	CreatedAt string `json:"created_at,omitempty"`
+}
+
+// DependenciesResponse represents issue dependencies in CLI output.
+// Used by issue view command.
+type DependenciesResponse struct {
+	BlockedBy []int64 `json:"blocked_by"`
+	Blocking  []int64 `json:"blocking"`
+}
+
+// IssueViewResponse represents an issue view with optional details.
+// Used by issue view command and integration tests.
+type IssueViewResponse struct {
+	Num    int64    `json:"num"`
+	Title  string   `json:"title"`
+	State  string   `json:"state"`
+	Body   string   `json:"body,omitempty"`
+	Labels []string `json:"labels,omitempty"`
+	Author string   `json:"author,omitempty"`
+
+	// Optional details
+	Comments     []CommentResponse     `json:"comments,omitempty"`
+	Dependencies *DependenciesResponse `json:"deps,omitempty"`
+}
+
+// MapComments converts SDK comments to CommentResponse slices.
+// Handles nil slices gracefully.
+func MapComments(comments []*models.Comment) []CommentResponse {
+	if comments == nil {
+		return nil
+	}
+	result := make([]CommentResponse, 0, len(comments))
+	for _, comment := range comments {
+		if comment == nil {
+			continue
+		}
+		cr := CommentResponse{
+			ID:   comment.ID,
+			Body: comment.Body,
+		}
+		if comment.User != nil {
+			cr.Author = comment.User.UserName
+		}
+		if !comment.Created.IsZero() {
+			cr.CreatedAt = comment.Created.String()
+		}
+		result = append(result, cr)
+	}
+	return result
+}
+
+// MapDependencies converts internal Dependencies to DependenciesResponse.
+// Returns nil if deps is nil.
+func MapDependencies(deps *Dependencies) *DependenciesResponse {
+	if deps == nil {
+		return nil
+	}
+	return &DependenciesResponse{
+		BlockedBy: deps.BlockedBy,
+		Blocking:  deps.Blocking,
+	}
+}
