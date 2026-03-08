@@ -43,14 +43,14 @@ func TestViewAction(t *testing.T) {
 		mockOutput.EXPECT().
 			Print(gomock.Any()).
 			DoAndReturn(func(data any) error {
-				m := data.(map[string]any)
-				assert.Equal(t, int64(1), m["num"])
-				assert.Equal(t, "Test Issue", m["title"])
-				assert.Equal(t, "open", m["state"])
-				assert.Equal(t, "testuser", m["author"])
-				assert.Equal(t, "Test body", m["body"])
-				assert.NotContains(t, m, "comments")
-				assert.NotContains(t, m, "deps")
+				m := data.(shared.IssueViewResponse)
+				assert.Equal(t, int64(1), m.Num)
+				assert.Equal(t, "Test Issue", m.Title)
+				assert.Equal(t, "open", m.State)
+				assert.Equal(t, "testuser", m.Author)
+				assert.Equal(t, "Test body", m.Body)
+				assert.Nil(t, m.Comments)
+				assert.Nil(t, m.Dependencies)
 				return nil
 			})
 
@@ -79,10 +79,9 @@ func TestViewAction(t *testing.T) {
 		mockOutput.EXPECT().
 			Print(gomock.Any()).
 			DoAndReturn(func(data any) error {
-				m := data.(map[string]any)
-				assert.Contains(t, m, "comments")
-				comments := m["comments"].([]*models.Comment)
-				assert.Len(t, comments, 2)
+				m := data.(shared.IssueViewResponse)
+				assert.NotNil(t, m.Comments)
+				assert.Len(t, m.Comments, 2)
 				return nil
 			})
 
@@ -110,11 +109,10 @@ func TestViewAction(t *testing.T) {
 		mockOutput.EXPECT().
 			Print(gomock.Any()).
 			DoAndReturn(func(data any) error {
-				m := data.(map[string]any)
-				assert.Contains(t, m, "deps")
-				deps := m["deps"].(*shared.Dependencies)
-				assert.Equal(t, []int64{2, 3}, deps.BlockedBy)
-				assert.Equal(t, []int64{4}, deps.Blocking)
+				m := data.(shared.IssueViewResponse)
+				assert.NotNil(t, m.Dependencies)
+				assert.Equal(t, []int64{2, 3}, m.Dependencies.BlockedBy)
+				assert.Equal(t, []int64{4}, m.Dependencies.Blocking)
 				return nil
 			})
 
@@ -142,11 +140,10 @@ func TestViewAction(t *testing.T) {
 		mockOutput.EXPECT().
 			Print(gomock.Any()).
 			DoAndReturn(func(data any) error {
-				m := data.(map[string]any)
-				assert.Contains(t, m, "labels")
-				labels := m["labels"].([]string)
-				assert.Contains(t, labels, "bug")
-				assert.Contains(t, labels, "priority")
+				m := data.(shared.IssueViewResponse)
+				assert.NotNil(t, m.Labels)
+				assert.Contains(t, m.Labels, "bug")
+				assert.Contains(t, m.Labels, "priority")
 				return nil
 			})
 
