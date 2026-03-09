@@ -12,6 +12,7 @@ import (
 	"github.com/denkhaus/forgejo-cli/commands/repo"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/hint"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/urfave/cli/v3"
 )
 
@@ -26,8 +27,8 @@ func Execute() error {
 		Version: version,
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
-				Name:  "no-hints",
-				Usage: "Disable helpful hints on errors",
+				Name:  shared.NoHintsFlag.Name,
+				Usage: shared.NoHintsFlag.Usage,
 				Action: func(ctx context.Context, _ *cli.Command, val bool) error {
 					if val {
 						hintSvc := di.MustInvoke[hint.HintService](ctx)
