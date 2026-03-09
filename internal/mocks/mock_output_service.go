@@ -13,6 +13,7 @@ import (
 	reflect "reflect"
 
 	models "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	output "github.com/denkhaus/forgejo-cli/internal/output"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -38,6 +39,20 @@ func NewMockOutputService(ctrl *gomock.Controller) *MockOutputService {
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockOutputService) EXPECT() *MockOutputServiceMockRecorder {
 	return m.recorder
+}
+
+// GetFormat mocks base method.
+func (m *MockOutputService) GetFormat() output.Format {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetFormat")
+	ret0, _ := ret[0].(output.Format)
+	return ret0
+}
+
+// GetFormat indicates an expected call of GetFormat.
+func (mr *MockOutputServiceMockRecorder) GetFormat() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFormat", reflect.TypeOf((*MockOutputService)(nil).GetFormat))
 }
 
 // Print mocks base method.
@@ -108,4 +123,16 @@ func (m *MockOutputService) PrintSuccess(msg string) error {
 func (mr *MockOutputServiceMockRecorder) PrintSuccess(msg any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintSuccess", reflect.TypeOf((*MockOutputService)(nil).PrintSuccess), msg)
+}
+
+// SetFormat mocks base method.
+func (m *MockOutputService) SetFormat(f output.Format) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "SetFormat", f)
+}
+
+// SetFormat indicates an expected call of SetFormat.
+func (mr *MockOutputServiceMockRecorder) SetFormat(f any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetFormat", reflect.TypeOf((*MockOutputService)(nil).SetFormat), f)
 }

@@ -102,6 +102,8 @@ func (m *mockOutputService) PrintIssues(_ []*models.Issue) error {
 func (m *mockOutputService) PrintPullRequests(_ []*models.PullRequest) error {
 	return nil
 }
+func (m *mockOutputService) SetFormat(_ output.Format) {}
+func (m *mockOutputService) GetFormat() output.Format  { return output.FormatJSON }
 
 // Ensure mockOutputService implements OutputService
 var _ output.OutputService = (*mockOutputService)(nil)

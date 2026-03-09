@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 func TestProvideService(t *testing.T) {
@@ -117,4 +119,21 @@ func TestOutputServicePrintSuccess(t *testing.T) {
 	if result["message"] != "Operation completed" {
 		t.Errorf("JSON success output message = %v, want 'Operation completed'", result["message"])
 	}
+}
+
+func TestFormatConstants(t *testing.T) {
+	assert.Equal(t, Format("json"), FormatJSON)
+	assert.Equal(t, Format("table"), FormatTable)
+	assert.Equal(t, Format("plain"), FormatPlain)
+}
+
+func TestService_SetFormat_GetFormat(t *testing.T) {
+	svc, _ := ProvideService(nil)
+	assert.Equal(t, FormatJSON, svc.GetFormat())
+
+	svc.SetFormat(FormatTable)
+	assert.Equal(t, FormatTable, svc.GetFormat())
+
+	svc.SetFormat(FormatPlain)
+	assert.Equal(t, FormatPlain, svc.GetFormat())
 }
