@@ -21,6 +21,8 @@ func ListCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			shared.AllFlag,
+			shared.OutputFlag,
+			shared.FieldsFlag,
 			&cli.StringFlag{
 				Name:  "state",
 				Usage: "Filter by state (open, closed, all)",
@@ -74,6 +76,13 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	// Set output format
+	outputFormat := output.Format(cmd.String("output"))
+	outputSvc.SetFormat(outputFormat)
+
+	// Read fields flag (for future field filtering)
+	_ = cmd.String("fields")
 
 	opts := forgejo_sdk.ListPullRequestsOptions{
 		ListOptions: forgejo_sdk.ListOptions{
