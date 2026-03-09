@@ -52,7 +52,11 @@ var _ HintService = (*hintImpl)(nil)
 // ProvideService creates and returns a HintService instance.
 func ProvideService(injector do.Injector) (HintService, error) {
 	cfg := do.MustInvoke[config.ConfigService](injector)
-	return &hintImpl{enabled: cfg.IsHintsEnabled()}, nil
+
+	// Auto-detect: disable hints if non-interactive or NO_HINTS env set
+	enabled := cfg.IsHintsEnabled() && IsInteractive()
+
+	return &hintImpl{enabled: enabled}, nil
 }
 
 // SetEnabled enables or disables hint output.

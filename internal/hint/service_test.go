@@ -38,9 +38,13 @@ func TestHintServiceSetEnabled(t *testing.T) {
 		t.Fatalf("ProvideService() error = %v", err)
 	}
 
-	// Default should be enabled
+	// In test environment, stdout is piped, so hints are disabled by TTY detection
+	// We need to explicitly enable them for testing
+	svc.SetEnabled(true)
+
+	// Now should be enabled
 	if !svc.IsEnabled() {
-		t.Error("Hints should be enabled by default")
+		t.Error("Hints should be enabled after SetEnabled(true)")
 	}
 
 	// Disable hints
@@ -65,6 +69,9 @@ func TestHintServiceGetHint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ProvideService() error = %v", err)
 	}
+
+	// Enable hints for testing (TTY detection disables them in test env)
+	svc.SetEnabled(true)
 
 	tests := []struct {
 		name    string
@@ -225,6 +232,9 @@ func TestGetInputHint(t *testing.T) {
 		t.Fatalf("ProvideService() error = %v", err)
 	}
 
+	// Enable hints for testing (TTY detection disables them in test env)
+	svc.SetEnabled(true)
+
 	tests := []struct {
 		name    string
 		command string
@@ -300,6 +310,9 @@ func TestGetNotFoundHint(t *testing.T) {
 		t.Fatalf("ProvideService() error = %v", err)
 	}
 
+	// Enable hints for testing (TTY detection disables them in test env)
+	svc.SetEnabled(true)
+
 	tests := []struct {
 		name      string
 		resource  string
@@ -367,6 +380,9 @@ func TestGetPermissionHint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ProvideService() error = %v", err)
 	}
+
+	// Enable hints for testing (TTY detection disables them in test env)
+	svc.SetEnabled(true)
 
 	tests := []struct {
 		name    string
@@ -438,6 +454,9 @@ func TestGetConfigHint(t *testing.T) {
 		t.Fatalf("ProvideService() error = %v", err)
 	}
 
+	// Enable hints for testing (TTY detection disables them in test env)
+	svc.SetEnabled(true)
+
 	ctx := HintContext{
 		Command: "test",
 	}
@@ -459,6 +478,9 @@ func TestGetAPIHint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ProvideService() error = %v", err)
 	}
+
+	// Enable hints for testing (TTY detection disables them in test env)
+	svc.SetEnabled(true)
 
 	ctx := HintContext{
 		Command: "test",
