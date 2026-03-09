@@ -24,6 +24,8 @@ func ListCmd() *cli.Command {
 			shared.AllFlag,
 			shared.OutputFlag,
 			shared.FieldsFlag,
+			shared.SearchFlag,
+			shared.AuthorFlag,
 			&cli.StringFlag{
 				Name:  "state",
 				Usage: "Filter by state (open, closed, all)",
@@ -79,6 +81,8 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	hasLabel := cmd.String("has-label")
 	missingLabel := cmd.String("missing-label")
 	fetchAll := cmd.Bool("all")
+	search := cmd.String("search")
+	author := cmd.String("author")
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
@@ -100,6 +104,11 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	if labels != "" {
 		opts.Labels = []string{labels}
+	}
+
+	// Server-side search (issues only)
+	if search != "" {
+		opts.KeyWord = search
 	}
 
 	var issues []*models.Issue
@@ -135,6 +144,11 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 			outputSvc.PrintError(err)
 			return cli.Exit("", 1)
 		}
+	}
+
+	// Apply author filter (client-side)
+	if author != "" {
+		issues = filterByAuthor(issues, author)
 	}
 
 	return outputSvc.PrintIssues(issues)
@@ -189,4 +203,15 @@ func filterNoBlockers(svc shared.ForgejoService, owner, repo string, issues []*m
 	}
 
 	return result, nil
+}
+
+// filterByAuthor filters issues by author username.
+func filterByAuthor(issues []*models.Issue, author string) []*models.Issue {
+	var result []*models.Issue
+	for _, issue := range issues {
+		if issue.User != nil && issue.User.UserName == author {
+			result = append(result, issue)
+		}
+	}
+	return result
 }
