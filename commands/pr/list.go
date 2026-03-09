@@ -20,6 +20,7 @@ func ListCmd() *cli.Command {
 		Aliases: []string{"ls"},
 		Flags: []cli.Flag{
 			shared.RepoFlag,
+			shared.AllFlag,
 			&cli.StringFlag{
 				Name:  "state",
 				Usage: "Filter by state (open, closed, all)",
@@ -28,7 +29,12 @@ func ListCmd() *cli.Command {
 			&cli.IntFlag{
 				Name:  "limit",
 				Usage: "Maximum number of PRs to list",
-				Value: 20,
+				Value: 5,
+			},
+			&cli.IntFlag{
+				Name:  "page",
+				Usage: "Page number (1-based)",
+				Value: 1,
 			},
 			&cli.BoolFlag{
 				Name:  "mergeable",
@@ -60,24 +66,42 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	state := forgejo_sdk.StateType(cmd.String("state"))
 	limit := cmd.Int("limit")
+	page := cmd.Int("page")
 	mergeable := cmd.Bool("mergeable")
 	hasLabel := cmd.String("has-label")
 	missingLabel := cmd.String("missing-label")
+	fetchAll := cmd.Bool("all")
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.ListPullRequestsOptions{
 		ListOptions: forgejo_sdk.ListOptions{
+			Page:     page,
 			PageSize: limit,
 		},
 		State: state,
 	}
 
-	prs, err := forgejoSvc.ListPullRequests(owner, repo, opts)
-	if err != nil {
-		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+	var prs []*models.PullRequest
+	if fetchAll {
+		// Use PaginateAll to fetch all pages
+		prs, err = shared.PaginateAll(func(pageNum, pageSize int) ([]*models.PullRequest, error) {
+			opts.Page = pageNum
+			opts.PageSize = pageSize
+			return forgejoSvc.ListPullRequests(owner, repo, opts)
+		}, 50) // page size of 50
+		if err != nil {
+			outputSvc.PrintError(err)
+			return cli.Exit("", 1)
+		}
+	} else {
+		// Existing single-page logic
+		prs, err = forgejoSvc.ListPullRequests(owner, repo, opts)
+		if err != nil {
+			outputSvc.PrintError(err)
+			return cli.Exit("", 1)
+		}
 	}
 
 	// Apply label filters
