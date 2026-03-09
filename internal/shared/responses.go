@@ -99,7 +99,7 @@ func MapIssueToListItem(issue *models.Issue) IssueListItem {
 // Handles nil slices gracefully.
 func MapPullRequestsToListItems(prs []*models.PullRequest) []PRListItem {
 	if prs == nil {
-		return nil
+		return []PRListItem{}
 	}
 	items := make([]PRListItem, 0, len(prs))
 	for _, pr := range prs {

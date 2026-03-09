@@ -18,3 +18,15 @@ func TestMapIssuesToListItems_EmptyReturnsEmpty(t *testing.T) {
 	assert.NotNil(t, result)
 	assert.Empty(t, result)
 }
+
+func TestMapPullRequestsToListItems_NilReturnsEmptySlice(t *testing.T) {
+	result := MapPullRequestsToListItems(nil)
+	assert.NotNil(t, result, "Should return non-nil slice")
+	assert.Empty(t, result, "Should return empty slice, not nil")
+}
+
+func TestMapPullRequestsToListItems_EmptyReturnsEmpty(t *testing.T) {
+	result := MapPullRequestsToListItems([]*models.PullRequest{})
+	assert.NotNil(t, result)
+	assert.Empty(t, result)
+}
