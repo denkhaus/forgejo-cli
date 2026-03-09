@@ -1,4 +1,6 @@
 // Package shared provides common utilities for forgejo-cli commands.
+//
+//nolint:revive // shared is a common convention for utility packages
 package shared
 
 import (
@@ -51,7 +53,7 @@ type LabelOperationResponse struct {
 // Handles nil slices gracefully.
 func MapIssuesToListItems(issues []*models.Issue) []IssueListItem {
 	if issues == nil {
-		return nil
+		return []IssueListItem{}
 	}
 	items := make([]IssueListItem, 0, len(issues))
 	for _, issue := range issues {
@@ -240,8 +242,8 @@ type PRViewResponse struct {
 	Base      string `json:"base,omitempty"`
 
 	// Optional details
-	Commits  []CommitResponse `json:"commits,omitempty"`
-	Files    []FileResponse   `json:"files,omitempty"`
+	Commits  []CommitResponse  `json:"commits,omitempty"`
+	Files    []FileResponse    `json:"files,omitempty"`
 	Comments []CommentResponse `json:"comments,omitempty"`
 	Reviews  *ReviewSummary    `json:"reviews,omitempty"`
 }
