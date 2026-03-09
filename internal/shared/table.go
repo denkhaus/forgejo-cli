@@ -24,6 +24,7 @@ func NewTableWriter(w io.Writer) *tablewriter.Table {
 	twTable.Options(
 		tablewriter.WithHeaderAlignment(tw.AlignLeft),
 		tablewriter.WithRowAlignment(tw.AlignLeft),
+		//nolint:staticcheck // WithBorders is deprecated but WithRendition is more complex
 		tablewriter.WithBorders(tw.Border{
 			Left:   tw.Off,
 			Right:  tw.Off,

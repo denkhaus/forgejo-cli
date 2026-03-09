@@ -1,6 +1,6 @@
 package shared
 
-// truncate truncates a string to maxLen characters.
+// Truncate truncates a string to maxLen characters.
 func Truncate(s string, maxLen int) string {
 	if len(s) <= maxLen {
 		return s

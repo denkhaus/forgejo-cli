@@ -16,9 +16,13 @@ import (
 // Format represents an output format.
 type Format string
 
+// Output format constants.
 const (
-	FormatJSON  Format = "json"
+	// FormatJSON outputs data in JSON format (default).
+	FormatJSON Format = "json"
+	// FormatTable outputs data in a human-readable table.
 	FormatTable Format = "table"
+	// FormatPlain outputs data as simple line-oriented text.
 	FormatPlain Format = "plain"
 )
 
@@ -138,6 +142,7 @@ func (p *outputImpl) printIssuesTable(issues []shared.IssueListItem) error {
 	table := tablewriter.NewWriter(os.Stdout)
 	table.Header("#", "Title", "State", "Author")
 	for _, issue := range issues {
+		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append(
 			strconv.FormatInt(issue.Num, 10),
 			shared.Truncate(issue.Title, 40),
@@ -155,6 +160,7 @@ func (p *outputImpl) printIssuesPlain(issues []shared.IssueListItem) error {
 		if issue.Author != "" {
 			line += " @" + issue.Author
 		}
+		//nolint:forbidigo // plain text output requires fmt.Println
 		fmt.Println(line)
 	}
 	return nil
@@ -172,6 +178,7 @@ func (p *outputImpl) printPullRequestsTable(prs []shared.PRListItem) error {
 		if pr.Mergeable {
 			mergeable = "yes"
 		}
+		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append(
 			strconv.FormatInt(pr.Num, 10),
 			shared.Truncate(pr.Title, 40),
@@ -190,6 +197,7 @@ func (p *outputImpl) printPullRequestsPlain(prs []shared.PRListItem) error {
 			mergeable = "yes"
 		}
 		line := strconv.FormatInt(pr.Num, 10) + " " + pr.Title + " (" + pr.State + ", mergeable:" + mergeable + ")"
+		//nolint:forbidigo // plain text output requires fmt.Println
 		fmt.Println(line)
 	}
 	return nil

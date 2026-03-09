@@ -29,7 +29,7 @@ func TestPaginateAll_MultiplePages(t *testing.T) {
 		{11},
 	}
 	callCount := 0
-	fetch := func(page, pageSize int) ([]int, error) {
+	fetch := func(page, _ int) ([]int, error) {
 		callCount++
 		if page > len(pages) {
 			return []int{}, nil
@@ -44,7 +44,7 @@ func TestPaginateAll_MultiplePages(t *testing.T) {
 }
 
 func TestPaginateAll_EmptyResult(t *testing.T) {
-	fetch := func(page, pageSize int) ([]int, error) {
+	fetch := func(_, _ int) ([]int, error) {
 		return []int{}, nil
 	}
 
@@ -55,7 +55,7 @@ func TestPaginateAll_EmptyResult(t *testing.T) {
 
 func TestPaginateAll_Error(t *testing.T) {
 	testErr := errors.New("API error")
-	fetch := func(page, pageSize int) ([]int, error) {
+	fetch := func(_, _ int) ([]int, error) {
 		return nil, testErr
 	}
 
