@@ -1,4 +1,6 @@
 // Package shared provides common utilities for forgejo-cli commands.
+//
+//nolint:revive // shared is a common convention for utility packages
 package shared
 
 import "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"

@@ -140,7 +140,7 @@ func (p *outputImpl) printIssuesTable(issues []shared.IssueListItem) error {
 	for _, issue := range issues {
 		table.Append(
 			strconv.FormatInt(issue.Num, 10),
-			truncate(issue.Title, 40),
+			shared.Truncate(issue.Title, 40),
 			issue.State,
 			issue.Author,
 		)
@@ -174,7 +174,7 @@ func (p *outputImpl) printPullRequestsTable(prs []shared.PRListItem) error {
 		}
 		table.Append(
 			strconv.FormatInt(pr.Num, 10),
-			truncate(pr.Title, 40),
+			shared.Truncate(pr.Title, 40),
 			pr.State,
 			mergeable,
 		)
@@ -193,12 +193,4 @@ func (p *outputImpl) printPullRequestsPlain(prs []shared.PRListItem) error {
 		fmt.Println(line)
 	}
 	return nil
-}
-
-// truncate truncates a string to maxLen characters.
-func truncate(s string, maxLen int) string {
-	if len(s) <= maxLen {
-		return s
-	}
-	return s[:maxLen-3] + "..."
 }
