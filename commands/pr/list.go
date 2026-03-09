@@ -3,6 +3,7 @@ package pr
 import (
 	"context"
 	"slices"
+	"strings"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
@@ -23,6 +24,8 @@ func ListCmd() *cli.Command {
 			shared.AllFlag,
 			shared.OutputFlag,
 			shared.FieldsFlag,
+			shared.SearchFlag,
+			shared.AuthorFlag,
 			&cli.StringFlag{
 				Name:  "state",
 				Usage: "Filter by state (open, closed, all)",
@@ -73,6 +76,8 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	hasLabel := cmd.String("has-label")
 	missingLabel := cmd.String("missing-label")
 	fetchAll := cmd.Bool("all")
+	search := cmd.String("search")
+	author := cmd.String("author")
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
@@ -123,6 +128,16 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		prs = filterPRsByMergeable(prs)
 	}
 
+	// Apply search filter (client-side for PRs)
+	if search != "" {
+		prs = filterPRsBySearch(prs, search)
+	}
+
+	// Apply author filter (client-side)
+	if author != "" {
+		prs = filterPRsByAuthor(prs, author)
+	}
+
 	return outputSvc.PrintPullRequests(prs)
 }
 
@@ -159,5 +174,32 @@ func filterPRsByMergeable(prs []*models.PullRequest) []*models.PullRequest {
 		}
 	}
 
+	return result
+}
+
+// filterPRsBySearch filters PRs by search term in title and body (client-side).
+func filterPRsBySearch(prs []*models.PullRequest, search string) []*models.PullRequest {
+	var result []*models.PullRequest
+	searchLower := strings.ToLower(search)
+
+	for _, pr := range prs {
+		titleMatch := strings.Contains(strings.ToLower(pr.Title), searchLower)
+		bodyMatch := pr.Body != "" && strings.Contains(strings.ToLower(pr.Body), searchLower)
+		if titleMatch || bodyMatch {
+			result = append(result, pr)
+		}
+	}
+
+	return result
+}
+
+// filterPRsByAuthor filters PRs by author username.
+func filterPRsByAuthor(prs []*models.PullRequest, author string) []*models.PullRequest {
+	var result []*models.PullRequest
+	for _, pr := range prs {
+		if pr.User != nil && pr.User.UserName == author {
+			result = append(result, pr)
+		}
+	}
 	return result
 }
