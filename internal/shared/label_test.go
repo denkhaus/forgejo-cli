@@ -38,8 +38,12 @@ func TestLabels2LabelNames(t *testing.T) {
 
 	t.Run("handles nil slice", func(t *testing.T) {
 		names := shared.Labels2LabelNames(nil)
-		if names != nil {
-			t.Errorf("expected nil, got: %v", names)
+		// Should return empty slice (not nil) for jq compatibility
+		if names == nil {
+			t.Errorf("expected empty slice, got nil")
+		}
+		if len(names) != 0 {
+			t.Errorf("expected empty slice, got: %v", names)
 		}
 	})
 }
