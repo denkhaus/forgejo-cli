@@ -21,6 +21,7 @@ func ListCmd() *cli.Command {
 		Aliases: []string{"ls"},
 		Flags: []cli.Flag{
 			shared.RepoFlag,
+			shared.AllFlag,
 			&cli.StringFlag{
 				Name:  "state",
 				Usage: "Filter by state (open, closed, all)",
@@ -29,7 +30,12 @@ func ListCmd() *cli.Command {
 			&cli.IntFlag{
 				Name:  "limit",
 				Usage: "Maximum number of issues to list",
-				Value: 20,
+				Value: 5,
+			},
+			&cli.IntFlag{
+				Name:  "page",
+				Usage: "Page number (1-based)",
+				Value: 1,
 			},
 			&cli.StringFlag{
 				Name:  "label",
@@ -65,16 +71,19 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	state := forgejo_sdk.StateType(cmd.String("state"))
 	limit := cmd.Int("limit")
+	page := cmd.Int("page")
 	labels := cmd.String("label")
 	noBlockers := cmd.Bool("no-blockers")
 	hasLabel := cmd.String("has-label")
 	missingLabel := cmd.String("missing-label")
+	fetchAll := cmd.Bool("all")
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.ListIssueOption{
 		ListOptions: forgejo_sdk.ListOptions{
+			Page:     page,
 			PageSize: limit,
 		},
 		State: state,
@@ -84,10 +93,25 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		opts.Labels = []string{labels}
 	}
 
-	issues, err := forgejoSvc.ListIssues(owner, repo, opts)
-	if err != nil {
-		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+	var issues []*models.Issue
+	if fetchAll {
+		// Use PaginateAll to fetch all pages
+		issues, err = shared.PaginateAll(func(pageNum, pageSize int) ([]*models.Issue, error) {
+			opts.Page = pageNum
+			opts.PageSize = pageSize
+			return forgejoSvc.ListIssues(owner, repo, opts)
+		}, 50) // page size of 50
+		if err != nil {
+			outputSvc.PrintError(err)
+			return cli.Exit("", 1)
+		}
+	} else {
+		// Existing single-page logic
+		issues, err = forgejoSvc.ListIssues(owner, repo, opts)
+		if err != nil {
+			outputSvc.PrintError(err)
+			return cli.Exit("", 1)
+		}
 	}
 
 	// Apply label filters
