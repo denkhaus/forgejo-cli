@@ -174,7 +174,7 @@ type IssueViewResponse struct {
 // Handles nil slices gracefully.
 func MapComments(comments []*models.Comment) []CommentResponse {
 	if comments == nil {
-		return nil
+		return []CommentResponse{}
 	}
 	result := make([]CommentResponse, 0, len(comments))
 	for _, comment := range comments {
