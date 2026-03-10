@@ -379,11 +379,7 @@ func TestPerformBatchLabels(t *testing.T) {
 			GetIssue("owner", "repo", int64(42)).
 			Return(&models.Issue{Labels: currentLabels}, nil)
 
-		// resolveLabelID will call ListRepoLabels to resolve "wontfix" name to ID
-		mockSvc.EXPECT().
-			ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(currentLabels, nil)
-
+		// Label ID is now resolved from issue's current labels (no ListRepoLabels call needed)
 		mockSvc.EXPECT().
 			RemoveIssueLabel("owner", "repo", int64(42), int64(2)).
 			Return(nil)
@@ -417,11 +413,7 @@ func TestPerformBatchLabels(t *testing.T) {
 			AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
 			Return(afterAddLabels, nil)
 
-		// resolveLabelID will call ListRepoLabels to resolve "wontfix" name to ID
-		mockSvc.EXPECT().
-			ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(afterAddLabels, nil)
-
+		// Label ID is now resolved from issue's current labels (no ListRepoLabels call needed)
 		mockSvc.EXPECT().
 			RemoveIssueLabel("owner", "repo", int64(42), int64(2)).
 			Return(nil)
@@ -580,5 +572,84 @@ func TestLabelResolutionEdgeCases(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, int64(0), id)
+	})
+}
+
+// TestResolveLabelIDFromIssueOrRepo tests the new function that resolves labels
+// from the issue's current labels first (works for org labels too)
+func TestResolveLabelIDFromIssueOrRepo(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mockSvc := mocks.NewMockForgejoService(ctrl)
+
+	t.Run("resolves from issue labels (org label case)", func(t *testing.T) {
+		issueLabels := []*models.Label{
+			{ID: 100, Name: "ready-to-review"}, // This could be an org label
+			{ID: 101, Name: "bug"},
+		}
+
+		// Should find the label in issue labels - no API call needed
+		id, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "ready-to-review", issueLabels, mockSvc)
+
+		assert.NoError(t, err)
+		assert.Equal(t, int64(100), id)
+	})
+
+	t.Run("resolves from issue labels case insensitive", func(t *testing.T) {
+		issueLabels := []*models.Label{
+			{ID: 100, Name: "Ready-To-Review"},
+		}
+
+		id, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "ready-to-review", issueLabels, mockSvc)
+
+		assert.NoError(t, err)
+		assert.Equal(t, int64(100), id)
+	})
+
+	t.Run("falls back to repo labels when not in issue labels", func(t *testing.T) {
+		issueLabels := []*models.Label{
+			{ID: 100, Name: "bug"},
+		}
+
+		repoLabels := []*models.Label{
+			{ID: 200, Name: "enhancement"},
+		}
+
+		mockSvc.EXPECT().
+			ListRepoLabels("owner", "repo", gomock.Any()).
+			Return(repoLabels, nil)
+
+		id, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "enhancement", issueLabels, mockSvc)
+
+		assert.NoError(t, err)
+		assert.Equal(t, int64(200), id)
+	})
+
+	t.Run("returns error when label not found anywhere", func(t *testing.T) {
+		issueLabels := []*models.Label{
+			{ID: 100, Name: "bug"},
+		}
+
+		repoLabels := []*models.Label{
+			{ID: 200, Name: "enhancement"},
+		}
+
+		mockSvc.EXPECT().
+			ListRepoLabels("owner", "repo", gomock.Any()).
+			Return(repoLabels, nil)
+
+		_, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "nonexistent", issueLabels, mockSvc)
+
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "not found")
+	})
+
+	t.Run("resolves numeric ID directly", func(t *testing.T) {
+		issueLabels := []*models.Label{}
+
+		id, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "123", issueLabels, mockSvc)
+
+		assert.NoError(t, err)
+		assert.Equal(t, int64(123), id)
 	})
 }

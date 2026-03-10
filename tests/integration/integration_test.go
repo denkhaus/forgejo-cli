@@ -250,6 +250,16 @@ func TestFullLifecycle(t *testing.T) {
 			t.Logf("Added labels to PR #%d", prNum)
 		})
 
+		t.Run("remove_pr_label", func(t *testing.T) {
+			// pr label <pr-numbers> --remove <labels>
+			output, err := fixture.Run(ctx, "pr", "label", fmt.Sprintf("%d", prNum), "--remove", "review")
+			require.NoError(t, err, "Failed to remove PR label")
+			resp := fixture.AssertSuccess(output)
+			AssertLabelAbsent(t, resp.Labels, "review")
+			AssertLabelPresent(t, resp.Labels, "feature")
+			t.Logf("Removed 'review' label from PR #%d", prNum)
+		})
+
 		t.Run("view_pr_with_details", func(t *testing.T) {
 			// pr view <pr-number>
 			output, err := fixture.Run(ctx, "pr", "view", fmt.Sprintf("%d", prNum))

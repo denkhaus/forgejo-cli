@@ -352,11 +352,7 @@ func TestPerformBatchLabels(t *testing.T) {
 			GetPullRequest("owner", "repo", int64(42)).
 			Return(&models.PullRequest{Labels: currentLabels}, nil)
 
-		// resolveLabelID will call ListRepoLabels to resolve "wontfix" name to ID
-		mockSvc.EXPECT().
-			ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(currentLabels, nil)
-
+		// Label ID is now resolved from PR's current labels (no ListRepoLabels call needed)
 		mockSvc.EXPECT().
 			RemoveIssueLabel("owner", "repo", int64(42), int64(2)).
 			Return(nil)
@@ -390,11 +386,7 @@ func TestPerformBatchLabels(t *testing.T) {
 			AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
 			Return(afterAddLabels, nil)
 
-		// resolveLabelID will call ListRepoLabels to resolve "wontfix" name to ID
-		mockSvc.EXPECT().
-			ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(afterAddLabels, nil)
-
+		// Label ID is now resolved from PR's current labels (no ListRepoLabels call needed)
 		mockSvc.EXPECT().
 			RemoveIssueLabel("owner", "repo", int64(42), int64(2)).
 			Return(nil)
