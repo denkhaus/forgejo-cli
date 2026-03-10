@@ -222,7 +222,9 @@ func performBatchLabels(_ *cli.Command, indexes []int64, owner, repo, addLabelsS
 				labelToRemove = strings.TrimSpace(labelToRemove)
 
 				// Resolve label name to ID
-				labelID, err := resolveLabelID(owner, repo, labelToRemove, forgejoSvc)
+				// First try to find it in the issue's current labels (works for org labels too)
+				// Then fall back to repository lookup
+				labelID, err := resolveLabelIDFromIssueOrRepo(owner, repo, labelToRemove, issue.Labels, forgejoSvc)
 				if err != nil {
 					outputSvc.PrintError(err)
 					return cli.Exit("", 1)
@@ -299,5 +301,26 @@ func resolveLabelID(owner, repo, labelRef string, forgejoSvc shared.ForgejoServi
 	}
 
 	// Resolve by name
+	return shared.ResolveLabelName(owner, repo, labelRef, forgejoSvc)
+}
+
+// resolveLabelIDFromIssueOrRepo resolves a label name or ID to a label ID.
+// It first checks the issue's current labels (which includes org labels),
+// then falls back to repository label lookup.
+func resolveLabelIDFromIssueOrRepo(owner, repo, labelRef string, issueLabels []*models.Label, forgejoSvc shared.ForgejoService) (int64, error) {
+	// Try parsing as ID first
+	if id, err := strconv.ParseInt(labelRef, 10, 64); err == nil {
+		return id, nil
+	}
+
+	// First, try to find the label in the issue's current labels
+	// This works for both repository and organization labels
+	for _, label := range issueLabels {
+		if strings.EqualFold(label.Name, labelRef) {
+			return label.ID, nil
+		}
+	}
+
+	// Fall back to repository label lookup
 	return shared.ResolveLabelName(owner, repo, labelRef, forgejoSvc)
 }
