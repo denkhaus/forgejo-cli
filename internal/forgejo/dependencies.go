@@ -20,10 +20,10 @@ func (s *forgejoImpl) GetDependencies(owner, repo string, index int64) (*shared.
 
 	var blockedByIDs, blockingIDs []int64
 	for _, dep := range blockedBy {
-		blockedByIDs = append(blockedByIDs, dep.ID)
+		blockedByIDs = append(blockedByIDs, dep.Index) // Use issue number, not database ID
 	}
 	for _, dep := range blocking {
-		blockingIDs = append(blockingIDs, dep.ID)
+		blockingIDs = append(blockingIDs, dep.Index) // Use issue number, not database ID
 	}
 
 	return &shared.Dependencies{
