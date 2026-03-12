@@ -16,7 +16,19 @@ func TestViewCmd(t *testing.T) {
 		cmd := ViewCmd()
 		assert.Equal(t, "view", cmd.Name)
 		assert.Equal(t, "<issue-number>", cmd.ArgsUsage)
-		assert.Len(t, cmd.Flags, 3) // repo flag + with-comments + with-deps
+		assert.Len(t, cmd.Flags, 4) // repo flag + with-comments + with-deps + output
+	})
+
+	t.Run("has output flag", func(t *testing.T) {
+		cmd := ViewCmd()
+		found := false
+		for _, flag := range cmd.Flags {
+			if flag.Names()[0] == "output" {
+				found = true
+				break
+			}
+		}
+		assert.True(t, found, "view command should have --output flag")
 	})
 }
 
@@ -41,16 +53,15 @@ func TestViewAction(t *testing.T) {
 			}, nil)
 
 		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			DoAndReturn(func(data any) error {
-				m := data.(shared.IssueViewResponse)
-				assert.Equal(t, int64(1), m.Num)
-				assert.Equal(t, "Test Issue", m.Title)
-				assert.Equal(t, "open", m.State)
-				assert.Equal(t, "testuser", m.Author)
-				assert.Equal(t, "Test body", m.Body)
-				assert.Nil(t, m.Comments)
-				assert.Nil(t, m.Dependencies)
+			PrintIssueView(gomock.Any()).
+			DoAndReturn(func(data shared.IssueViewResponse) error {
+				assert.Equal(t, int64(1), data.Num)
+				assert.Equal(t, "Test Issue", data.Title)
+				assert.Equal(t, "open", data.State)
+				assert.Equal(t, "testuser", data.Author)
+				assert.Equal(t, "Test body", data.Body)
+				assert.Nil(t, data.Comments)
+				assert.Nil(t, data.Dependencies)
 				return nil
 			})
 
@@ -77,11 +88,10 @@ func TestViewAction(t *testing.T) {
 			}, nil)
 
 		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			DoAndReturn(func(data any) error {
-				m := data.(shared.IssueViewResponse)
-				assert.NotNil(t, m.Comments)
-				assert.Len(t, m.Comments, 2)
+			PrintIssueView(gomock.Any()).
+			DoAndReturn(func(data shared.IssueViewResponse) error {
+				assert.NotNil(t, data.Comments)
+				assert.Len(t, data.Comments, 2)
 				return nil
 			})
 
@@ -107,12 +117,11 @@ func TestViewAction(t *testing.T) {
 			}, nil)
 
 		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			DoAndReturn(func(data any) error {
-				m := data.(shared.IssueViewResponse)
-				assert.NotNil(t, m.Dependencies)
-				assert.Equal(t, []int64{2, 3}, m.Dependencies.BlockedBy)
-				assert.Equal(t, []int64{4}, m.Dependencies.Blocking)
+			PrintIssueView(gomock.Any()).
+			DoAndReturn(func(data shared.IssueViewResponse) error {
+				assert.NotNil(t, data.Dependencies)
+				assert.Equal(t, []int64{2, 3}, data.Dependencies.BlockedBy)
+				assert.Equal(t, []int64{4}, data.Dependencies.Blocking)
 				return nil
 			})
 
@@ -138,12 +147,11 @@ func TestViewAction(t *testing.T) {
 			}, nil)
 
 		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			DoAndReturn(func(data any) error {
-				m := data.(shared.IssueViewResponse)
-				assert.NotNil(t, m.Labels)
-				assert.Contains(t, m.Labels, "bug")
-				assert.Contains(t, m.Labels, "priority")
+			PrintIssueView(gomock.Any()).
+			DoAndReturn(func(data shared.IssueViewResponse) error {
+				assert.NotNil(t, data.Labels)
+				assert.Contains(t, data.Labels, "bug")
+				assert.Contains(t, data.Labels, "priority")
 				return nil
 			})
 

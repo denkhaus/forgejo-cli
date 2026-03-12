@@ -18,6 +18,7 @@ func ViewCmd() *cli.Command {
 		ArgsUsage: "<pr-number>",
 		Flags: []cli.Flag{
 			shared.RepoFlag,
+			shared.OutputFlag,
 			&cli.BoolFlag{
 				Name:  "with-commits",
 				Usage: "Include commits in the response",
@@ -61,6 +62,10 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	// Set output format
+	outputFormat := output.Format(cmd.String("output"))
+	outputSvc.SetFormat(outputFormat)
 
 	includeCommits := cmd.Bool("with-commits")
 	includeFiles := cmd.Bool("with-files")
@@ -126,5 +131,5 @@ func printPRView(outputSvc output.OutputService, forgejoSvc shared.ForgejoServic
 		}
 	}
 
-	return outputSvc.Print(result)
+	return outputSvc.PrintPRView(result)
 }

@@ -6,6 +6,7 @@ import (
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -478,3 +479,27 @@ func TestPrintPRViewNoReviewsWhenSummaryRequestedButNoReviewsData(t *testing.T) 
 	err := printPRView(mockOutput, mockSvc, "owner", "repo", 1, false, false, false, true)
 	require.NoError(t, err)
 }
+
+// mockOutputService implements output.OutputService for testing
+type mockOutputService struct{}
+
+func (m *mockOutputService) Print(_ any) error                                         { return nil }
+func (m *mockOutputService) PrintError(_ error) error                                  { return nil }
+func (m *mockOutputService) PrintSuccess(_ string) error                               { return nil }
+func (m *mockOutputService) PrintIssues(_ []*models.Issue) error                       { return nil }
+func (m *mockOutputService) PrintPullRequests(_ []*models.PullRequest) error            { return nil }
+func (m *mockOutputService) SetFormat(_ output.Format)                                 {}
+func (m *mockOutputService) GetFormat() output.Format                                  { return output.FormatJSON }
+func (m *mockOutputService) SetFields(_ []string)                                      {}
+func (m *mockOutputService) PrintIssuesWithFields(_ []shared.IssueListItem, _ []string) error {
+	return nil
+}
+func (m *mockOutputService) PrintIssueView(_ shared.IssueViewResponse) error {
+	return nil
+}
+func (m *mockOutputService) PrintPRView(_ shared.PRViewResponse) error {
+	return nil
+}
+
+// Ensure mockOutputService implements OutputService
+var _ output.OutputService = (*mockOutputService)(nil)

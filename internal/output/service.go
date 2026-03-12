@@ -43,16 +43,29 @@ type OutputService interface {
 	// PrintPullRequests prints a list of PRs with semi-compact keys for LLM efficiency.
 	PrintPullRequests(prs []*models.PullRequest) error
 
+	// PrintIssueView prints a single issue view with format support
+	PrintIssueView(issue shared.IssueViewResponse) error
+
+	// PrintPRView prints a single PR view with format support
+	PrintPRView(pr shared.PRViewResponse) error
+
 	// SetFormat sets the output format
 	SetFormat(f Format)
 
 	// GetFormat returns the current output format
 	GetFormat() Format
+
+	// SetFields sets the fields to display
+	SetFields(fields []string)
+
+	// PrintIssuesWithFields prints issues with specific fields for plain output
+	PrintIssuesWithFields(issues []shared.IssueListItem, fields []string) error
 }
 
 // outputImpl is the private implementation of OutputService.
 type outputImpl struct {
 	format Format
+	fields []string
 }
 
 // Ensure outputImpl implements OutputService at compile time
@@ -71,6 +84,73 @@ func (p *outputImpl) SetFormat(f Format) {
 // GetFormat returns the current output format.
 func (p *outputImpl) GetFormat() Format {
 	return p.format
+}
+
+// SetFields sets the fields to display.
+func (p *outputImpl) SetFields(fields []string) {
+	p.fields = fields
+}
+
+// PrintIssuesWithFields prints issues with specific fields for plain output.
+func (p *outputImpl) PrintIssuesWithFields(issues []shared.IssueListItem, fields []string) error {
+	for _, issue := range issues {
+		line := p.formatIssueLine(issue, fields)
+		//nolint:forbidigo // plain text output requires fmt.Println
+		fmt.Println(line)
+	}
+	return nil
+}
+
+// formatIssueLine formats a single issue line based on requested fields.
+func (p *outputImpl) formatIssueLine(issue shared.IssueListItem, fields []string) string {
+	var parts []string
+
+	for _, field := range fields {
+		switch field {
+		case "num":
+			parts = append(parts, strconv.FormatInt(issue.Num, 10))
+		case "title":
+			parts = append(parts, issue.Title)
+		case "state":
+			parts = append(parts, "("+issue.State+")")
+		case "author":
+			if issue.Author != "" {
+				parts = append(parts, "@"+issue.Author)
+			}
+		case "labels":
+			if len(issue.Labels) > 0 {
+				parts = append(parts, "["+joinLabels(issue.Labels)+"]")
+			}
+		}
+	}
+
+	return joinParts(parts)
+}
+
+// joinLabels joins labels with comma separator.
+func joinLabels(labels []string) string {
+	result := ""
+	for i, label := range labels {
+		if i > 0 {
+			result += ","
+		}
+		result += label
+	}
+	return result
+}
+
+// joinParts joins parts with space separator.
+func joinParts(parts []string) string {
+	result := ""
+	for _, part := range parts {
+		if part != "" {
+			if result != "" {
+				result += " "
+			}
+			result += part
+		}
+	}
+	return result
 }
 
 // Print outputs data as JSON.
@@ -155,6 +235,12 @@ func (p *outputImpl) printIssuesTable(issues []shared.IssueListItem) error {
 
 // printIssuesPlain outputs issues in plain format.
 func (p *outputImpl) printIssuesPlain(issues []shared.IssueListItem) error {
+	// If fields are specified, use field-based formatting
+	if len(p.fields) > 0 {
+		return p.PrintIssuesWithFields(issues, p.fields)
+	}
+
+	// Default plain format
 	for _, issue := range issues {
 		line := strconv.FormatInt(issue.Num, 10) + " " + issue.Title + " (" + issue.State + ")"
 		if issue.Author != "" {
@@ -199,6 +285,108 @@ func (p *outputImpl) printPullRequestsPlain(prs []shared.PRListItem) error {
 		line := strconv.FormatInt(pr.Num, 10) + " " + pr.Title + " (" + pr.State + ", mergeable:" + mergeable + ")"
 		//nolint:forbidigo // plain text output requires fmt.Println
 		fmt.Println(line)
+	}
+	return nil
+}
+
+// PrintIssueView prints a single issue view with format support.
+func (p *outputImpl) PrintIssueView(issue shared.IssueViewResponse) error {
+	switch p.format {
+	case FormatTable:
+		return p.printIssueViewTable(issue)
+	case FormatPlain:
+		return p.printIssueViewPlain(issue)
+	default:
+		return p.printJSON(issue)
+	}
+}
+
+// printIssueViewTable outputs an issue view in table format.
+func (p *outputImpl) printIssueViewTable(issue shared.IssueViewResponse) error {
+	table := tablewriter.NewWriter(os.Stdout)
+	table.Header("Field", "Value")
+	//nolint:errcheck // table append errors are non-critical for CLI output
+	table.Append("#", strconv.FormatInt(issue.Num, 10))
+	table.Append("Title", issue.Title)
+	table.Append("State", issue.State)
+	if issue.Author != "" {
+		table.Append("Author", issue.Author)
+	}
+	if len(issue.Labels) > 0 {
+		table.Append("Labels", joinLabels(issue.Labels))
+	}
+	if issue.Body != "" {
+		table.Append("Body", shared.Truncate(issue.Body, 60))
+	}
+	return table.Render()
+}
+
+// printIssueViewPlain outputs an issue view in plain format.
+func (p *outputImpl) printIssueViewPlain(issue shared.IssueViewResponse) error {
+	//nolint:forbidigo // plain text output requires fmt.Println
+	fmt.Printf("#%d %s (%s)\n", issue.Num, issue.Title, issue.State)
+	if issue.Author != "" {
+		fmt.Printf("Author: %s\n", issue.Author)
+	}
+	if len(issue.Labels) > 0 {
+		fmt.Printf("Labels: %s\n", joinLabels(issue.Labels))
+	}
+	if issue.Body != "" {
+		fmt.Printf("\n%s\n", issue.Body)
+	}
+	return nil
+}
+
+// PrintPRView prints a single PR view with format support.
+func (p *outputImpl) PrintPRView(pr shared.PRViewResponse) error {
+	switch p.format {
+	case FormatTable:
+		return p.printPRViewTable(pr)
+	case FormatPlain:
+		return p.printPRViewPlain(pr)
+	default:
+		return p.printJSON(pr)
+	}
+}
+
+// printPRViewTable outputs a PR view in table format.
+func (p *outputImpl) printPRViewTable(pr shared.PRViewResponse) error {
+	table := tablewriter.NewWriter(os.Stdout)
+	table.Header("Field", "Value")
+	//nolint:errcheck // table append errors are non-critical for CLI output
+	table.Append("#", strconv.FormatInt(pr.Num, 10))
+	table.Append("Title", pr.Title)
+	table.Append("State", pr.State)
+	if pr.Author != "" {
+		table.Append("Author", pr.Author)
+	}
+	table.Append("Merged", strconv.FormatBool(pr.Merged))
+	table.Append("Mergeable", strconv.FormatBool(pr.Mergeable))
+	if pr.Head != "" {
+		table.Append("Head", pr.Head)
+	}
+	if pr.Base != "" {
+		table.Append("Base", pr.Base)
+	}
+	if pr.Body != "" {
+		table.Append("Body", shared.Truncate(pr.Body, 60))
+	}
+	return table.Render()
+}
+
+// printPRViewPlain outputs a PR view in plain format.
+func (p *outputImpl) printPRViewPlain(pr shared.PRViewResponse) error {
+	//nolint:forbidigo // plain text output requires fmt.Println
+	fmt.Printf("#%d %s (%s)\n", pr.Num, pr.Title, pr.State)
+	if pr.Author != "" {
+		fmt.Printf("Author: %s\n", pr.Author)
+	}
+	fmt.Printf("Merged: %v, Mergeable: %v\n", pr.Merged, pr.Mergeable)
+	if pr.Head != "" && pr.Base != "" {
+		fmt.Printf("Branch: %s -> %s\n", pr.Head, pr.Base)
+	}
+	if pr.Body != "" {
+		fmt.Printf("\n%s\n", pr.Body)
 	}
 	return nil
 }

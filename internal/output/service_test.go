@@ -6,6 +6,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -136,4 +137,53 @@ func TestService_SetFormat_GetFormat(t *testing.T) {
 
 	svc.SetFormat(FormatPlain)
 	assert.Equal(t, FormatPlain, svc.GetFormat())
+}
+
+func TestPrintIssuesPlainWithFields(t *testing.T) {
+	tests := []struct {
+		name           string
+		fields         []string
+		expectedOutput string
+	}{
+		{
+			name:           "labels field displayed",
+			fields:         []string{"num", "title", "labels"},
+			expectedOutput: "1 Test Issue [bug,feature]",
+		},
+		{
+			name:           "labels field with other fields",
+			fields:         []string{"num", "title", "state", "labels"},
+			expectedOutput: "1 Test Issue (open) [bug,feature]",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc, _ := ProvideService(nil)
+			svc.SetFormat(FormatPlain)
+			svc.SetFields(tt.fields)
+
+			// Capture stdout
+			old := os.Stdout
+			r, w, _ := os.Pipe()
+			os.Stdout = w
+
+			issues := []shared.IssueListItem{
+				{Num: 1, Title: "Test Issue", State: "open", Labels: []string{"bug", "feature"}},
+			}
+
+			err := svc.PrintIssuesWithFields(issues, tt.fields)
+
+			_ = w.Close()
+			os.Stdout = old
+
+			assert.NoError(t, err)
+
+			var buf bytes.Buffer
+			_, _ = buf.ReadFrom(r)
+			output := buf.String()
+
+			assert.Contains(t, output, tt.expectedOutput)
+		})
+	}
 }

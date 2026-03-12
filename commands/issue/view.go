@@ -18,6 +18,7 @@ func ViewCmd() *cli.Command {
 		ArgsUsage: "<issue-number>",
 		Flags: []cli.Flag{
 			shared.RepoFlag,
+			shared.OutputFlag,
 			&cli.BoolFlag{
 				Name:  "with-comments",
 				Usage: "Include comments in the response",
@@ -53,6 +54,10 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	// Set output format
+	outputFormat := output.Format(cmd.String("output"))
+	outputSvc.SetFormat(outputFormat)
 
 	includeComments := cmd.Bool("with-comments")
 	includeDeps := cmd.Bool("with-deps")
@@ -96,5 +101,5 @@ func printIssueView(outputSvc output.OutputService, forgejoSvc shared.ForgejoSer
 		result.Dependencies = shared.MapDependencies(detailed.Dependencies)
 	}
 
-	return outputSvc.Print(result)
+	return outputSvc.PrintIssueView(result)
 }

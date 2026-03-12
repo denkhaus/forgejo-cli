@@ -91,8 +91,10 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	outputFormat := output.Format(cmd.String("output"))
 	outputSvc.SetFormat(outputFormat)
 
-	// Read fields flag (for future field filtering)
-	_ = cmd.String("fields")
+	// Parse fields flag
+	fieldsStr := cmd.String("fields")
+	fields := output.ParseFields(fieldsStr)
+	outputSvc.SetFields(fields)
 
 	opts := forgejo_sdk.ListIssueOption{
 		ListOptions: forgejo_sdk.ListOptions{
