@@ -483,14 +483,14 @@ func TestPrintPRViewNoReviewsWhenSummaryRequestedButNoReviewsData(t *testing.T) 
 // mockOutputService implements output.OutputService for testing
 type mockOutputService struct{}
 
-func (m *mockOutputService) Print(_ any) error                                         { return nil }
-func (m *mockOutputService) PrintError(_ error) error                                  { return nil }
-func (m *mockOutputService) PrintSuccess(_ string) error                               { return nil }
-func (m *mockOutputService) PrintIssues(_ []*models.Issue) error                       { return nil }
-func (m *mockOutputService) PrintPullRequests(_ []*models.PullRequest) error            { return nil }
-func (m *mockOutputService) SetFormat(_ output.Format)                                 {}
-func (m *mockOutputService) GetFormat() output.Format                                  { return output.FormatJSON }
-func (m *mockOutputService) SetFields(_ []string)                                      {}
+func (m *mockOutputService) Print(_ any) error                               { return nil }
+func (m *mockOutputService) PrintError(_ error) error                        { return nil }
+func (m *mockOutputService) PrintSuccess(_ string) error                     { return nil }
+func (m *mockOutputService) PrintIssues(_ []*models.Issue) error             { return nil }
+func (m *mockOutputService) PrintPullRequests(_ []*models.PullRequest) error { return nil }
+func (m *mockOutputService) SetFormat(_ output.Format)                       {}
+func (m *mockOutputService) GetFormat() output.Format                        { return output.FormatJSON }
+func (m *mockOutputService) SetFields(_ []string)                            {}
 func (m *mockOutputService) PrintIssuesWithFields(_ []shared.IssueListItem, _ []string) error {
 	return nil
 }

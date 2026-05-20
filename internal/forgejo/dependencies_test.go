@@ -26,7 +26,8 @@ func TestGetDependencies_UsesIndexNotID(t *testing.T) {
 	}
 
 	// Extract IDs using the correct pattern (Index = issue number)
-	var blockedByIDs, blockingIDs []int64
+	blockedByIDs := make([]int64, 0, len(blockedBy))
+	blockingIDs := make([]int64, 0, len(blocking))
 	for _, dep := range blockedBy {
 		blockedByIDs = append(blockedByIDs, dep.Index) // Use issue number, not database ID
 	}

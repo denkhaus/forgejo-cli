@@ -44,9 +44,8 @@ func TestCategorizeIssuesByDeps_IgnoresClosedDependencies(t *testing.T) {
 				{Index: 80, Title: "Issue 80", State: models.StateType(forgejo_sdk.StateClosed)},
 			}, nil)
 
-		ready, blocked, err := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
+		ready, blocked := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
 
-		assert.NoError(t, err)
 		// Issue 81 should be READY (all deps closed)
 		assert.Len(t, ready, 1, "issue 81 should be ready (all deps closed)")
 		assert.Equal(t, int64(81), ready[0].Num)
@@ -70,9 +69,8 @@ func TestCategorizeIssuesByDeps_IgnoresClosedDependencies(t *testing.T) {
 				{Index: 84, State: models.StateType(forgejo_sdk.StateClosed)},
 			}, nil)
 
-		ready, blocked, err := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
+		ready, blocked := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
 
-		assert.NoError(t, err)
 		// Issue 82 should be BLOCKED by only issue 83 (open)
 		assert.Len(t, ready, 0, "nothing should be ready")
 		assert.Len(t, blocked, 1, "issue 82 should be blocked")
@@ -90,9 +88,8 @@ func TestCategorizeIssuesByDeps_IgnoresClosedDependencies(t *testing.T) {
 			ListIssueDependencies("owner", "repo", int64(85), gomock.Any()).
 			Return([]*models.Issue{}, nil)
 
-		ready, blocked, err := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
+		ready, blocked := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
 
-		assert.NoError(t, err)
 		assert.Len(t, ready, 1, "issue with no deps should be ready")
 		assert.Len(t, blocked, 0)
 	})
@@ -109,9 +106,8 @@ func TestCategorizeIssuesByDeps_IgnoresClosedDependencies(t *testing.T) {
 				{Index: 88, State: models.StateType(forgejo_sdk.StateOpen)},
 			}, nil)
 
-		ready, blocked, err := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
+		ready, blocked := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
 
-		assert.NoError(t, err)
 		assert.Len(t, ready, 0, "issue should not be ready")
 		assert.Len(t, blocked, 1, "issue should be blocked")
 		assert.Equal(t, []int64{87, 88}, blocked[0].Deps, "all open deps should block")
@@ -128,10 +124,8 @@ func TestCategorizeIssuesByDeps_IgnoresClosedDependencies(t *testing.T) {
 			ListIssueDependencies("owner", "repo", int64(89), gomock.Any()).
 			Return(nil, assert.AnError)
 
-		ready, blocked, err := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
+		ready, blocked := categorizeIssuesByDeps(mockSvc, "owner", "repo", issues)
 
-		// No error is returned - issue is just marked as blocked
-		assert.NoError(t, err)
 		assert.Len(t, ready, 0)
 		assert.Len(t, blocked, 1, "API error causes issue to be marked as blocked")
 		assert.Equal(t, int64(89), blocked[0].Num)

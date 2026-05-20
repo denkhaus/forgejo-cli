@@ -1,3 +1,4 @@
+//nolint:revive // shared is a common convention for utility packages
 package shared
 
 import (

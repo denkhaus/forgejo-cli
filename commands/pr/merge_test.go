@@ -15,11 +15,11 @@ type StateType = models.StateType
 
 func TestValidatePRForMerge(t *testing.T) {
 	tests := []struct {
-		name            string
-		pr              *models.PullRequest
-		expectError     bool
-		expectPrint     bool // whether Print should be called (for warnings)
-		expectPrintErr  bool // whether PrintError should be called
+		name           string
+		pr             *models.PullRequest
+		expectError    bool
+		expectPrint    bool // whether Print should be called (for warnings)
+		expectPrintErr bool // whether PrintError should be called
 	}{
 		{
 			name:           "valid open and mergeable PR",

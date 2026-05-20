@@ -58,11 +58,7 @@ func readyAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	// Categorize issues by their dependency status
-	readyIssues, blockedIssues, err := categorizeIssuesByDeps(forgejoSvc, owner, repo, issues)
-	if err != nil {
-		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
-	}
+	readyIssues, blockedIssues := categorizeIssuesByDeps(forgejoSvc, owner, repo, issues)
 
 	return outputSvc.Print(map[string]any{
 		"ready":   readyIssues,
@@ -80,7 +76,7 @@ func categorizeIssuesByDeps(
 	svc shared.ForgejoService,
 	owner, repo string,
 	issues []*models.Issue,
-) (ready, blocked []issueStatus, err error) {
+) (ready, blocked []issueStatus) {
 	for _, issue := range issues {
 		// Get the full list of dependencies (includes state info)
 		deps, err := svc.ListIssueDependencies(owner, repo, issue.Index, forgejo_sdk.ListDependenciesOptions{})
@@ -117,5 +113,5 @@ func categorizeIssuesByDeps(
 		}
 	}
 
-	return ready, blocked, nil
+	return ready, blocked
 }

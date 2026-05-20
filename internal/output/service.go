@@ -305,15 +305,20 @@ func (p *outputImpl) printIssueViewTable(issue shared.IssueViewResponse) error {
 	table.Header("Field", "Value")
 	//nolint:errcheck // table append errors are non-critical for CLI output
 	table.Append("#", strconv.FormatInt(issue.Num, 10))
+	//nolint:errcheck // table append errors are non-critical for CLI output
 	table.Append("Title", issue.Title)
+	//nolint:errcheck // table append errors are non-critical for CLI output
 	table.Append("State", issue.State)
 	if issue.Author != "" {
+		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append("Author", issue.Author)
 	}
 	if len(issue.Labels) > 0 {
+		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append("Labels", joinLabels(issue.Labels))
 	}
 	if issue.Body != "" {
+		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append("Body", shared.Truncate(issue.Body, 60))
 	}
 	return table.Render()
@@ -321,15 +326,18 @@ func (p *outputImpl) printIssueViewTable(issue shared.IssueViewResponse) error {
 
 // printIssueViewPlain outputs an issue view in plain format.
 func (p *outputImpl) printIssueViewPlain(issue shared.IssueViewResponse) error {
-	//nolint:forbidigo // plain text output requires fmt.Println
+	//nolint:forbidigo // plain text output requires fmt.Printf
 	fmt.Printf("#%d %s (%s)\n", issue.Num, issue.Title, issue.State)
 	if issue.Author != "" {
+		//nolint:forbidigo // plain text output requires fmt.Printf
 		fmt.Printf("Author: %s\n", issue.Author)
 	}
 	if len(issue.Labels) > 0 {
+		//nolint:forbidigo // plain text output requires fmt.Printf
 		fmt.Printf("Labels: %s\n", joinLabels(issue.Labels))
 	}
 	if issue.Body != "" {
+		//nolint:forbidigo // plain text output requires fmt.Printf
 		fmt.Printf("\n%s\n", issue.Body)
 	}
 	return nil
@@ -353,20 +361,28 @@ func (p *outputImpl) printPRViewTable(pr shared.PRViewResponse) error {
 	table.Header("Field", "Value")
 	//nolint:errcheck // table append errors are non-critical for CLI output
 	table.Append("#", strconv.FormatInt(pr.Num, 10))
+	//nolint:errcheck // table append errors are non-critical for CLI output
 	table.Append("Title", pr.Title)
+	//nolint:errcheck // table append errors are non-critical for CLI output
 	table.Append("State", pr.State)
 	if pr.Author != "" {
+		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append("Author", pr.Author)
 	}
+	//nolint:errcheck // table append errors are non-critical for CLI output
 	table.Append("Merged", strconv.FormatBool(pr.Merged))
+	//nolint:errcheck // table append errors are non-critical for CLI output
 	table.Append("Mergeable", strconv.FormatBool(pr.Mergeable))
 	if pr.Head != "" {
+		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append("Head", pr.Head)
 	}
 	if pr.Base != "" {
+		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append("Base", pr.Base)
 	}
 	if pr.Body != "" {
+		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append("Body", shared.Truncate(pr.Body, 60))
 	}
 	return table.Render()
@@ -375,15 +391,20 @@ func (p *outputImpl) printPRViewTable(pr shared.PRViewResponse) error {
 // printPRViewPlain outputs a PR view in plain format.
 func (p *outputImpl) printPRViewPlain(pr shared.PRViewResponse) error {
 	//nolint:forbidigo // plain text output requires fmt.Println
+	//nolint:forbidigo // plain text output requires fmt.Printf
 	fmt.Printf("#%d %s (%s)\n", pr.Num, pr.Title, pr.State)
 	if pr.Author != "" {
+		//nolint:forbidigo // plain text output requires fmt.Printf
 		fmt.Printf("Author: %s\n", pr.Author)
 	}
+	//nolint:forbidigo // plain text output requires fmt.Printf
 	fmt.Printf("Merged: %v, Mergeable: %v\n", pr.Merged, pr.Mergeable)
 	if pr.Head != "" && pr.Base != "" {
+		//nolint:forbidigo // plain text output requires fmt.Printf
 		fmt.Printf("Branch: %s -> %s\n", pr.Head, pr.Base)
 	}
 	if pr.Body != "" {
+		//nolint:forbidigo // plain text output requires fmt.Printf
 		fmt.Printf("\n%s\n", pr.Body)
 	}
 	return nil

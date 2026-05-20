@@ -285,6 +285,8 @@ func containsLabel(labels []string, name string) bool {
 }
 
 // resolveLabelID resolves a label name or ID to a label ID.
+//
+//nolint:unparam // owner is passed through to ResolveLabelName
 func resolveLabelID(owner, repo, labelRef string, forgejoSvc shared.ForgejoService) (int64, error) {
 	// Try parsing as ID first
 	if id, err := strconv.ParseInt(labelRef, 10, 64); err == nil {

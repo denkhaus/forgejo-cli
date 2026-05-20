@@ -23,8 +23,10 @@ func LogIgnoredError(format string, args ...any) {
 func LogAndExit(err error, message string) {
 	if message == "" {
 		message = err.Error()
+		LogIgnoredError("exiting with error: %s", message)
+	} else {
+		LogIgnoredError("exiting with error: %v", err)
 	}
-	LogIgnoredError("exiting with error: %v", err)
 	os.Exit(1)
 }
 
@@ -33,9 +35,9 @@ func LogAndExit(err error, message string) {
 func HandleExitError(err error, message string) error {
 	if err != nil {
 		LogIgnoredError("error: %v", err)
-	}
-	if message == "" && err != nil {
-		message = err.Error()
+		if message == "" {
+			message = err.Error()
+		}
 	}
 	return cli.Exit(message, 1)
 }
