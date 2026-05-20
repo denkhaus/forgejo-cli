@@ -10,12 +10,17 @@ import (
 )
 
 func TestProvideService(t *testing.T) {
+	// Create a temporary directory for test configs
+	tmpDir := t.TempDir()
+	nonexistentConfig := filepath.Join(tmpDir, "nonexistent.yaml")
+
 	tests := []struct {
 		name       string
 		envURL     string
 		envToken   string
 		envFormat  string
 		envNoHints string
+		configPath string
 		wantURL    string
 		wantToken  string
 		wantFormat string
@@ -23,13 +28,15 @@ func TestProvideService(t *testing.T) {
 		wantErr    bool
 	}{
 		{
-			name:    "default values (no config)",
-			wantErr: true, // Now requires FORGEJO_URL and FORGEJO_TOKEN
+			name:       "default values (no config)",
+			configPath: nonexistentConfig,
+			wantErr:    true, // Requires FORGEJO_URL and FORGEJO_TOKEN
 		},
 		{
 			name:       "with forgejo config",
 			envURL:     "https://forgejo.example.com",
 			envToken:   "test-token",
+			configPath: nonexistentConfig,
 			wantURL:    "https://forgejo.example.com",
 			wantToken:  "test-token",
 			wantFormat: "text",
@@ -41,6 +48,7 @@ func TestProvideService(t *testing.T) {
 			envURL:     "https://forgejo.example.com",
 			envToken:   "test-token",
 			envFormat:  "json",
+			configPath: nonexistentConfig,
 			wantURL:    "https://forgejo.example.com",
 			wantToken:  "test-token",
 			wantFormat: "json",
@@ -52,6 +60,7 @@ func TestProvideService(t *testing.T) {
 			envURL:     "https://forgejo.example.com",
 			envToken:   "test-token",
 			envNoHints: "true",
+			configPath: nonexistentConfig,
 			wantURL:    "https://forgejo.example.com",
 			wantToken:  "test-token",
 			wantFormat: "text",
@@ -88,9 +97,11 @@ func TestProvideService(t *testing.T) {
 				defer func() { _ = os.Unsetenv("OUTPUT_NO_HINTS") }()
 			}
 
-			// Create service
+			// Create service with config path
 			injector := do.New()
-			svc, err := ProvideService(injector)
+			do.ProvideValue(injector, tt.configPath)
+			do.Provide(injector, provideServiceWithPath)
+			svc, err := do.Invoke[ConfigService](injector)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("ProvideService() error = %v, wantErr %v", err, tt.wantErr)
 			}
@@ -126,8 +137,14 @@ func TestConfigServiceDefaults(t *testing.T) {
 	_ = os.Unsetenv("OUTPUT_FORMAT")
 	_ = os.Unsetenv("OUTPUT_NO_HINTS")
 
+	// Use non-existent config path to ensure no file config is loaded
+	tmpDir := t.TempDir()
+	nonexistentConfig := filepath.Join(tmpDir, "nonexistent.yaml")
+
 	injector := do.New()
-	_, err := ProvideService(injector)
+	do.ProvideValue(injector, nonexistentConfig)
+	do.Provide(injector, provideServiceWithPath)
+	_, err := do.Invoke[ConfigService](injector)
 	if err == nil {
 		t.Fatal("ProvideService() should fail without FORGEJO_URL and FORGEJO_TOKEN")
 	}
