@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -141,16 +142,13 @@ func joinLabels(labels []string) string {
 
 // joinParts joins parts with space separator.
 func joinParts(parts []string) string {
-	result := ""
+	var nonEmptyParts []string
 	for _, part := range parts {
 		if part != "" {
-			if result != "" {
-				result += " "
-			}
-			result += part
+			nonEmptyParts = append(nonEmptyParts, part)
 		}
 	}
-	return result
+	return strings.Join(nonEmptyParts, " ")
 }
 
 // Print outputs data as JSON.

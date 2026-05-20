@@ -75,39 +75,38 @@ func (p *hintImpl) GetHint(err error, context HintContext) string {
 		return ""
 	}
 
-	errMsg := err.Error()
+	errMsg := strings.ToLower(err.Error())
 
-	// Input validation hints
-	if strings.Contains(errMsg, "invalid") || strings.Contains(errMsg, "required") ||
-		strings.Contains(errMsg, "missing") || strings.Contains(errMsg, "bad request") {
-		return p.getInputHint(context)
-	}
-
-	// Not found hints
-	if strings.Contains(errMsg, "not found") || strings.Contains(errMsg, "404") {
-		return p.getNotFoundHint(context)
-	}
-
-	// Permission/authorization hints
-	if strings.Contains(errMsg, "unauthorized") || strings.Contains(errMsg, "forbidden") ||
-		strings.Contains(errMsg, "permission") || strings.Contains(errMsg, "401") ||
-		strings.Contains(errMsg, "403") {
-		return p.getPermissionHint(context)
-	}
-
-	// Config hints
-	if strings.Contains(errMsg, "token") || strings.Contains(errMsg, "url") ||
-		strings.Contains(errMsg, "config") {
-		return p.getConfigHint(context)
-	}
-
-	// API hints for rate limiting, server errors, etc.
-	if strings.Contains(errMsg, "rate limit") || strings.Contains(errMsg, "500") ||
-		strings.Contains(errMsg, "502") || strings.Contains(errMsg, "503") {
-		return p.getAPIHint(context)
+	// Use lookup map for error categorization
+	for category, keywords := range errorCategoryKeywords {
+		for _, keyword := range keywords {
+			if strings.Contains(errMsg, keyword) {
+				switch category {
+				case HintCategoryInput:
+					return p.getInputHint(context)
+				case HintCategoryNotFound:
+					return p.getNotFoundHint(context)
+				case HintCategoryPermission:
+					return p.getPermissionHint(context)
+				case HintCategoryConfig:
+					return p.getConfigHint(context)
+				case HintCategoryAPI:
+					return p.getAPIHint(context)
+				}
+			}
+		}
 	}
 
 	return ""
+}
+
+// errorCategoryKeywords maps error categories to their associated keywords
+var errorCategoryKeywords = map[HintCategory][]string{
+	HintCategoryInput:      {"invalid", "required", "missing", "bad request"},
+	HintCategoryNotFound:   {"not found", "404"},
+	HintCategoryPermission: {"unauthorized", "forbidden", "permission", "401", "403"},
+	HintCategoryConfig:     {"token", "url", "config"},
+	HintCategoryAPI:        {"rate limit", "500", "502", "503"},
 }
 
 // getInputHint returns hints for input validation errors.
