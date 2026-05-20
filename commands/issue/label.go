@@ -50,16 +50,7 @@ func LabelCmd() *cli.Command {
 }
 
 func labelAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() == 0 {
-		return cli.Exit("issue number is required", 1)
-	}
-
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, false)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
@@ -76,7 +67,7 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 	// Set labels (replace all)
 	if setLabels := cmd.String("set"); setLabels != "" {
 		labels := strings.Split(setLabels, ",")
-		return performSetLabels(cmd, indexes, owner, repo, labels, forgejoSvc, outputSvc)
+		return performSetLabels(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, labels, forgejoSvc, outputSvc)
 	}
 
 	// Atomic transition: --from X --to Y
@@ -85,7 +76,7 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 		if toLabel == "" {
 			return cli.Exit("--to is required when using --from", 1)
 		}
-		return performAtomicTransition(cmd, indexes, owner, repo, fromLabel, toLabel, forgejoSvc, outputSvc)
+		return performAtomicTransition(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, fromLabel, toLabel, forgejoSvc, outputSvc)
 	}
 
 	// Add and/or remove labels (batch operation)
@@ -96,7 +87,7 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("no label action specified (use --add, --remove, --set, or --from/--to)", 1)
 	}
 
-	return performBatchLabels(cmd, indexes, owner, repo, addLabels, removeLabels, forgejoSvc, outputSvc)
+	return performBatchLabels(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, addLabels, removeLabels, forgejoSvc, outputSvc)
 }
 
 // parseIndexes parses multiple issue numbers from arguments.

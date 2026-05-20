@@ -28,23 +28,9 @@ func DepsCmd() *cli.Command {
 }
 
 func depsAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() == 0 {
-		return cli.Exit("issue number is required", 1)
-	}
-
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
-	}
-
-	index, err := shared.ParseIndex(cmd.Args().First())
-	if err != nil {
-		return cli.Exit("invalid issue number", 1)
 	}
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
@@ -53,10 +39,10 @@ func depsAction(ctx context.Context, cmd *cli.Command) error {
 	deep := cmd.Bool("deep")
 
 	if deep {
-		return showDeepDeps(outputSvc, forgejoSvc, owner, repo, index)
+		return showDeepDeps(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index)
 	}
 
-	return showSimpleDeps(outputSvc, forgejoSvc, owner, repo, index)
+	return showSimpleDeps(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index)
 }
 
 // showSimpleDeps shows just the dependency IDs.

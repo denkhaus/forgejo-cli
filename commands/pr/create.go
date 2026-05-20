@@ -48,12 +48,7 @@ func CreateCmd() *cli.Command {
 }
 
 func createAction(ctx context.Context, cmd *cli.Command) error {
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, false)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
@@ -68,7 +63,7 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		Base:  cmd.String("base"),
 	}
 
-	pr, err := forgejoSvc.CreatePullRequest(owner, repo, opts)
+	pr, err := forgejoSvc.CreatePullRequest(cmdCtx.Owner, cmdCtx.Repo, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -80,7 +75,7 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		for _, label := range labelList {
 			label = strings.TrimSpace(label)
 			if label != "" {
-				_, _ = forgejoSvc.AddIssueLabels(owner, repo, pr.Index, models.IssueLabelsOption{
+				_, _ = forgejoSvc.AddIssueLabels(cmdCtx.Owner, cmdCtx.Repo, pr.Index, models.IssueLabelsOption{
 					Labels: []any{label},
 				})
 			}

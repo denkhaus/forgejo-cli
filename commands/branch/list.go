@@ -36,12 +36,7 @@ func ListCmd() *cli.Command {
 }
 
 func listAction(ctx context.Context, cmd *cli.Command) error {
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, false)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
@@ -66,7 +61,7 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		branches, err = shared.PaginateAll(func(pageNum, pageSize int) ([]*models.Branch, error) {
 			opts.Page = pageNum
 			opts.PageSize = pageSize
-			return forgejoSvc.ListBranches(owner, repo, opts)
+			return forgejoSvc.ListBranches(cmdCtx.Owner, cmdCtx.Repo, opts)
 		}, 50) // page size of 50
 		if err != nil {
 			outputSvc.PrintError(err)
@@ -74,7 +69,7 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		}
 	} else {
 		// Existing single-page logic
-		branches, err = forgejoSvc.ListBranches(owner, repo, opts)
+		branches, err = forgejoSvc.ListBranches(cmdCtx.Owner, cmdCtx.Repo, opts)
 		if err != nil {
 			outputSvc.PrintError(err)
 			return cli.Exit("", 1)

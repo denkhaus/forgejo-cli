@@ -41,23 +41,9 @@ func ViewCmd() *cli.Command {
 }
 
 func viewAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() == 0 {
-		return cli.Exit("PR number is required", 1)
-	}
-
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
-	}
-
-	index, err := shared.ParseIndex(cmd.Args().First())
-	if err != nil {
-		return cli.Exit("invalid PR number", 1)
 	}
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
@@ -72,7 +58,7 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 	includeComments := cmd.Bool("with-comments")
 	reviewSummary := cmd.Bool("review-summary")
 
-	return printPRView(outputSvc, forgejoSvc, owner, repo, index, includeCommits, includeFiles, includeComments, reviewSummary)
+	return printPRView(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, includeCommits, includeFiles, includeComments, reviewSummary)
 }
 
 // printPRView fetches and prints PR details with optional data.

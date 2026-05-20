@@ -29,23 +29,9 @@ func CommentCmd() *cli.Command {
 }
 
 func commentAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() == 0 {
-		return cli.Exit("PR number is required", 1)
-	}
-
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
-	}
-
-	index, err := shared.ParseIndex(cmd.Args().First())
-	if err != nil {
-		return cli.Exit("invalid PR number", 1)
 	}
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
@@ -55,7 +41,7 @@ func commentAction(ctx context.Context, cmd *cli.Command) error {
 		Body: cmd.String("body"),
 	}
 
-	comment, err := forgejoSvc.CreateIssueComment(owner, repo, index, opts)
+	comment, err := forgejoSvc.CreateIssueComment(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

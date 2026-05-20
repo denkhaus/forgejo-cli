@@ -51,30 +51,16 @@ func MergeCmd() *cli.Command {
 }
 
 func mergeAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() == 0 {
-		return cli.Exit("PR number is required", 1)
-	}
-
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
-	}
-
-	index, err := shared.ParseIndex(cmd.Args().First())
-	if err != nil {
-		return cli.Exit("invalid PR number", 1)
 	}
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	// Get PR info first (for branch name if deleting)
-	pr, err := forgejoSvc.GetPullRequest(owner, repo, index)
+	pr, err := forgejoSvc.GetPullRequest(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index)
 	if err != nil {
 		_ = outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -89,10 +75,11 @@ func mergeAction(ctx context.Context, cmd *cli.Command) error {
 
 	// Add comment if provided
 	if comment := cmd.String("comment"); comment != "" {
-		_, err := forgejoSvc.CreateIssueComment(owner, repo, index, forgejo_sdk.CreateIssueCommentOption{
+		_, err := forgejoSvc.CreateIssueComment(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.CreateIssueCommentOption{
 			Body: comment,
 		})
 		if err != nil {
+			shared.LogIgnoredError("Failed to add comment to PR #%d: %v", cmdCtx.Index, err)
 			_ = outputSvc.Print(fmt.Sprintf("Warning: Failed to add comment: %v", err))
 		}
 	}
@@ -113,7 +100,7 @@ func mergeAction(ctx context.Context, cmd *cli.Command) error {
 		opts.Message = msg
 	}
 
-	_, err = forgejoSvc.MergePullRequest(owner, repo, index, opts)
+	_, err = forgejoSvc.MergePullRequest(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts)
 	if err != nil {
 		_ = outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -121,14 +108,14 @@ func mergeAction(ctx context.Context, cmd *cli.Command) error {
 
 	// Delete branch if requested
 	if cmd.Bool("delete-branch") && pr.Head != nil && pr.Head.Ref != "" {
-		if err := forgejoSvc.DeleteBranch(owner, repo, pr.Head.Ref); err != nil {
+		if err := forgejoSvc.DeleteBranch(cmdCtx.Owner, cmdCtx.Repo, pr.Head.Ref); err != nil {
 			_ = outputSvc.Print(fmt.Sprintf("Warning: Failed to delete branch '%s': %v", pr.Head.Ref, err))
 		} else {
 			_ = outputSvc.Print(fmt.Sprintf("Deleted branch: %s", pr.Head.Ref))
 		}
 	}
 
-	_ = outputSvc.PrintSuccess(fmt.Sprintf("Merged PR #%d", index))
+	_ = outputSvc.PrintSuccess(fmt.Sprintf("Merged PR #%d", cmdCtx.Index))
 	return nil
 }
 

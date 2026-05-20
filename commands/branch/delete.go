@@ -29,12 +29,7 @@ func deleteAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("branch name is required", 1)
 	}
 
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, false)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
@@ -44,7 +39,7 @@ func deleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	err = forgejoSvc.DeleteBranch(owner, repo, branchName)
+	err = forgejoSvc.DeleteBranch(cmdCtx.Owner, cmdCtx.Repo, branchName)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

@@ -38,9 +38,11 @@ func TestShowSimpleDeps(t *testing.T) {
 		mockOutput.EXPECT().
 			Print(gomock.Any()).
 			DoAndReturn(func(data any) error {
-				m := data.(map[string]any)
+				m, ok := data.(map[string]any)
+				assert.True(t, ok, "expected map[string]any")
 				assert.Equal(t, int64(1), m["num"])
-				deps := m["deps"].(map[string]any)
+				deps, ok := m["deps"].(map[string]any)
+				assert.True(t, ok, "expected deps to be map[string]any")
 				assert.Equal(t, []int64{2, 3}, deps["blocked_by"])
 				assert.Equal(t, []int64{4}, deps["blocking"])
 				return nil
@@ -61,9 +63,11 @@ func TestShowSimpleDeps(t *testing.T) {
 		mockOutput.EXPECT().
 			Print(gomock.Any()).
 			DoAndReturn(func(data any) error {
-				m := data.(map[string]any)
+				m, ok := data.(map[string]any)
+				assert.True(t, ok, "expected map[string]any")
 				assert.Equal(t, int64(1), m["num"])
-				deps := m["deps"].(map[string]any)
+				deps, ok := m["deps"].(map[string]any)
+				assert.True(t, ok, "expected deps to be map[string]any")
 				assert.Equal(t, []int64{}, deps["blocked_by"])
 				assert.Equal(t, []int64{}, deps["blocking"])
 				return nil
@@ -110,10 +114,13 @@ func TestShowDeepDeps(t *testing.T) {
 		mockOutput.EXPECT().
 			Print(gomock.Any()).
 			DoAndReturn(func(data any) error {
-				m := data.(map[string]any)
+				m, ok := data.(map[string]any)
+				assert.True(t, ok, "expected map[string]any")
 				assert.Equal(t, int64(1), m["num"])
-				deps := m["deps"].(map[string]any)
-				blockedBy := deps["blocked_by"].([]map[string]any)
+				deps, ok := m["deps"].(map[string]any)
+				assert.True(t, ok, "expected deps to be map[string]any")
+				blockedBy, ok := deps["blocked_by"].([]map[string]any)
+				assert.True(t, ok, "expected blocked_by to be []map[string]any")
 				assert.Len(t, blockedBy, 2)
 				assert.Equal(t, int64(2), blockedBy[0]["num"])
 				assert.Equal(t, "open", blockedBy[0]["state"])
@@ -136,11 +143,15 @@ func TestShowDeepDeps(t *testing.T) {
 		mockOutput.EXPECT().
 			Print(gomock.Any()).
 			DoAndReturn(func(data any) error {
-				m := data.(map[string]any)
+				m, ok := data.(map[string]any)
+				assert.True(t, ok, "expected map[string]any")
 				assert.Equal(t, int64(1), m["num"])
-				deps := m["deps"].(map[string]any)
-				blockedBy := deps["blocked_by"].([]map[string]any)
-				blocking := deps["blocking"].([]map[string]any)
+				deps, ok := m["deps"].(map[string]any)
+				assert.True(t, ok, "expected deps to be map[string]any")
+				blockedBy, ok := deps["blocked_by"].([]map[string]any)
+				assert.True(t, ok, "expected blocked_by to be []map[string]any")
+				blocking, ok := deps["blocking"].([]map[string]any)
+				assert.True(t, ok, "expected blocking to be []map[string]any")
 				assert.Len(t, blockedBy, 0)
 				assert.Len(t, blocking, 0)
 				return nil

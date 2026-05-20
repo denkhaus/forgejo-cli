@@ -29,23 +29,9 @@ func CloseCmd() *cli.Command {
 }
 
 func closeAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() == 0 {
-		return cli.Exit("issue number is required", 1)
-	}
-
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
-	}
-
-	index, err := shared.ParseIndex(cmd.Args().First())
-	if err != nil {
-		return cli.Exit("invalid issue number", 1)
 	}
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
@@ -53,7 +39,7 @@ func closeAction(ctx context.Context, cmd *cli.Command) error {
 
 	// Add comment if provided
 	if comment := cmd.String("comment"); comment != "" {
-		_, err := forgejoSvc.CreateIssueComment(owner, repo, index, forgejo_sdk.CreateIssueCommentOption{
+		_, err := forgejoSvc.CreateIssueComment(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.CreateIssueCommentOption{
 			Body: comment,
 		})
 		if err != nil {
@@ -68,7 +54,7 @@ func closeAction(ctx context.Context, cmd *cli.Command) error {
 		State: &state,
 	}
 
-	issue, err := forgejoSvc.UpdateIssue(owner, repo, index, opts)
+	issue, err := forgejoSvc.UpdateIssue(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

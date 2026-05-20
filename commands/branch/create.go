@@ -33,12 +33,7 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("branch name is required", 1)
 	}
 
-	repoRef := cmd.String("repo")
-	if repoRef == "" {
-		return cli.Exit("repository is required (use --repo or FORGEJO_REPO)", 1)
-	}
-
-	owner, repo, err := shared.ParseRepoRef(repoRef)
+	cmdCtx, err := shared.ParseCommandContext(cmd, false)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
@@ -54,7 +49,7 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		OldBranchName: ref,
 	}
 
-	branch, err := forgejoSvc.CreateBranch(owner, repo, opts)
+	branch, err := forgejoSvc.CreateBranch(cmdCtx.Owner, cmdCtx.Repo, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
