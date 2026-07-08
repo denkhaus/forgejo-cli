@@ -14,7 +14,28 @@
       "Bash(forgejo issue:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(just build:*)"
+      "Bash(just build:*)",
+      "mcp__codegraph__*",
+      "mcp__plugin_context-mode_context-mode__ctx_batch_execute",
+      "mcp__plugin_context-mode_context-mode__ctx_index",
+      "mcp__plugin_context-mode_context-mode__ctx_search",
+      "mcp__plugin_context-mode_context-mode__ctx_execute_file",
+      "mcp__plugin_context-mode_context-mode__ctx_execute"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "codegraph"
+  ],
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "codegraph prompt-hook"
+          }
+        ]
+      }
     ]
   }
 }
