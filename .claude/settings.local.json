@@ -20,7 +20,11 @@
       "mcp__plugin_context-mode_context-mode__ctx_index",
       "mcp__plugin_context-mode_context-mode__ctx_search",
       "mcp__plugin_context-mode_context-mode__ctx_execute_file",
-      "mcp__plugin_context-mode_context-mode__ctx_execute"
+      "mcp__plugin_context-mode_context-mode__ctx_execute",
+      "Bash(codegraph explore *)",
+      "Bash(codegraph --help)",
+      "Bash(codegraph status *)",
+      "Bash(git checkout *)"
     ]
   },
   "enabledMcpjsonServers": [

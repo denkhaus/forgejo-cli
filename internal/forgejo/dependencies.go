@@ -31,3 +31,19 @@ func (s *forgejoImpl) GetDependencies(owner, repo string, index int64) (*shared.
 		Blocking:  blockingIDs,
 	}, nil
 }
+
+// ClearIssueDependencies removes all dependencies that the given issue depends on
+// (i.e. clears its "blocked by" list). It lists the current dependencies and
+// removes each one by issue number.
+func (s *forgejoImpl) ClearIssueDependencies(owner, repo string, index int64) error {
+	deps, _, err := s.client.ListIssueDependencies(owner, repo, index, forgejo_sdk.ListDependenciesOptions{})
+	if err != nil {
+		return err
+	}
+	for _, dep := range deps {
+		if _, err := s.client.RemoveIssueDependency(owner, repo, index, dep.Index); err != nil {
+			return err
+		}
+	}
+	return nil
+}

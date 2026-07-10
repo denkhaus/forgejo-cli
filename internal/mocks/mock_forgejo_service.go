@@ -10,6 +10,7 @@
 package mocks
 
 import (
+	io "io"
 	reflect "reflect"
 
 	forgejo "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
@@ -42,6 +43,20 @@ func (m *MockForgejoService) EXPECT() *MockForgejoServiceMockRecorder {
 	return m.recorder
 }
 
+// AddCollaborator mocks base method.
+func (m *MockForgejoService) AddCollaborator(owner, repo, collaborator string, opts forgejo.AddCollaboratorOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddCollaborator", owner, repo, collaborator, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddCollaborator indicates an expected call of AddCollaborator.
+func (mr *MockForgejoServiceMockRecorder) AddCollaborator(owner, repo, collaborator, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddCollaborator", reflect.TypeOf((*MockForgejoService)(nil).AddCollaborator), owner, repo, collaborator, opts)
+}
+
 // AddIssueLabels mocks base method.
 func (m *MockForgejoService) AddIssueLabels(owner, repo string, index int64, opts models.IssueLabelsOption) ([]*models.Label, error) {
 	m.ctrl.T.Helper()
@@ -55,6 +70,76 @@ func (m *MockForgejoService) AddIssueLabels(owner, repo string, index int64, opt
 func (mr *MockForgejoServiceMockRecorder) AddIssueLabels(owner, repo, index, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddIssueLabels", reflect.TypeOf((*MockForgejoService)(nil).AddIssueLabels), owner, repo, index, opts)
+}
+
+// AddRepoTopic mocks base method.
+func (m *MockForgejoService) AddRepoTopic(owner, repo, topic string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddRepoTopic", owner, repo, topic)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddRepoTopic indicates an expected call of AddRepoTopic.
+func (mr *MockForgejoServiceMockRecorder) AddRepoTopic(owner, repo, topic any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddRepoTopic", reflect.TypeOf((*MockForgejoService)(nil).AddRepoTopic), owner, repo, topic)
+}
+
+// AddTeamRepo mocks base method.
+func (m *MockForgejoService) AddTeamRepo(teamID int64, org, repo string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddTeamRepo", teamID, org, repo)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddTeamRepo indicates an expected call of AddTeamRepo.
+func (mr *MockForgejoServiceMockRecorder) AddTeamRepo(teamID, org, repo any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddTeamRepo", reflect.TypeOf((*MockForgejoService)(nil).AddTeamRepo), teamID, org, repo)
+}
+
+// BlockOrgUser mocks base method.
+func (m *MockForgejoService) BlockOrgUser(org, username string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BlockOrgUser", org, username)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// BlockOrgUser indicates an expected call of BlockOrgUser.
+func (mr *MockForgejoServiceMockRecorder) BlockOrgUser(org, username any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BlockOrgUser", reflect.TypeOf((*MockForgejoService)(nil).BlockOrgUser), org, username)
+}
+
+// BlockUser mocks base method.
+func (m *MockForgejoService) BlockUser(username string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BlockUser", username)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// BlockUser indicates an expected call of BlockUser.
+func (mr *MockForgejoServiceMockRecorder) BlockUser(username any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BlockUser", reflect.TypeOf((*MockForgejoService)(nil).BlockUser), username)
+}
+
+// ClearIssueDependencies mocks base method.
+func (m *MockForgejoService) ClearIssueDependencies(owner, repo string, index int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ClearIssueDependencies", owner, repo, index)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ClearIssueDependencies indicates an expected call of ClearIssueDependencies.
+func (mr *MockForgejoServiceMockRecorder) ClearIssueDependencies(owner, repo, index any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ClearIssueDependencies", reflect.TypeOf((*MockForgejoService)(nil).ClearIssueDependencies), owner, repo, index)
 }
 
 // Client mocks base method.
@@ -84,6 +169,21 @@ func (m *MockForgejoService) CreateBranch(owner, repo string, opts forgejo.Creat
 func (mr *MockForgejoServiceMockRecorder) CreateBranch(owner, repo, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateBranch", reflect.TypeOf((*MockForgejoService)(nil).CreateBranch), owner, repo, opts)
+}
+
+// CreateBranchProtection mocks base method.
+func (m *MockForgejoService) CreateBranchProtection(owner, repo string, opt models.CreateBranchProtectionOption) (*models.BranchProtection, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateBranchProtection", owner, repo, opt)
+	ret0, _ := ret[0].(*models.BranchProtection)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateBranchProtection indicates an expected call of CreateBranchProtection.
+func (mr *MockForgejoServiceMockRecorder) CreateBranchProtection(owner, repo, opt any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateBranchProtection", reflect.TypeOf((*MockForgejoService)(nil).CreateBranchProtection), owner, repo, opt)
 }
 
 // CreateIssue mocks base method.
@@ -130,6 +230,36 @@ func (mr *MockForgejoServiceMockRecorder) CreateIssueDependency(owner, repo, ind
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateIssueDependency", reflect.TypeOf((*MockForgejoService)(nil).CreateIssueDependency), owner, repo, index, dependency)
 }
 
+// CreateMilestone mocks base method.
+func (m *MockForgejoService) CreateMilestone(owner, repo string, opts forgejo.CreateMilestoneOption) (*models.Milestone, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateMilestone", owner, repo, opts)
+	ret0, _ := ret[0].(*models.Milestone)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateMilestone indicates an expected call of CreateMilestone.
+func (mr *MockForgejoServiceMockRecorder) CreateMilestone(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateMilestone", reflect.TypeOf((*MockForgejoService)(nil).CreateMilestone), owner, repo, opts)
+}
+
+// CreateOrg mocks base method.
+func (m *MockForgejoService) CreateOrg(opts forgejo.CreateOrgOption) (*models.Organization, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateOrg", opts)
+	ret0, _ := ret[0].(*models.Organization)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateOrg indicates an expected call of CreateOrg.
+func (mr *MockForgejoServiceMockRecorder) CreateOrg(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateOrg", reflect.TypeOf((*MockForgejoService)(nil).CreateOrg), opts)
+}
+
 // CreatePullRequest mocks base method.
 func (m *MockForgejoService) CreatePullRequest(owner, repo string, opts forgejo.CreatePullRequestOption) (*models.PullRequest, error) {
 	m.ctrl.T.Helper()
@@ -143,6 +273,51 @@ func (m *MockForgejoService) CreatePullRequest(owner, repo string, opts forgejo.
 func (mr *MockForgejoServiceMockRecorder) CreatePullRequest(owner, repo, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreatePullRequest", reflect.TypeOf((*MockForgejoService)(nil).CreatePullRequest), owner, repo, opts)
+}
+
+// CreatePullReview mocks base method.
+func (m *MockForgejoService) CreatePullReview(owner, repo string, index int64, opts forgejo.CreatePullReviewOptions) (*models.PullReview, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreatePullReview", owner, repo, index, opts)
+	ret0, _ := ret[0].(*models.PullReview)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreatePullReview indicates an expected call of CreatePullReview.
+func (mr *MockForgejoServiceMockRecorder) CreatePullReview(owner, repo, index, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreatePullReview", reflect.TypeOf((*MockForgejoService)(nil).CreatePullReview), owner, repo, index, opts)
+}
+
+// CreateRelease mocks base method.
+func (m *MockForgejoService) CreateRelease(owner, repo string, opts forgejo.CreateReleaseOption) (*models.Release, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateRelease", owner, repo, opts)
+	ret0, _ := ret[0].(*models.Release)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateRelease indicates an expected call of CreateRelease.
+func (mr *MockForgejoServiceMockRecorder) CreateRelease(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateRelease", reflect.TypeOf((*MockForgejoService)(nil).CreateRelease), owner, repo, opts)
+}
+
+// CreateReleaseAttachment mocks base method.
+func (m *MockForgejoService) CreateReleaseAttachment(owner, repo string, release int64, file io.Reader, filename string) (*models.Attachment, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateReleaseAttachment", owner, repo, release, file, filename)
+	ret0, _ := ret[0].(*models.Attachment)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateReleaseAttachment indicates an expected call of CreateReleaseAttachment.
+func (mr *MockForgejoServiceMockRecorder) CreateReleaseAttachment(owner, repo, release, file, filename any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateReleaseAttachment", reflect.TypeOf((*MockForgejoService)(nil).CreateReleaseAttachment), owner, repo, release, file, filename)
 }
 
 // CreateRepo mocks base method.
@@ -160,6 +335,64 @@ func (mr *MockForgejoServiceMockRecorder) CreateRepo(opts any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateRepo", reflect.TypeOf((*MockForgejoService)(nil).CreateRepo), opts)
 }
 
+// CreateRepoActionSecret mocks base method.
+func (m *MockForgejoService) CreateRepoActionSecret(owner, repo string, opts forgejo.CreateSecretOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateRepoActionSecret", owner, repo, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateRepoActionSecret indicates an expected call of CreateRepoActionSecret.
+func (mr *MockForgejoServiceMockRecorder) CreateRepoActionSecret(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateRepoActionSecret", reflect.TypeOf((*MockForgejoService)(nil).CreateRepoActionSecret), owner, repo, opts)
+}
+
+// CreateRepoLabel mocks base method.
+func (m *MockForgejoService) CreateRepoLabel(owner, repo string, opts forgejo.CreateLabelOption) (*models.Label, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateRepoLabel", owner, repo, opts)
+	ret0, _ := ret[0].(*models.Label)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateRepoLabel indicates an expected call of CreateRepoLabel.
+func (mr *MockForgejoServiceMockRecorder) CreateRepoLabel(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateRepoLabel", reflect.TypeOf((*MockForgejoService)(nil).CreateRepoLabel), owner, repo, opts)
+}
+
+// CreateReviewRequests mocks base method.
+func (m *MockForgejoService) CreateReviewRequests(owner, repo string, index int64, opts models.PullReviewRequestOptions) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateReviewRequests", owner, repo, index, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateReviewRequests indicates an expected call of CreateReviewRequests.
+func (mr *MockForgejoServiceMockRecorder) CreateReviewRequests(owner, repo, index, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateReviewRequests", reflect.TypeOf((*MockForgejoService)(nil).CreateReviewRequests), owner, repo, index, opts)
+}
+
+// CreateWikiPage mocks base method.
+func (m *MockForgejoService) CreateWikiPage(owner, repo string, opts models.CreateWikiPageOptions) (*models.WikiPage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateWikiPage", owner, repo, opts)
+	ret0, _ := ret[0].(*models.WikiPage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateWikiPage indicates an expected call of CreateWikiPage.
+func (mr *MockForgejoServiceMockRecorder) CreateWikiPage(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateWikiPage", reflect.TypeOf((*MockForgejoService)(nil).CreateWikiPage), owner, repo, opts)
+}
+
 // DeleteBranch mocks base method.
 func (m *MockForgejoService) DeleteBranch(owner, repo, branch string) error {
 	m.ctrl.T.Helper()
@@ -174,6 +407,34 @@ func (mr *MockForgejoServiceMockRecorder) DeleteBranch(owner, repo, branch any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteBranch", reflect.TypeOf((*MockForgejoService)(nil).DeleteBranch), owner, repo, branch)
 }
 
+// DeleteBranchProtection mocks base method.
+func (m *MockForgejoService) DeleteBranchProtection(owner, repo, name string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteBranchProtection", owner, repo, name)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteBranchProtection indicates an expected call of DeleteBranchProtection.
+func (mr *MockForgejoServiceMockRecorder) DeleteBranchProtection(owner, repo, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteBranchProtection", reflect.TypeOf((*MockForgejoService)(nil).DeleteBranchProtection), owner, repo, name)
+}
+
+// DeleteCollaborator mocks base method.
+func (m *MockForgejoService) DeleteCollaborator(owner, repo, collaborator string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteCollaborator", owner, repo, collaborator)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteCollaborator indicates an expected call of DeleteCollaborator.
+func (mr *MockForgejoServiceMockRecorder) DeleteCollaborator(owner, repo, collaborator any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteCollaborator", reflect.TypeOf((*MockForgejoService)(nil).DeleteCollaborator), owner, repo, collaborator)
+}
+
 // DeleteIssueComment mocks base method.
 func (m *MockForgejoService) DeleteIssueComment(owner, repo string, commentID int64) error {
 	m.ctrl.T.Helper()
@@ -186,6 +447,189 @@ func (m *MockForgejoService) DeleteIssueComment(owner, repo string, commentID in
 func (mr *MockForgejoServiceMockRecorder) DeleteIssueComment(owner, repo, commentID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteIssueComment", reflect.TypeOf((*MockForgejoService)(nil).DeleteIssueComment), owner, repo, commentID)
+}
+
+// DeleteMilestone mocks base method.
+func (m *MockForgejoService) DeleteMilestone(owner, repo string, id int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteMilestone", owner, repo, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteMilestone indicates an expected call of DeleteMilestone.
+func (mr *MockForgejoServiceMockRecorder) DeleteMilestone(owner, repo, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteMilestone", reflect.TypeOf((*MockForgejoService)(nil).DeleteMilestone), owner, repo, id)
+}
+
+// DeleteOrg mocks base method.
+func (m *MockForgejoService) DeleteOrg(orgname string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteOrg", orgname)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteOrg indicates an expected call of DeleteOrg.
+func (mr *MockForgejoServiceMockRecorder) DeleteOrg(orgname any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrg", reflect.TypeOf((*MockForgejoService)(nil).DeleteOrg), orgname)
+}
+
+// DeleteRelease mocks base method.
+func (m *MockForgejoService) DeleteRelease(owner, repo string, id int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteRelease", owner, repo, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteRelease indicates an expected call of DeleteRelease.
+func (mr *MockForgejoServiceMockRecorder) DeleteRelease(owner, repo, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRelease", reflect.TypeOf((*MockForgejoService)(nil).DeleteRelease), owner, repo, id)
+}
+
+// DeleteReleaseAttachment mocks base method.
+func (m *MockForgejoService) DeleteReleaseAttachment(owner, repo string, release, id int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteReleaseAttachment", owner, repo, release, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteReleaseAttachment indicates an expected call of DeleteReleaseAttachment.
+func (mr *MockForgejoServiceMockRecorder) DeleteReleaseAttachment(owner, repo, release, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteReleaseAttachment", reflect.TypeOf((*MockForgejoService)(nil).DeleteReleaseAttachment), owner, repo, release, id)
+}
+
+// DeleteRepo mocks base method.
+func (m *MockForgejoService) DeleteRepo(owner, repo string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteRepo", owner, repo)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteRepo indicates an expected call of DeleteRepo.
+func (mr *MockForgejoServiceMockRecorder) DeleteRepo(owner, repo any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepo", reflect.TypeOf((*MockForgejoService)(nil).DeleteRepo), owner, repo)
+}
+
+// DeleteRepoActionSecret mocks base method.
+func (m *MockForgejoService) DeleteRepoActionSecret(owner, repo, name string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteRepoActionSecret", owner, repo, name)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteRepoActionSecret indicates an expected call of DeleteRepoActionSecret.
+func (mr *MockForgejoServiceMockRecorder) DeleteRepoActionSecret(owner, repo, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepoActionSecret", reflect.TypeOf((*MockForgejoService)(nil).DeleteRepoActionSecret), owner, repo, name)
+}
+
+// DeleteRepoLabel mocks base method.
+func (m *MockForgejoService) DeleteRepoLabel(owner, repo string, id int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteRepoLabel", owner, repo, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteRepoLabel indicates an expected call of DeleteRepoLabel.
+func (mr *MockForgejoServiceMockRecorder) DeleteRepoLabel(owner, repo, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepoLabel", reflect.TypeOf((*MockForgejoService)(nil).DeleteRepoLabel), owner, repo, id)
+}
+
+// DeleteRepoTopic mocks base method.
+func (m *MockForgejoService) DeleteRepoTopic(owner, repo, topic string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteRepoTopic", owner, repo, topic)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteRepoTopic indicates an expected call of DeleteRepoTopic.
+func (mr *MockForgejoServiceMockRecorder) DeleteRepoTopic(owner, repo, topic any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepoTopic", reflect.TypeOf((*MockForgejoService)(nil).DeleteRepoTopic), owner, repo, topic)
+}
+
+// DeleteReviewRequests mocks base method.
+func (m *MockForgejoService) DeleteReviewRequests(owner, repo string, index int64, opts models.PullReviewRequestOptions) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteReviewRequests", owner, repo, index, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteReviewRequests indicates an expected call of DeleteReviewRequests.
+func (mr *MockForgejoServiceMockRecorder) DeleteReviewRequests(owner, repo, index, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteReviewRequests", reflect.TypeOf((*MockForgejoService)(nil).DeleteReviewRequests), owner, repo, index, opts)
+}
+
+// DeleteWikiPage mocks base method.
+func (m *MockForgejoService) DeleteWikiPage(owner, repo, pageName string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteWikiPage", owner, repo, pageName)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteWikiPage indicates an expected call of DeleteWikiPage.
+func (mr *MockForgejoServiceMockRecorder) DeleteWikiPage(owner, repo, pageName any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteWikiPage", reflect.TypeOf((*MockForgejoService)(nil).DeleteWikiPage), owner, repo, pageName)
+}
+
+// DismissPullReview mocks base method.
+func (m *MockForgejoService) DismissPullReview(owner, repo string, index, id int64, opts models.DismissPullReviewOptions) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DismissPullReview", owner, repo, index, id, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DismissPullReview indicates an expected call of DismissPullReview.
+func (mr *MockForgejoServiceMockRecorder) DismissPullReview(owner, repo, index, id, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DismissPullReview", reflect.TypeOf((*MockForgejoService)(nil).DismissPullReview), owner, repo, index, id, opts)
+}
+
+// FollowUser mocks base method.
+func (m *MockForgejoService) FollowUser(target string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FollowUser", target)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// FollowUser indicates an expected call of FollowUser.
+func (mr *MockForgejoServiceMockRecorder) FollowUser(target any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FollowUser", reflect.TypeOf((*MockForgejoService)(nil).FollowUser), target)
+}
+
+// GetAssignees mocks base method.
+func (m *MockForgejoService) GetAssignees(owner, repo string) ([]*models.User, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetAssignees", owner, repo)
+	ret0, _ := ret[0].([]*models.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetAssignees indicates an expected call of GetAssignees.
+func (mr *MockForgejoServiceMockRecorder) GetAssignees(owner, repo any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAssignees", reflect.TypeOf((*MockForgejoService)(nil).GetAssignees), owner, repo)
 }
 
 // GetDependencies mocks base method.
@@ -233,6 +677,36 @@ func (mr *MockForgejoServiceMockRecorder) GetIssueDetailed(owner, repo, index, i
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetIssueDetailed", reflect.TypeOf((*MockForgejoService)(nil).GetIssueDetailed), owner, repo, index, includeComments, includeDeps)
 }
 
+// GetMilestone mocks base method.
+func (m *MockForgejoService) GetMilestone(owner, repo string, id int64) (*models.Milestone, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetMilestone", owner, repo, id)
+	ret0, _ := ret[0].(*models.Milestone)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetMilestone indicates an expected call of GetMilestone.
+func (mr *MockForgejoServiceMockRecorder) GetMilestone(owner, repo, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMilestone", reflect.TypeOf((*MockForgejoService)(nil).GetMilestone), owner, repo, id)
+}
+
+// GetMilestoneByName mocks base method.
+func (m *MockForgejoService) GetMilestoneByName(owner, repo, name string) (*models.Milestone, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetMilestoneByName", owner, repo, name)
+	ret0, _ := ret[0].(*models.Milestone)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetMilestoneByName indicates an expected call of GetMilestoneByName.
+func (mr *MockForgejoServiceMockRecorder) GetMilestoneByName(owner, repo, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMilestoneByName", reflect.TypeOf((*MockForgejoService)(nil).GetMilestoneByName), owner, repo, name)
+}
+
 // GetMyUserInfo mocks base method.
 func (m *MockForgejoService) GetMyUserInfo() (*models.User, error) {
 	m.ctrl.T.Helper()
@@ -246,6 +720,36 @@ func (m *MockForgejoService) GetMyUserInfo() (*models.User, error) {
 func (mr *MockForgejoServiceMockRecorder) GetMyUserInfo() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMyUserInfo", reflect.TypeOf((*MockForgejoService)(nil).GetMyUserInfo))
+}
+
+// GetNote mocks base method.
+func (m *MockForgejoService) GetNote(owner, repo, sha string) (*models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetNote", owner, repo, sha)
+	ret0, _ := ret[0].(*models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetNote indicates an expected call of GetNote.
+func (mr *MockForgejoServiceMockRecorder) GetNote(owner, repo, sha any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetNote", reflect.TypeOf((*MockForgejoService)(nil).GetNote), owner, repo, sha)
+}
+
+// GetOrg mocks base method.
+func (m *MockForgejoService) GetOrg(orgname string) (*models.Organization, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrg", orgname)
+	ret0, _ := ret[0].(*models.Organization)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrg indicates an expected call of GetOrg.
+func (mr *MockForgejoServiceMockRecorder) GetOrg(orgname any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrg", reflect.TypeOf((*MockForgejoService)(nil).GetOrg), orgname)
 }
 
 // GetPRDetailed mocks base method.
@@ -278,6 +782,36 @@ func (mr *MockForgejoServiceMockRecorder) GetPullRequest(owner, repo, index any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetPullRequest", reflect.TypeOf((*MockForgejoService)(nil).GetPullRequest), owner, repo, index)
 }
 
+// GetRelease mocks base method.
+func (m *MockForgejoService) GetRelease(owner, repo string, id int64) (*models.Release, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetRelease", owner, repo, id)
+	ret0, _ := ret[0].(*models.Release)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetRelease indicates an expected call of GetRelease.
+func (mr *MockForgejoServiceMockRecorder) GetRelease(owner, repo, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRelease", reflect.TypeOf((*MockForgejoService)(nil).GetRelease), owner, repo, id)
+}
+
+// GetReleaseByTag mocks base method.
+func (m *MockForgejoService) GetReleaseByTag(owner, repo, tag string) (*models.Release, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetReleaseByTag", owner, repo, tag)
+	ret0, _ := ret[0].(*models.Release)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetReleaseByTag indicates an expected call of GetReleaseByTag.
+func (mr *MockForgejoServiceMockRecorder) GetReleaseByTag(owner, repo, tag any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetReleaseByTag", reflect.TypeOf((*MockForgejoService)(nil).GetReleaseByTag), owner, repo, tag)
+}
+
 // GetRepo mocks base method.
 func (m *MockForgejoService) GetRepo(owner, repo string) (*models.Repository, error) {
 	m.ctrl.T.Helper()
@@ -291,6 +825,21 @@ func (m *MockForgejoService) GetRepo(owner, repo string) (*models.Repository, er
 func (mr *MockForgejoServiceMockRecorder) GetRepo(owner, repo any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepo", reflect.TypeOf((*MockForgejoService)(nil).GetRepo), owner, repo)
+}
+
+// GetRepoLabel mocks base method.
+func (m *MockForgejoService) GetRepoLabel(owner, repo string, id int64) (*models.Label, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetRepoLabel", owner, repo, id)
+	ret0, _ := ret[0].(*models.Label)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetRepoLabel indicates an expected call of GetRepoLabel.
+func (mr *MockForgejoServiceMockRecorder) GetRepoLabel(owner, repo, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepoLabel", reflect.TypeOf((*MockForgejoService)(nil).GetRepoLabel), owner, repo, id)
 }
 
 // GetReviewSummary mocks base method.
@@ -308,6 +857,66 @@ func (mr *MockForgejoServiceMockRecorder) GetReviewSummary(owner, repo, index an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetReviewSummary", reflect.TypeOf((*MockForgejoService)(nil).GetReviewSummary), owner, repo, index)
 }
 
+// GetUserHeatmap mocks base method.
+func (m *MockForgejoService) GetUserHeatmap(username string) ([]*models.UserHeatmapData, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserHeatmap", username)
+	ret0, _ := ret[0].([]*models.UserHeatmapData)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserHeatmap indicates an expected call of GetUserHeatmap.
+func (mr *MockForgejoServiceMockRecorder) GetUserHeatmap(username any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserHeatmap", reflect.TypeOf((*MockForgejoService)(nil).GetUserHeatmap), username)
+}
+
+// GetWikiPage mocks base method.
+func (m *MockForgejoService) GetWikiPage(owner, repo, pageName string) (*models.WikiPage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetWikiPage", owner, repo, pageName)
+	ret0, _ := ret[0].(*models.WikiPage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetWikiPage indicates an expected call of GetWikiPage.
+func (mr *MockForgejoServiceMockRecorder) GetWikiPage(owner, repo, pageName any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWikiPage", reflect.TypeOf((*MockForgejoService)(nil).GetWikiPage), owner, repo, pageName)
+}
+
+// ListBlockedUsers mocks base method.
+func (m *MockForgejoService) ListBlockedUsers(opts forgejo.ListBlockedUsersOption) ([]*models.BlockedUser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListBlockedUsers", opts)
+	ret0, _ := ret[0].([]*models.BlockedUser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListBlockedUsers indicates an expected call of ListBlockedUsers.
+func (mr *MockForgejoServiceMockRecorder) ListBlockedUsers(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListBlockedUsers", reflect.TypeOf((*MockForgejoService)(nil).ListBlockedUsers), opts)
+}
+
+// ListBranchProtections mocks base method.
+func (m *MockForgejoService) ListBranchProtections(owner, repo string, opts forgejo.ListBranchProtectionsOptions) ([]*models.BranchProtection, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListBranchProtections", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.BranchProtection)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListBranchProtections indicates an expected call of ListBranchProtections.
+func (mr *MockForgejoServiceMockRecorder) ListBranchProtections(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListBranchProtections", reflect.TypeOf((*MockForgejoService)(nil).ListBranchProtections), owner, repo, opts)
+}
+
 // ListBranches mocks base method.
 func (m *MockForgejoService) ListBranches(owner, repo string, opts forgejo.ListRepoBranchesOptions) ([]*models.Branch, error) {
 	m.ctrl.T.Helper()
@@ -321,6 +930,36 @@ func (m *MockForgejoService) ListBranches(owner, repo string, opts forgejo.ListR
 func (mr *MockForgejoServiceMockRecorder) ListBranches(owner, repo, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListBranches", reflect.TypeOf((*MockForgejoService)(nil).ListBranches), owner, repo, opts)
+}
+
+// ListCollaborators mocks base method.
+func (m *MockForgejoService) ListCollaborators(owner, repo string, opts forgejo.ListCollaboratorsOptions) ([]*models.User, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListCollaborators", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListCollaborators indicates an expected call of ListCollaborators.
+func (mr *MockForgejoServiceMockRecorder) ListCollaborators(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListCollaborators", reflect.TypeOf((*MockForgejoService)(nil).ListCollaborators), owner, repo, opts)
+}
+
+// ListCronTasks mocks base method.
+func (m *MockForgejoService) ListCronTasks(opts forgejo.ListCronTaskOptions) ([]*models.Cron, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListCronTasks", opts)
+	ret0, _ := ret[0].([]*models.Cron)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListCronTasks indicates an expected call of ListCronTasks.
+func (mr *MockForgejoServiceMockRecorder) ListCronTasks(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListCronTasks", reflect.TypeOf((*MockForgejoService)(nil).ListCronTasks), opts)
 }
 
 // ListIssueBlockedBy mocks base method.
@@ -383,6 +1022,111 @@ func (mr *MockForgejoServiceMockRecorder) ListIssues(owner, repo, opts any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListIssues", reflect.TypeOf((*MockForgejoService)(nil).ListIssues), owner, repo, opts)
 }
 
+// ListMilestones mocks base method.
+func (m *MockForgejoService) ListMilestones(owner, repo string, opts forgejo.ListMilestoneOption) ([]*models.Milestone, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListMilestones", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.Milestone)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListMilestones indicates an expected call of ListMilestones.
+func (mr *MockForgejoServiceMockRecorder) ListMilestones(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListMilestones", reflect.TypeOf((*MockForgejoService)(nil).ListMilestones), owner, repo, opts)
+}
+
+// ListMyFollowing mocks base method.
+func (m *MockForgejoService) ListMyFollowing(opts forgejo.ListFollowingOptions) ([]*models.User, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListMyFollowing", opts)
+	ret0, _ := ret[0].([]*models.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListMyFollowing indicates an expected call of ListMyFollowing.
+func (mr *MockForgejoServiceMockRecorder) ListMyFollowing(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListMyFollowing", reflect.TypeOf((*MockForgejoService)(nil).ListMyFollowing), opts)
+}
+
+// ListOrgBlockedUsers mocks base method.
+func (m *MockForgejoService) ListOrgBlockedUsers(org string, opts forgejo.ListBlockedUsersOption) ([]*models.BlockedUser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOrgBlockedUsers", org, opts)
+	ret0, _ := ret[0].([]*models.BlockedUser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgBlockedUsers indicates an expected call of ListOrgBlockedUsers.
+func (mr *MockForgejoServiceMockRecorder) ListOrgBlockedUsers(org, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgBlockedUsers", reflect.TypeOf((*MockForgejoService)(nil).ListOrgBlockedUsers), org, opts)
+}
+
+// ListOrgMembers mocks base method.
+func (m *MockForgejoService) ListOrgMembers(org string, opts forgejo.ListOrgMembershipOption) ([]*models.User, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOrgMembers", org, opts)
+	ret0, _ := ret[0].([]*models.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgMembers indicates an expected call of ListOrgMembers.
+func (mr *MockForgejoServiceMockRecorder) ListOrgMembers(org, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgMembers", reflect.TypeOf((*MockForgejoService)(nil).ListOrgMembers), org, opts)
+}
+
+// ListOrgRepos mocks base method.
+func (m *MockForgejoService) ListOrgRepos(org string, opts forgejo.ListOrgReposOptions) ([]*models.Repository, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOrgRepos", org, opts)
+	ret0, _ := ret[0].([]*models.Repository)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgRepos indicates an expected call of ListOrgRepos.
+func (mr *MockForgejoServiceMockRecorder) ListOrgRepos(org, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgRepos", reflect.TypeOf((*MockForgejoService)(nil).ListOrgRepos), org, opts)
+}
+
+// ListOrgTeams mocks base method.
+func (m *MockForgejoService) ListOrgTeams(org string, opts forgejo.ListTeamsOptions) ([]*models.Team, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOrgTeams", org, opts)
+	ret0, _ := ret[0].([]*models.Team)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgTeams indicates an expected call of ListOrgTeams.
+func (mr *MockForgejoServiceMockRecorder) ListOrgTeams(org, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgTeams", reflect.TypeOf((*MockForgejoService)(nil).ListOrgTeams), org, opts)
+}
+
+// ListOrgs mocks base method.
+func (m *MockForgejoService) ListOrgs(opts forgejo.ListOrgsOptions) ([]*models.Organization, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOrgs", opts)
+	ret0, _ := ret[0].([]*models.Organization)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgs indicates an expected call of ListOrgs.
+func (mr *MockForgejoServiceMockRecorder) ListOrgs(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgs", reflect.TypeOf((*MockForgejoService)(nil).ListOrgs), opts)
+}
+
 // ListPRCommits mocks base method.
 func (m *MockForgejoService) ListPRCommits(owner, repo string, index int64, opts forgejo.ListPullRequestCommitsOptions) ([]*models.Commit, error) {
 	m.ctrl.T.Helper()
@@ -443,6 +1187,51 @@ func (mr *MockForgejoServiceMockRecorder) ListPullRequests(owner, repo, opts any
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPullRequests", reflect.TypeOf((*MockForgejoService)(nil).ListPullRequests), owner, repo, opts)
 }
 
+// ListReleaseAttachments mocks base method.
+func (m *MockForgejoService) ListReleaseAttachments(owner, repo string, release int64, opts forgejo.ListReleaseAttachmentsOptions) ([]*models.Attachment, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListReleaseAttachments", owner, repo, release, opts)
+	ret0, _ := ret[0].([]*models.Attachment)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListReleaseAttachments indicates an expected call of ListReleaseAttachments.
+func (mr *MockForgejoServiceMockRecorder) ListReleaseAttachments(owner, repo, release, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListReleaseAttachments", reflect.TypeOf((*MockForgejoService)(nil).ListReleaseAttachments), owner, repo, release, opts)
+}
+
+// ListReleases mocks base method.
+func (m *MockForgejoService) ListReleases(owner, repo string, opts forgejo.ListReleasesOptions) ([]*models.Release, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListReleases", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.Release)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListReleases indicates an expected call of ListReleases.
+func (mr *MockForgejoServiceMockRecorder) ListReleases(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListReleases", reflect.TypeOf((*MockForgejoService)(nil).ListReleases), owner, repo, opts)
+}
+
+// ListRepoActionSecrets mocks base method.
+func (m *MockForgejoService) ListRepoActionSecrets(owner, repo string, opts forgejo.ListRepoActionSecretOption) ([]*models.Secret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRepoActionSecrets", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.Secret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRepoActionSecrets indicates an expected call of ListRepoActionSecrets.
+func (mr *MockForgejoServiceMockRecorder) ListRepoActionSecrets(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRepoActionSecrets", reflect.TypeOf((*MockForgejoService)(nil).ListRepoActionSecrets), owner, repo, opts)
+}
+
 // ListRepoLabels mocks base method.
 func (m *MockForgejoService) ListRepoLabels(owner, repo string, opts forgejo.ListLabelsOptions) ([]*models.Label, error) {
 	m.ctrl.T.Helper()
@@ -456,6 +1245,21 @@ func (m *MockForgejoService) ListRepoLabels(owner, repo string, opts forgejo.Lis
 func (mr *MockForgejoServiceMockRecorder) ListRepoLabels(owner, repo, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRepoLabels", reflect.TypeOf((*MockForgejoService)(nil).ListRepoLabels), owner, repo, opts)
+}
+
+// ListRepoTopics mocks base method.
+func (m *MockForgejoService) ListRepoTopics(owner, repo string, opts forgejo.ListRepoTopicsOptions) ([]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRepoTopics", owner, repo, opts)
+	ret0, _ := ret[0].([]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRepoTopics indicates an expected call of ListRepoTopics.
+func (mr *MockForgejoServiceMockRecorder) ListRepoTopics(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRepoTopics", reflect.TypeOf((*MockForgejoService)(nil).ListRepoTopics), owner, repo, opts)
 }
 
 // ListRepos mocks base method.
@@ -473,6 +1277,36 @@ func (mr *MockForgejoServiceMockRecorder) ListRepos(opts any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRepos", reflect.TypeOf((*MockForgejoService)(nil).ListRepos), opts)
 }
 
+// ListTeamMembers mocks base method.
+func (m *MockForgejoService) ListTeamMembers(teamID int64, opts forgejo.ListTeamMembersOptions) ([]*models.User, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListTeamMembers", teamID, opts)
+	ret0, _ := ret[0].([]*models.User)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListTeamMembers indicates an expected call of ListTeamMembers.
+func (mr *MockForgejoServiceMockRecorder) ListTeamMembers(teamID, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListTeamMembers", reflect.TypeOf((*MockForgejoService)(nil).ListTeamMembers), teamID, opts)
+}
+
+// ListWikiPages mocks base method.
+func (m *MockForgejoService) ListWikiPages(owner, repo string, opts forgejo.ListWikiPagesOption) ([]*models.WikiPageMetaData, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListWikiPages", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.WikiPageMetaData)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListWikiPages indicates an expected call of ListWikiPages.
+func (mr *MockForgejoServiceMockRecorder) ListWikiPages(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListWikiPages", reflect.TypeOf((*MockForgejoService)(nil).ListWikiPages), owner, repo, opts)
+}
+
 // MergePullRequest mocks base method.
 func (m *MockForgejoService) MergePullRequest(owner, repo string, index int64, opts forgejo.MergePullRequestOption) (bool, error) {
 	m.ctrl.T.Helper()
@@ -486,6 +1320,34 @@ func (m *MockForgejoService) MergePullRequest(owner, repo string, index int64, o
 func (mr *MockForgejoServiceMockRecorder) MergePullRequest(owner, repo, index, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MergePullRequest", reflect.TypeOf((*MockForgejoService)(nil).MergePullRequest), owner, repo, index, opts)
+}
+
+// MirrorSync mocks base method.
+func (m *MockForgejoService) MirrorSync(owner, repo string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "MirrorSync", owner, repo)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// MirrorSync indicates an expected call of MirrorSync.
+func (mr *MockForgejoServiceMockRecorder) MirrorSync(owner, repo any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MirrorSync", reflect.TypeOf((*MockForgejoService)(nil).MirrorSync), owner, repo)
+}
+
+// PinIssue mocks base method.
+func (m *MockForgejoService) PinIssue(owner, repo string, index int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PinIssue", owner, repo, index)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PinIssue indicates an expected call of PinIssue.
+func (mr *MockForgejoServiceMockRecorder) PinIssue(owner, repo, index any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PinIssue", reflect.TypeOf((*MockForgejoService)(nil).PinIssue), owner, repo, index)
 }
 
 // RemoveIssueDependency mocks base method.
@@ -516,6 +1378,20 @@ func (mr *MockForgejoServiceMockRecorder) RemoveIssueLabel(owner, repo, index, l
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveIssueLabel", reflect.TypeOf((*MockForgejoService)(nil).RemoveIssueLabel), owner, repo, index, labelID)
 }
 
+// RenameOrg mocks base method.
+func (m *MockForgejoService) RenameOrg(orgname string, opts models.RenameOrgOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RenameOrg", orgname, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RenameOrg indicates an expected call of RenameOrg.
+func (mr *MockForgejoServiceMockRecorder) RenameOrg(orgname, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RenameOrg", reflect.TypeOf((*MockForgejoService)(nil).RenameOrg), orgname, opts)
+}
+
 // ReplaceIssueLabels mocks base method.
 func (m *MockForgejoService) ReplaceIssueLabels(owner, repo string, index int64, opts models.IssueLabelsOption) ([]*models.Label, error) {
 	m.ctrl.T.Helper()
@@ -529,6 +1405,149 @@ func (m *MockForgejoService) ReplaceIssueLabels(owner, repo string, index int64,
 func (mr *MockForgejoServiceMockRecorder) ReplaceIssueLabels(owner, repo, index, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplaceIssueLabels", reflect.TypeOf((*MockForgejoService)(nil).ReplaceIssueLabels), owner, repo, index, opts)
+}
+
+// RunCronTask mocks base method.
+func (m *MockForgejoService) RunCronTask(task string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RunCronTask", task)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RunCronTask indicates an expected call of RunCronTask.
+func (mr *MockForgejoServiceMockRecorder) RunCronTask(task any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunCronTask", reflect.TypeOf((*MockForgejoService)(nil).RunCronTask), task)
+}
+
+// SearchRepos mocks base method.
+func (m *MockForgejoService) SearchRepos(opts forgejo.SearchRepoOptions) ([]*models.Repository, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SearchRepos", opts)
+	ret0, _ := ret[0].([]*models.Repository)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SearchRepos indicates an expected call of SearchRepos.
+func (mr *MockForgejoServiceMockRecorder) SearchRepos(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchRepos", reflect.TypeOf((*MockForgejoService)(nil).SearchRepos), opts)
+}
+
+// SetNote mocks base method.
+func (m *MockForgejoService) SetNote(owner, repo, sha string, opts models.NoteOptions) (*models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetNote", owner, repo, sha, opts)
+	ret0, _ := ret[0].(*models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetNote indicates an expected call of SetNote.
+func (mr *MockForgejoServiceMockRecorder) SetNote(owner, repo, sha, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetNote", reflect.TypeOf((*MockForgejoService)(nil).SetNote), owner, repo, sha, opts)
+}
+
+// SetRepoTopics mocks base method.
+func (m *MockForgejoService) SetRepoTopics(owner, repo string, list []string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetRepoTopics", owner, repo, list)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetRepoTopics indicates an expected call of SetRepoTopics.
+func (mr *MockForgejoServiceMockRecorder) SetRepoTopics(owner, repo, list any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetRepoTopics", reflect.TypeOf((*MockForgejoService)(nil).SetRepoTopics), owner, repo, list)
+}
+
+// SubmitPullReview mocks base method.
+func (m *MockForgejoService) SubmitPullReview(owner, repo string, index, id int64, opts forgejo.SubmitPullReviewOptions) (*models.PullReview, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SubmitPullReview", owner, repo, index, id, opts)
+	ret0, _ := ret[0].(*models.PullReview)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SubmitPullReview indicates an expected call of SubmitPullReview.
+func (mr *MockForgejoServiceMockRecorder) SubmitPullReview(owner, repo, index, id, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubmitPullReview", reflect.TypeOf((*MockForgejoService)(nil).SubmitPullReview), owner, repo, index, id, opts)
+}
+
+// UnDismissPullReview mocks base method.
+func (m *MockForgejoService) UnDismissPullReview(owner, repo string, index, id int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UnDismissPullReview", owner, repo, index, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UnDismissPullReview indicates an expected call of UnDismissPullReview.
+func (mr *MockForgejoServiceMockRecorder) UnDismissPullReview(owner, repo, index, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UnDismissPullReview", reflect.TypeOf((*MockForgejoService)(nil).UnDismissPullReview), owner, repo, index, id)
+}
+
+// UnblockOrgUser mocks base method.
+func (m *MockForgejoService) UnblockOrgUser(org, username string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UnblockOrgUser", org, username)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UnblockOrgUser indicates an expected call of UnblockOrgUser.
+func (mr *MockForgejoServiceMockRecorder) UnblockOrgUser(org, username any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UnblockOrgUser", reflect.TypeOf((*MockForgejoService)(nil).UnblockOrgUser), org, username)
+}
+
+// UnblockUser mocks base method.
+func (m *MockForgejoService) UnblockUser(username string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UnblockUser", username)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UnblockUser indicates an expected call of UnblockUser.
+func (mr *MockForgejoServiceMockRecorder) UnblockUser(username any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UnblockUser", reflect.TypeOf((*MockForgejoService)(nil).UnblockUser), username)
+}
+
+// UnfollowUser mocks base method.
+func (m *MockForgejoService) UnfollowUser(target string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UnfollowUser", target)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UnfollowUser indicates an expected call of UnfollowUser.
+func (mr *MockForgejoServiceMockRecorder) UnfollowUser(target any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UnfollowUser", reflect.TypeOf((*MockForgejoService)(nil).UnfollowUser), target)
+}
+
+// UnpinIssue mocks base method.
+func (m *MockForgejoService) UnpinIssue(owner, repo string, index int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UnpinIssue", owner, repo, index)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UnpinIssue indicates an expected call of UnpinIssue.
+func (mr *MockForgejoServiceMockRecorder) UnpinIssue(owner, repo, index any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UnpinIssue", reflect.TypeOf((*MockForgejoService)(nil).UnpinIssue), owner, repo, index)
 }
 
 // UpdateIssue mocks base method.
@@ -546,6 +1565,21 @@ func (mr *MockForgejoServiceMockRecorder) UpdateIssue(owner, repo, index, opts a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateIssue", reflect.TypeOf((*MockForgejoService)(nil).UpdateIssue), owner, repo, index, opts)
 }
 
+// UpdateMilestone mocks base method.
+func (m *MockForgejoService) UpdateMilestone(owner, repo string, id int64, opts forgejo.EditMilestoneOption) (*models.Milestone, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateMilestone", owner, repo, id, opts)
+	ret0, _ := ret[0].(*models.Milestone)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateMilestone indicates an expected call of UpdateMilestone.
+func (mr *MockForgejoServiceMockRecorder) UpdateMilestone(owner, repo, id, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateMilestone", reflect.TypeOf((*MockForgejoService)(nil).UpdateMilestone), owner, repo, id, opts)
+}
+
 // UpdatePullRequest mocks base method.
 func (m *MockForgejoService) UpdatePullRequest(owner, repo string, index int64, opts forgejo.EditPullRequestOption) (*models.PullRequest, error) {
 	m.ctrl.T.Helper()
@@ -559,4 +1593,49 @@ func (m *MockForgejoService) UpdatePullRequest(owner, repo string, index int64, 
 func (mr *MockForgejoServiceMockRecorder) UpdatePullRequest(owner, repo, index, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdatePullRequest", reflect.TypeOf((*MockForgejoService)(nil).UpdatePullRequest), owner, repo, index, opts)
+}
+
+// UpdateRelease mocks base method.
+func (m *MockForgejoService) UpdateRelease(owner, repo string, id int64, opts forgejo.EditReleaseOption) (*models.Release, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateRelease", owner, repo, id, opts)
+	ret0, _ := ret[0].(*models.Release)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateRelease indicates an expected call of UpdateRelease.
+func (mr *MockForgejoServiceMockRecorder) UpdateRelease(owner, repo, id, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateRelease", reflect.TypeOf((*MockForgejoService)(nil).UpdateRelease), owner, repo, id, opts)
+}
+
+// UpdateRepoLabel mocks base method.
+func (m *MockForgejoService) UpdateRepoLabel(owner, repo string, id int64, opts forgejo.EditLabelOption) (*models.Label, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateRepoLabel", owner, repo, id, opts)
+	ret0, _ := ret[0].(*models.Label)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateRepoLabel indicates an expected call of UpdateRepoLabel.
+func (mr *MockForgejoServiceMockRecorder) UpdateRepoLabel(owner, repo, id, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateRepoLabel", reflect.TypeOf((*MockForgejoService)(nil).UpdateRepoLabel), owner, repo, id, opts)
+}
+
+// UpdateWikiPage mocks base method.
+func (m *MockForgejoService) UpdateWikiPage(owner, repo, pageName string, opts models.CreateWikiPageOptions) (*models.WikiPage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateWikiPage", owner, repo, pageName, opts)
+	ret0, _ := ret[0].(*models.WikiPage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateWikiPage indicates an expected call of UpdateWikiPage.
+func (mr *MockForgejoServiceMockRecorder) UpdateWikiPage(owner, repo, pageName, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateWikiPage", reflect.TypeOf((*MockForgejoService)(nil).UpdateWikiPage), owner, repo, pageName, opts)
 }

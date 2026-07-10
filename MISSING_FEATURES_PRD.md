@@ -4,7 +4,7 @@
 
 This document outlines gaps and missing features discovered during real-world testing of the forgejo-cli executable. The features are prioritized by user impact and implementation complexity to guide the next development phases.
 
-**Current Status**: Core issue, PR, and repository operations are functional, but significant gaps exist for complete repository lifecycle management and power user workflows.
+**Current Status**: The v15 SDK enhancement plan (`docs/plans/2026-07-08-v15-sdk-enhancement-plan.md`) has been implemented across all six phases. `just check` is green (lint + vet + tests). Every PRD feature below is either ✅ done, 🟡 partially done, or ❌ deferred — see the **Implementation Status** table. Items marked ❌ are tracked as remaining TODOs.
 
 **Testing Completed**: ✅ Built and tested forgejo-cli v0.1-dev on real Forgejo instance
 **Test Repository**: denkhaus/forgejo-cli-test (created during testing)
@@ -21,6 +21,54 @@ This document outlines gaps and missing features discovered during real-world te
 | 🟢 P3 | Low | Low-Medium | 5 |
 
 ---
+
+## Implementation Status (2026-07)
+
+Legend: ✅ Done · 🟡 Partial (remaining noted) · ❌ Deferred / Not applicable
+
+| ID | Feature | Status | Notes |
+|----|---------|--------|-------|
+| P0-1 | Repository deletion | ✅ | `repo delete` with `--force`/`--yes`/`--dry-run` + interactive confirmation |
+| P0-2 | Issue dependency management | 🟡 | `issue deps {view,add,remove,clear}` done. ❌ Cycle detection & existence validation not implemented (SDK has no primitive) |
+| P0-3 | Repository label management | ✅ | `repo labels {list,create,update,delete}` with name/id resolution |
+| P1-1 | Enhanced error messages | 🟡 | `shared/errors.go` done + urfave/cli v3 `Suggest` and a root `OnUsageError` "did you mean?" flag-suggestion handler wired across the whole command tree. ❌ Category hints (`internal/hint` `GetHint`: not_found/permission/config/api) still not invoked on errors |
+| P1-2 | Auth status command | ✅ | `status` + `config {show,test}` |
+| P1-3 | Repository search | 🟡 | `repo search --query/--topic/--private` done. ❌ `--owner` (needs name→ID), `--language`, `--archived/--fork/--mirror` filters (not supported by `SearchRepoOptions`) |
+| P1-4 | Branch operations | 🟡 | `branch protect/unprotect` done. ❌ `branch rename` (SDK has no `RenameBranch`), ❌ `branch merge` (no direct branch-merge endpoint) |
+| P2-1 | Issue assignment | ✅ | `issue assignees` (set/add/remove via `EditIssue`) + `issue assignees list` (assignable users via `GetAssignees`) |
+| P2-2 | Bulk operations | 🟡 | `issue bulk {close,label}` with `--dry-run` done. ❌ `repo bulk update`, ❌ rollback/atomicity |
+| P2-3 | Milestone management | ✅ | `milestone {list,view,issues,create,update,delete}` + `issue milestone set/clear` done. `milestone issues <m>` lists issues and shows open/closed progress from the milestone model |
+| P2-4 | Interactive mode | 🟡 | `issue create --interactive` (title/body prompts) done. ❌ `forgejo interactive` shell |
+| P2-5 | Release management | ✅ | `release {list,view,create,update,delete}` + `assets {list,upload,delete}` done. `update` wraps `EditRelease` (SDK v2.3.0); view/update accept id-or-tag |
+| P2-6 | Wiki management | ✅ | `wiki {list,get,create,update,delete}` done. `update` wraps `EditRepoWikiPage` (SDK v2.3.0) |
+| P2-7 | Organization support | ✅ | `org {list,show,create,delete,rename,repos,members,teams}` done; `teams {list,members,add-repo}` with team name→ID resolution |
+| P2-8 | Collaborator management | ✅ | `repo collaborators {list,add,remove}` + `org teams add-repo` done |
+| P3-1 | Shell completion | ✅ | `EnableShellCompletion` → `forgejo completion bash\|zsh\|fish\|powershell`. ❌ Dynamic completion of repo/user names (static only) |
+| P3-2 | Examples in help | ❌ | urfave/cli v3.6.2 has no `Examples` field (only `UsageText`) — not applicable to this framework |
+| P3-3 | Enhanced output formatting | ✅ | `csv`/`markdown`/`yaml`/`minimal` formats, `--fields`, `--color auto\|always\|never`, `OUTPUT_FORMAT` env |
+| P3-4 | Dry-run mode | 🟡 | Wired in `repo delete` + `issue bulk` + `repo bulk`. ❌ Not generalized to all write ops (label, release, branch protect) |
+| P3-5 | Progress indicators | ❌ | `--progress` flag defined but not wired; no progress library added |
+
+**Beyond-PRD v15 surface also implemented**: `pr review {list,create,request,dismiss,undismiss}`, `pr commits/files/reviews`, `pr update`, `issue comment delete`, `issue deadline/pin`, `repo topics/notes/mirror-sync`, `user {heatmap,following,follow,unfollow}`, `block {user,org,unblock,list}`, `admin {cron-list,cron-run}`, `actions {secret-list,secret-set,secret-delete}`.
+
+### Remaining TODOs (consolidated)
+1. Invoke `internal/hint` `HintService.GetHint` for category-based error hints (not_found/permission/config/api) — P1-1 (flag-typo "did you mean?" suggestions are wired; category hints are not).
+2. Add `repo bulk update` (P2-2).
+3. Generalize `--dry-run` across remaining write commands (P3-4).
+4. Add progress indicators for long/bulk operations (P3-5).
+5. `branch rename`/`merge` — blocked on missing SDK methods; re-evaluate when the SDK adds them (P1-4).
+
+### Recently completed (SDK v2.3.0 unblock pass)
+- `release view`/`update` (accept id-or-tag) — wraps SDK `EditRelease` (P2-5).
+- `wiki update` — wraps SDK `EditRepoWikiPage` (P2-6).
+- `org repos`, `org members`, `org teams {list, members, add-repo}` with team name→ID resolution (P2-7, P2-8).
+- `issue assignees list` — assignable users via `GetAssignees` (P2-1).
+- `milestone issues <m>` — lists a milestone's issues with open/closed progress (P2-3).
+- P1-1 flag-typo "did you mean?" suggestions wired across the command tree (urfave/cli v3 `Suggest` + a recursive root `OnUsageError`).
+- The SDK bump to v2.3.0 unblocked `EditRelease`, `EditRepoWikiPage`, and the org team/member methods previously marked ❌.
+
+---
+
 
 ## 🔴 P0: Critical Missing Features (Block Core Workflows)
 
@@ -821,149 +869,60 @@ forgejo repo create --name large-repo  # Show creation progress
 
 ## Appendix: Command Tree (Current vs. Planned)
 
-### Current Commands
+### Implemented Commands (2026-07)
 ```
 forgejo
 ├── login
 ├── logout
+├── status
+├── config {show, test}
 ├── issue
-│   ├── list
-│   ├── view
-│   ├── create
-│   ├── update
-│   ├── close
-│   ├── reopen
-│   ├── comment
+│   ├── list, view, create (--interactive), update, close, reopen
+│   ├── comment {add, delete}
 │   ├── label
-│   ├── deps (view only)
-│   └── ready
+│   ├── deps {view, add, remove, clear}
+│   ├── ready
+│   ├── assignees {list}      # list assignable users; set/add/remove via EditIssue
+│   ├── milestone {set, clear}
+│   ├── deadline {set, clear}
+│   ├── pin {set, clear}
+│   └── bulk {close, label}
 ├── pr
-│   ├── list
-│   ├── view
-│   ├── create
-│   ├── merge
-│   ├── close
-│   ├── comment
-│   └── label
+│   ├── list, view, create, update, merge, close, comment, label
+│   ├── commits, files, reviews
+│   └── review {list, create, request, dismiss, undismiss}
 ├── repo
-│   ├── list
-│   ├── view
-│   └── create
-├── branch
-│   ├── list
-│   ├── create
-│   └── delete
+│   ├── list, search, view, create, delete
+│   ├── labels {list, create, update, delete}
+│   ├── collaborators {list, add, remove}
+│   ├── topics {list, add, remove, set}
+│   ├── notes {add, get}
+│   └── mirror-sync
+├── branch {list, create, delete, protect, unprotect}
+├── milestone {list, view, issues, create, update, delete}
+├── release {list, view, create, update, delete} + assets {list, upload, delete}
+├── wiki {list, get, create, update, delete}
+├── org {list, show, create, delete, rename, repos, members, teams {list, members, add-repo}}
+├── user {heatmap, following, follow, unfollow}
+├── block {user, org, unblock, list}
+├── admin {cron-list, cron-run}
+├── actions {secret-list, secret-set, secret-delete}
+├── completion {bash, zsh, fish, powershell}   # built-in (hidden)
 └── version
 ```
 
-### Planned Commands (Extended)
-```
-forgejo
-├── login
-├── logout
-├── status (NEW)
-├── config (NEW)
-│   ├── show
-│   └── test
-├── issue
-│   ├── list
-│   ├── view
-│   ├── create (with --interactive)
-│   ├── update
-│   ├── close
-│   ├── reopen
-│   ├── comment
-│   ├── label
-│   ├── deps
-│   │   ├── view
-│   │   ├── add (NEW)
-│   │   └── remove (NEW)
-│   ├── ready
-│   ├── assignees (NEW)
-│   │   ├── list
-│   │   └── add
-│   ├── milestone (NEW)
-│   │   ├── set
-│   │   └── clear
-│   └── bulk (NEW)
-│       └── close
-├── pr
-│   ├── list
-│   ├── view
-│   ├── create
-│   ├── merge
-│   ├── close
-│   ├── comment
-│   ├── label
-│   └── milestones (NEW)
-├── repo
-│   ├── list
-│   ├── search (NEW)
-│   ├── view
-│   ├── create
-│   ├── delete (NEW)
-│   ├── labels (NEW)
-│   │   ├── list
-│   │   ├── create
-│   │   ├── update
-│   │   └── delete
-│   ├── collaborators (NEW)
-│   │   ├── list
-│   │   ├── add
-│   │   └── remove
-│   └── bulk (NEW)
-│       └── update
-├── branch
-│   ├── list
-│   ├── create
-│   ├── delete
-│   ├── rename (NEW)
-│   ├── protect (NEW)
-│   ├── unprotect (NEW)
-│   └── merge (NEW)
-├── milestone (NEW)
-│   ├── list
-│   ├── create
-│   ├── view
-│   ├── update
-│   ├── delete
-│   └── issues
-├── release (NEW)
-│   ├── list
-│   ├── create
-│   ├── view
-│   ├── update
-│   ├── delete
-│   └── assets
-│       ├── list
-│       └── upload
-├── wiki (NEW)
-│   ├── list
-│   ├── get
-│   ├── create
-│   ├── update
-│   └── delete
-├── org (NEW)
-│   ├── list
-│   ├── show
-│   ├── repos
-│   │   └── list
-│   ├── teams
-│   │   └── list
-│   └── members
-│       └── list
-├── completion (NEW)
-│   ├── bash
-│   ├── zsh
-│   ├── fish
-│   └── install
-├── interactive (NEW)
-└── version
-```
+### Remaining / Deferred (not yet implemented)
+
+See the **Remaining TODOs** list above. Notable gaps vs. the original plan:
+- `branch rename` / `branch merge` — blocked: the SDK has no `RenameBranch` and no direct branch-merge endpoint.
+- `repo bulk update`; category-based error hints (`internal/hint` `GetHint` not yet invoked on errors).
+- P0-2 issue dependency cycle detection & existence validation — the SDK has no primitive.
+- `forgejo interactive` shell; progress indicators (P3-5); examples in help (P3-2 — urfave/cli v3 has no `Examples` field).
+- `repo search` filters `--owner` / `--language` / `--archived` / `--fork` / `--mirror` — not supported by `SearchRepoOptions`.
 
 ---
 
-**Document Version**: 1.0
-**Last Updated**: 2026-05-20
-**Tested By**: forgejo-cli v0.1-dev
-**Status**: Ready for prioritization and implementation planning
+**Document Version**: 1.2
+**Last Updated**: 2026-07-10
+**Tested By**: forgejo-cli (feat/v15-improvements branch)
+**Status**: Implemented (Phases 0–6) + SDK v2.3.0 unblock pass (release view/update, wiki update, org repos/teams/members, assignees list, milestone issues, flag-typo suggestions); `just check` green (lint + vet + tests). Remaining work tracked in the Implementation Status table and TODOs above.

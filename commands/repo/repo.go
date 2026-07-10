@@ -14,7 +14,14 @@ func Command() *cli.Command {
 		Commands: []*cli.Command{
 			ViewCmd(),
 			ListCmd(),
+			SearchCmd(),
 			CreateCmd(),
+			DeleteCmd(),
+			LabelsCmd(),
+			CollaboratorsCmd(),
+			TopicsCmd(),
+			NotesCmd(),
+			MirrorSyncCmd(),
 		},
 	}
 }

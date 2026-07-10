@@ -4,6 +4,8 @@
 package shared
 
 import (
+	"io"
+
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 )
@@ -34,10 +36,24 @@ type ForgejoService interface {
 	ListIssueBlockedBy(owner, repo string, index int64) ([]*models.Issue, error)
 	CreateIssueDependency(owner, repo string, index int64, dependency int64) error
 	RemoveIssueDependency(owner, repo string, index int64, dependency int64) error
+	ClearIssueDependencies(owner, repo string, index int64) error
 
 	// Smart features
 	GetDependencies(owner, repo string, index int64) (*Dependencies, error)
 	GetIssueDetailed(owner, repo string, index int64, includeComments, includeDeps bool) (*IssueDetailed, error)
+
+	// Issue assignees and pinning
+	GetAssignees(owner, repo string) ([]*models.User, error)
+	PinIssue(owner, repo string, index int64) error
+	UnpinIssue(owner, repo string, index int64) error
+
+	// Milestone operations
+	ListMilestones(owner, repo string, opts forgejo_sdk.ListMilestoneOption) ([]*models.Milestone, error)
+	GetMilestone(owner, repo string, id int64) (*models.Milestone, error)
+	GetMilestoneByName(owner, repo, name string) (*models.Milestone, error)
+	CreateMilestone(owner, repo string, opts forgejo_sdk.CreateMilestoneOption) (*models.Milestone, error)
+	UpdateMilestone(owner, repo string, id int64, opts forgejo_sdk.EditMilestoneOption) (*models.Milestone, error)
+	DeleteMilestone(owner, repo string, id int64) error
 
 	// Pull request operations
 	ListPullRequests(owner, repo string, opts forgejo_sdk.ListPullRequestsOptions) ([]*models.PullRequest, error)
@@ -56,14 +72,100 @@ type ForgejoService interface {
 	// Repository operations
 	GetRepo(owner, repo string) (*models.Repository, error)
 	ListRepos(opts forgejo_sdk.ListReposOptions) ([]*models.Repository, error)
+	SearchRepos(opts forgejo_sdk.SearchRepoOptions) ([]*models.Repository, error)
 	CreateRepo(opts forgejo_sdk.CreateRepoOption) (*models.Repository, error)
+	DeleteRepo(owner, repo string) error
 	ListRepoLabels(owner, repo string, opts forgejo_sdk.ListLabelsOptions) ([]*models.Label, error)
+	GetRepoLabel(owner, repo string, id int64) (*models.Label, error)
+	CreateRepoLabel(owner, repo string, opts forgejo_sdk.CreateLabelOption) (*models.Label, error)
+	UpdateRepoLabel(owner, repo string, id int64, opts forgejo_sdk.EditLabelOption) (*models.Label, error)
+	DeleteRepoLabel(owner, repo string, id int64) error
+
+	// Repository collaborators
+	ListCollaborators(owner, repo string, opts forgejo_sdk.ListCollaboratorsOptions) ([]*models.User, error)
+	AddCollaborator(owner, repo, collaborator string, opts forgejo_sdk.AddCollaboratorOption) error
+	DeleteCollaborator(owner, repo, collaborator string) error
+
+	// Repository topics
+	ListRepoTopics(owner, repo string, opts forgejo_sdk.ListRepoTopicsOptions) ([]string, error)
+	AddRepoTopic(owner, repo, topic string) error
+	DeleteRepoTopic(owner, repo, topic string) error
+	SetRepoTopics(owner, repo string, list []string) error
+
+	// Releases and assets
+	ListReleases(owner, repo string, opts forgejo_sdk.ListReleasesOptions) ([]*models.Release, error)
+	GetRelease(owner, repo string, id int64) (*models.Release, error)
+	GetReleaseByTag(owner, repo, tag string) (*models.Release, error)
+	CreateRelease(owner, repo string, opts forgejo_sdk.CreateReleaseOption) (*models.Release, error)
+	UpdateRelease(owner, repo string, id int64, opts forgejo_sdk.EditReleaseOption) (*models.Release, error)
+	DeleteRelease(owner, repo string, id int64) error
+	ListReleaseAttachments(owner, repo string, release int64, opts forgejo_sdk.ListReleaseAttachmentsOptions) ([]*models.Attachment, error)
+	CreateReleaseAttachment(owner, repo string, release int64, file io.Reader, filename string) (*models.Attachment, error)
+	DeleteReleaseAttachment(owner, repo string, release, id int64) error
 
 	// Branch operations
 	ListBranches(owner, repo string, opts forgejo_sdk.ListRepoBranchesOptions) ([]*models.Branch, error)
 	CreateBranch(owner, repo string, opts forgejo_sdk.CreateBranchOption) (*models.Branch, error)
 	DeleteBranch(owner, repo string, branch string) error
+	ListBranchProtections(owner, repo string, opts forgejo_sdk.ListBranchProtectionsOptions) ([]*models.BranchProtection, error)
+	CreateBranchProtection(owner, repo string, opt models.CreateBranchProtectionOption) (*models.BranchProtection, error)
+	DeleteBranchProtection(owner, repo string, name string) error
 
 	// User info
 	GetMyUserInfo() (*models.User, error)
+
+	// Organizations
+	ListOrgs(opts forgejo_sdk.ListOrgsOptions) ([]*models.Organization, error)
+	GetOrg(orgname string) (*models.Organization, error)
+	CreateOrg(opts forgejo_sdk.CreateOrgOption) (*models.Organization, error)
+	DeleteOrg(orgname string) error
+	RenameOrg(orgname string, opts models.RenameOrgOption) error
+	ListOrgRepos(org string, opts forgejo_sdk.ListOrgReposOptions) ([]*models.Repository, error)
+	ListOrgTeams(org string, opts forgejo_sdk.ListTeamsOptions) ([]*models.Team, error)
+	ListOrgMembers(org string, opts forgejo_sdk.ListOrgMembershipOption) ([]*models.User, error)
+	ListTeamMembers(teamID int64, opts forgejo_sdk.ListTeamMembersOptions) ([]*models.User, error)
+	AddTeamRepo(teamID int64, org, repo string) error
+
+	// Wiki
+	ListWikiPages(owner, repo string, opts forgejo_sdk.ListWikiPagesOption) ([]*models.WikiPageMetaData, error)
+	GetWikiPage(owner, repo, pageName string) (*models.WikiPage, error)
+	CreateWikiPage(owner, repo string, opts models.CreateWikiPageOptions) (*models.WikiPage, error)
+	UpdateWikiPage(owner, repo, pageName string, opts models.CreateWikiPageOptions) (*models.WikiPage, error)
+	DeleteWikiPage(owner, repo, pageName string) error
+
+	// Repository extras (mirror sync, git notes)
+	MirrorSync(owner, repo string) error
+	SetNote(owner, repo, sha string, opts models.NoteOptions) (*models.Note, error)
+	GetNote(owner, repo, sha string) (*models.Note, error)
+
+	// PR reviews
+	CreatePullReview(owner, repo string, index int64, opts forgejo_sdk.CreatePullReviewOptions) (*models.PullReview, error)
+	SubmitPullReview(owner, repo string, index, id int64, opts forgejo_sdk.SubmitPullReviewOptions) (*models.PullReview, error)
+	DismissPullReview(owner, repo string, index, id int64, opts models.DismissPullReviewOptions) error
+	UnDismissPullReview(owner, repo string, index, id int64) error
+	CreateReviewRequests(owner, repo string, index int64, opts models.PullReviewRequestOptions) error
+	DeleteReviewRequests(owner, repo string, index int64, opts models.PullReviewRequestOptions) error
+
+	// User (heatmap, follow)
+	GetUserHeatmap(username string) ([]*models.UserHeatmapData, error)
+	FollowUser(target string) error
+	UnfollowUser(target string) error
+	ListMyFollowing(opts forgejo_sdk.ListFollowingOptions) ([]*models.User, error)
+
+	// Blocks (user and org)
+	BlockUser(username string) error
+	UnblockUser(username string) error
+	ListBlockedUsers(opts forgejo_sdk.ListBlockedUsersOption) ([]*models.BlockedUser, error)
+	BlockOrgUser(org, username string) error
+	UnblockOrgUser(org, username string) error
+	ListOrgBlockedUsers(org string, opts forgejo_sdk.ListBlockedUsersOption) ([]*models.BlockedUser, error)
+
+	// Admin (cron)
+	ListCronTasks(opts forgejo_sdk.ListCronTaskOptions) ([]*models.Cron, error)
+	RunCronTask(task string) error
+
+	// Actions (repo secrets)
+	ListRepoActionSecrets(owner, repo string, opts forgejo_sdk.ListRepoActionSecretOption) ([]*models.Secret, error)
+	CreateRepoActionSecret(owner, repo string, opts forgejo_sdk.CreateSecretOption) error
+	DeleteRepoActionSecret(owner, repo, name string) error
 }

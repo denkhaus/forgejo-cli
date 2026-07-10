@@ -32,6 +32,7 @@ feature surface (reviews, admin, actions, topics, deadlines, attachments) that t
 plan adopts as Phases 5–6.
 
 **Guiding principles** (from project guidelines + audit):
+
 - **Service-interface-first:** every feature = add `ForgejoService` method → implement
   in `internal/forgejo` → regenerate gomock → add command → add tests.
 - **Token-efficient output:** default JSON, lean table/plain, `--fields` filtering,
@@ -47,24 +48,27 @@ plan adopts as Phases 5–6.
 ## 2. Current-State Baseline (from audit)
 
 ### 2.1 Command surface (exists)
-| Group | Subcommands |
-|---|---|
-| `auth` | `login`, `logout` |
-| `issue` (`i`) | `list`, `view`, `create`, `update`, `close`, `reopen`, `comment`, `label`, `deps` (view-only), `ready` |
-| `pr` (`pull`) | `list`, `view`, `create`, `merge`, `close`, `comment`, `label` |
-| `repo` (`repository`) | `list`, `view`, `create` |
-| `branch` (`br`) | `list`, `create`, `delete` |
-| `version` | `version` |
+
+| Group                 | Subcommands                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `auth`                | `login`, `logout`                                                                                      |
+| `issue` (`i`)         | `list`, `view`, `create`, `update`, `close`, `reopen`, `comment`, `label`, `deps` (view-only), `ready` |
+| `pr` (`pull`)         | `list`, `view`, `create`, `merge`, `close`, `comment`, `label`                                         |
+| `repo` (`repository`) | `list`, `view`, `create`                                                                               |
+| `branch` (`br`)       | `list`, `create`, `delete`                                                                             |
+| `version`             | `version`                                                                                              |
 
 ### 2.2 Phantom / under-exposed service methods (implemented, no/weak command)
-| Method | File | Gap |
-|---|---|---|
-| `CreateIssueDependency` / `RemoveIssueDependency` | `forgejo/service.go` | No `issue deps add/remove` (PRD P0-2) |
-| `DeleteIssueComment` | `forgejo/service.go` | No `issue comment delete` |
-| `UpdatePullRequest` | `forgejo/service.go` | Only used by `pr close`; no `pr update` |
+
+| Method                                            | File                 | Gap                                                                |
+| ------------------------------------------------- | -------------------- | ------------------------------------------------------------------ |
+| `CreateIssueDependency` / `RemoveIssueDependency` | `forgejo/service.go` | No `issue deps add/remove` (PRD P0-2)                              |
+| `DeleteIssueComment`                              | `forgejo/service.go` | No `issue comment delete`                                          |
+| `UpdatePullRequest`                               | `forgejo/service.go` | Only used by `pr close`; no `pr update`                            |
 | `ListPRCommits` / `ListPRFiles` / `ListPRReviews` | `forgejo/fetcher.go` | Only via `GetPRDetailed`; no standalone `pr commits/files/reviews` |
 
 ### 2.3 Output service limits (`internal/output/`)
+
 - Formats: `json` (default), `table`, `plain` only. **No CSV / Markdown / YAML.**
 - `--fields` filtering works **only for issues in plain mode**; ignored in table/json; none for PRs.
 - `MinimalIssue`/`MinimalPR` helpers exist but are **not wired** to any `--output minimal`.
@@ -72,12 +76,14 @@ plan adopts as Phases 5–6.
 - No color/TTY-aware output mode (TTY detection exists in `internal/hint/tty.go` — reusable).
 
 ### 2.4 Test coverage holes
+
 - **No tests:** `commands/branch/*`, `commands/auth/*`, `commands/version.go`.
 - **Untested:** `issue create/update/close/reopen/comment`; `pr create/close/comment`; `repo create`.
 - No `just` target for mock regeneration (run via `go generate ./internal/mocks/`).
 - Integration tests (`tests/integration/`, build tag `integration`) require live instance; not in default `just test`.
 
 ### 2.5 Build & lifecycle (`Justfile`)
+
 `build`, `test` (`-short`), `test-integration`, `lint`, `clean`, `fmt`, `vet`, `check` (lint+vet+test).
 `.golangci.yml` v2: 16 linters; `forbidigo` forbids bare `fmt.Print*` (needs `//nolint`).
 
@@ -87,27 +93,27 @@ plan adopts as Phases 5–6.
 
 Verified signatures via codegraph on `/home/denkhaus/dev/gomodules/forgejo-sdk`:
 
-| Domain | Key `Client` methods | Option/model types |
-|---|---|---|
-| **Repo labels** | `ListRepoLabels`, `GetRepoLabel`, `CreateLabel`, `EditLabel`, `DeleteLabel` | `CreateLabelOption`, `EditLabelOption`, `ListLabelsOptions`, `models.Label` |
-| **Repo CRUD** | `SearchRepos`, `EditRepo`, `DeleteRepo`, `MirrorSync` | `SearchRepoOptions`, `EditRepoOption` |
-| **Repo topics** | `ListRepoTopics`, `SetRepoTopics`, `AddRepoTopic`, `DeleteRepoTopic` | `ListRepoTopicsOptions` |
-| **Collaborators** | `ListCollaborators`, `IsCollaborator`, `AddCollaborator`, `DeleteCollaborator`, `GetReviewers` | `ListCollaboratorsOptions`, `AddCollaboratorOption` |
-| **Branches** | `RenameBranch`, `CreateBranchProtection`, `ListBranchProtections`, `EditBranchProtection`, `DeleteBranchProtection` | `CreateBranchProtectionOption`, `EditBranchProtectionOption` |
-| **Milestones** | `ListRepoMilestones`, `GetMilestone`, `GetMilestoneByName`, `CreateMilestone`, `EditMilestone`, `DeleteMilestone` | `ListMilestoneOption`, `CreateMilestoneOption`, `EditMilestoneOption`, `models.Milestone` |
-| **Releases** | `ListReleases`, `GetRelease`, `GetLatestRelease`, `CreateRelease`, `EditRelease`, `DeleteRelease`, `DeleteReleaseByTag` | `ListReleasesOptions`, `CreateReleaseOption`, `EditReleaseOption`, `models.Release` |
-| **Release assets** | `ListReleaseAttachments`, `GetReleaseAttachment`, `CreateReleaseAttachment`, `EditReleaseAttachment`, `DeleteReleaseAttachment` | `ListReleaseAttachmentsOptions`, `models.Attachment` |
-| **Issue extras** | `CreateIssueAttachment`, `CreateIssueCommentAttachment`, issue deadline/pin/assignee/subscription/time methods | `models.Attachment`, `CreateIssueAttachmentOption` |
-| **PR reviews** | `ListPullReviews`, `GetPullReview`, `CreatePullReview`, `SubmitPullReview`, `DismissPullReview`, `UnDismissPullReview`, `DeletePullReview`, `CreateReviewRequests`, `DeleteReviewRequests` | `CreatePullReviewOptions`, `SubmitPullReviewOptions`, `PullReviewRequestOptions` |
-| **PR review comments** | `ListPullReviewComments`, `GetPullReviewComment`, `CreatePullReviewComment`, `DeletePullReviewComment` | `models.CreatePullReviewCommentOptions`, `models.PullReviewComment` |
-| **Wiki** | `ListWikiPages`, `GetWikiPage`, `CreateWikiPage`, `EditWikiPage`, `DeleteWikiPage` | wiki option types |
-| **Organizations** | `ListOrgs`, `GetOrg`, `CreateOrg`, `EditOrg`, `DeleteOrg`, `RenameOrg` (v15), org repos/teams/members | `CreateOrgOption`, `EditOrgOption` |
-| **Org labels** | `ListOrgLabels`, `GetOrgLabel`, `CreateOrgLabel`, `EditOrgLabel`, `DeleteOrgLabel` (v15) | org label option types |
-| **Hooks** | `ListRepoHooks`, `GetRepoHook`, `CreateRepoHook`, `EditRepoHook`, `DeleteRepoHook` (+ org/admin hooks) | `CreateHookOption`, `EditHookOption` |
-| **Users** | GPG keys, SSH keys, emails, `GetUserHeatmap` (v15), follow/star, avatar, app tokens | user option types |
-| **Admin** | users (create/edit/delete/rename/search/keys), orgs, repos (adopt/unadopt), quota groups/rules, cron tasks, action runners, hooks, emails | admin option types |
-| **Actions/CI** | action runners, secrets, variables, workflows, run jobs | action option types |
-| **Other v15** | user/org **blocks**, **tag protections**, **git notes**, **push-mirror sync**, **sync-fork**, **activity feeds**, **avatars**, **repo flags**, activitypub, package links | various |
+| Domain                 | Key `Client` methods                                                                                                                                                                       | Option/model types                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| **Repo labels**        | `ListRepoLabels`, `GetRepoLabel`, `CreateLabel`, `EditLabel`, `DeleteLabel`                                                                                                                | `CreateLabelOption`, `EditLabelOption`, `ListLabelsOptions`, `models.Label`               |
+| **Repo CRUD**          | `SearchRepos`, `EditRepo`, `DeleteRepo`, `MirrorSync`                                                                                                                                      | `SearchRepoOptions`, `EditRepoOption`                                                     |
+| **Repo topics**        | `ListRepoTopics`, `SetRepoTopics`, `AddRepoTopic`, `DeleteRepoTopic`                                                                                                                       | `ListRepoTopicsOptions`                                                                   |
+| **Collaborators**      | `ListCollaborators`, `IsCollaborator`, `AddCollaborator`, `DeleteCollaborator`, `GetReviewers`                                                                                             | `ListCollaboratorsOptions`, `AddCollaboratorOption`                                       |
+| **Branches**           | `RenameBranch`, `CreateBranchProtection`, `ListBranchProtections`, `EditBranchProtection`, `DeleteBranchProtection`                                                                        | `CreateBranchProtectionOption`, `EditBranchProtectionOption`                              |
+| **Milestones**         | `ListRepoMilestones`, `GetMilestone`, `GetMilestoneByName`, `CreateMilestone`, `EditMilestone`, `DeleteMilestone`                                                                          | `ListMilestoneOption`, `CreateMilestoneOption`, `EditMilestoneOption`, `models.Milestone` |
+| **Releases**           | `ListReleases`, `GetRelease`, `GetLatestRelease`, `CreateRelease`, `EditRelease`, `DeleteRelease`, `DeleteReleaseByTag`                                                                    | `ListReleasesOptions`, `CreateReleaseOption`, `EditReleaseOption`, `models.Release`       |
+| **Release assets**     | `ListReleaseAttachments`, `GetReleaseAttachment`, `CreateReleaseAttachment`, `EditReleaseAttachment`, `DeleteReleaseAttachment`                                                            | `ListReleaseAttachmentsOptions`, `models.Attachment`                                      |
+| **Issue extras**       | `CreateIssueAttachment`, `CreateIssueCommentAttachment`, issue deadline/pin/assignee/subscription/time methods                                                                             | `models.Attachment`, `CreateIssueAttachmentOption`                                        |
+| **PR reviews**         | `ListPullReviews`, `GetPullReview`, `CreatePullReview`, `SubmitPullReview`, `DismissPullReview`, `UnDismissPullReview`, `DeletePullReview`, `CreateReviewRequests`, `DeleteReviewRequests` | `CreatePullReviewOptions`, `SubmitPullReviewOptions`, `PullReviewRequestOptions`          |
+| **PR review comments** | `ListPullReviewComments`, `GetPullReviewComment`, `CreatePullReviewComment`, `DeletePullReviewComment`                                                                                     | `models.CreatePullReviewCommentOptions`, `models.PullReviewComment`                       |
+| **Wiki**               | `ListWikiPages`, `GetWikiPage`, `CreateWikiPage`, `EditWikiPage`, `DeleteWikiPage`                                                                                                         | wiki option types                                                                         |
+| **Organizations**      | `ListOrgs`, `GetOrg`, `CreateOrg`, `EditOrg`, `DeleteOrg`, `RenameOrg` (v15), org repos/teams/members                                                                                      | `CreateOrgOption`, `EditOrgOption`                                                        |
+| **Org labels**         | `ListOrgLabels`, `GetOrgLabel`, `CreateOrgLabel`, `EditOrgLabel`, `DeleteOrgLabel` (v15)                                                                                                   | org label option types                                                                    |
+| **Hooks**              | `ListRepoHooks`, `GetRepoHook`, `CreateRepoHook`, `EditRepoHook`, `DeleteRepoHook` (+ org/admin hooks)                                                                                     | `CreateHookOption`, `EditHookOption`                                                      |
+| **Users**              | GPG keys, SSH keys, emails, `GetUserHeatmap` (v15), follow/star, avatar, app tokens                                                                                                        | user option types                                                                         |
+| **Admin**              | users (create/edit/delete/rename/search/keys), orgs, repos (adopt/unadopt), quota groups/rules, cron tasks, action runners, hooks, emails                                                  | admin option types                                                                        |
+| **Actions/CI**         | action runners, secrets, variables, workflows, run jobs                                                                                                                                    | action option types                                                                       |
+| **Other v15**          | user/org **blocks**, **tag protections**, **git notes**, **push-mirror sync**, **sync-fork**, **activity feeds**, **avatars**, **repo flags**, activitypub, package links                  | various                                                                                   |
 
 > Note: many SDK methods call `checkServerVersionGreaterThanOrEqual(...)` — the CLI
 > wrapper should surface version-gated errors via the hint service rather than raw SDK errors.
@@ -116,35 +122,35 @@ Verified signatures via codegraph on `/home/denkhaus/dev/gomodules/forgejo-sdk`:
 
 ## 4. Gap Analysis — PRD × SDK × CLI
 
-| ID | PRD Feature | SDK v15 method(s) | CLI service gap | Command gap | Phase |
-|---|---|---|---|---|---|
-| P0-1 | Repository deletion | `DeleteRepo` | wrap | `commands/repo/delete.go` | 1 |
-| P0-2 | Issue deps add/remove/clear | `Create/RemoveIssueDependency` | **none (phantom)** | extend `commands/issue/deps.go` | 1 |
-| P0-3 | Repo label CRUD | `Create/Edit/DeleteLabel`, `GetRepoLabel` | add 4 methods | `commands/repo/labels.go` | 1 |
-| P1-1 | Enhanced error messages | — | — | `internal/shared/errors.go` | 2 |
-| P1-2 | Auth status / config | `GetMyUserInfo` | **have** | `commands/status.go`, `commands/config/*` | 2 |
-| P1-3 | Repo search | `SearchRepos` | wrap | `commands/repo/search.go` | 2 |
-| P1-4 | Branch ops | `RenameBranch`, branch protection | wrap | `commands/branch/{rename,protect,unprotect,merge}.go` | 2 |
-| P2-1 | Issue assignees | `Add/RemoveAssignees` | wrap | `commands/issue/assignees.go` | 3 |
-| P2-2 | Bulk operations | compose existing | batching helper | `commands/issue/bulk.go`, `commands/repo/bulk.go` | 3 |
-| P2-3 | Milestone mgmt | milestone CRUD | wrap | `commands/milestone/*` | 3 |
-| P2-4 | Interactive mode | — | — | `commands/interactive.go` + `--interactive` | 3 |
-| P2-5 | Release mgmt | release CRUD + assets | wrap | `commands/release/*` | 4 |
-| P2-6 | Wiki mgmt | wiki CRUD | wrap | `commands/wiki/*` | 4 |
-| P2-7 | Organization support | org CRUD + repos/teams | wrap | `commands/org/*` | 4 |
-| P2-8 | Collaborator mgmt | `Add/List/DeleteCollaborator` | wrap | `commands/repo/collaborators.go` | 4 |
-| P3-1 | Shell completion | urfave/cli/v3 builtin | — | root completion cmd | 2 |
-| P3-2 | Examples in help | `cli.Command.Examples` | — | cross-cutting | 6 |
-| P3-3 | Output formatting | — | output svc | `internal/output/{csv,markdown}.go` | 6 |
-| P3-4 | Dry-run mode | — | service layer | `--dry-run` flag | 6 (scaffold 0) |
-| P3-5 | Progress indicators | — | — | progress helper | 6 |
-| — | **Phantom exposure** | `UpdatePullRequest`, `DeleteIssueComment`, `ListPRCommits/Files/Reviews` | **none** | `pr update`, `issue comment delete`, `pr commits/files/reviews` | 1 |
-| V15 | PR review ops | review create/submit/dismiss/request + comments | wrap | `commands/pr/review.go` | 5 |
-| V15 | Issue deadline/pin/attach | deadline + pin + attachment methods | wrap | `issue deadline/pin/attach` | 3/5 |
-| V15 | Repo topics / org labels / hooks / avatars / activity / tag-protection / git-notes / mirror | respective methods | wrap | `repo topics`, `org labels`, `repo hooks`, etc. | 4/5 |
-| V15 | Admin (users/orgs/quota/cron/runners) | admin methods | wrap | `commands/admin/*` | 5 |
-| V15 | Actions (runners/secrets/variables/workflows) | actions methods | wrap | `commands/actions/*` | 5 |
-| V15 | User (gpg/emails/heatmap/follow/block) | user methods | wrap | `commands/user/*`, `block` | 5 |
+| ID   | PRD Feature                                                                                 | SDK v15 method(s)                                                        | CLI service gap    | Command gap                                                     | Phase          |
+| ---- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------ | --------------------------------------------------------------- | -------------- |
+| P0-1 | Repository deletion                                                                         | `DeleteRepo`                                                             | wrap               | `commands/repo/delete.go`                                       | 1              |
+| P0-2 | Issue deps add/remove/clear                                                                 | `Create/RemoveIssueDependency`                                           | **none (phantom)** | extend `commands/issue/deps.go`                                 | 1              |
+| P0-3 | Repo label CRUD                                                                             | `Create/Edit/DeleteLabel`, `GetRepoLabel`                                | add 4 methods      | `commands/repo/labels.go`                                       | 1              |
+| P1-1 | Enhanced error messages                                                                     | —                                                                        | —                  | `internal/shared/errors.go`                                     | 2              |
+| P1-2 | Auth status / config                                                                        | `GetMyUserInfo`                                                          | **have**           | `commands/status.go`, `commands/config/*`                       | 2              |
+| P1-3 | Repo search                                                                                 | `SearchRepos`                                                            | wrap               | `commands/repo/search.go`                                       | 2              |
+| P1-4 | Branch ops                                                                                  | `RenameBranch`, branch protection                                        | wrap               | `commands/branch/{rename,protect,unprotect,merge}.go`           | 2              |
+| P2-1 | Issue assignees                                                                             | `Add/RemoveAssignees`                                                    | wrap               | `commands/issue/assignees.go`                                   | 3              |
+| P2-2 | Bulk operations                                                                             | compose existing                                                         | batching helper    | `commands/issue/bulk.go`, `commands/repo/bulk.go`               | 3              |
+| P2-3 | Milestone mgmt                                                                              | milestone CRUD                                                           | wrap               | `commands/milestone/*`                                          | 3              |
+| P2-4 | Interactive mode                                                                            | —                                                                        | —                  | `commands/interactive.go` + `--interactive`                     | 3              |
+| P2-5 | Release mgmt                                                                                | release CRUD + assets                                                    | wrap               | `commands/release/*`                                            | 4              |
+| P2-6 | Wiki mgmt                                                                                   | wiki CRUD                                                                | wrap               | `commands/wiki/*`                                               | 4              |
+| P2-7 | Organization support                                                                        | org CRUD + repos/teams                                                   | wrap               | `commands/org/*`                                                | 4              |
+| P2-8 | Collaborator mgmt                                                                           | `Add/List/DeleteCollaborator`                                            | wrap               | `commands/repo/collaborators.go`                                | 4              |
+| P3-1 | Shell completion                                                                            | urfave/cli/v3 builtin                                                    | —                  | root completion cmd                                             | 2              |
+| P3-2 | Examples in help                                                                            | `cli.Command.Examples`                                                   | —                  | cross-cutting                                                   | 6              |
+| P3-3 | Output formatting                                                                           | —                                                                        | output svc         | `internal/output/{csv,markdown}.go`                             | 6              |
+| P3-4 | Dry-run mode                                                                                | —                                                                        | service layer      | `--dry-run` flag                                                | 6 (scaffold 0) |
+| P3-5 | Progress indicators                                                                         | —                                                                        | —                  | progress helper                                                 | 6              |
+| —    | **Phantom exposure**                                                                        | `UpdatePullRequest`, `DeleteIssueComment`, `ListPRCommits/Files/Reviews` | **none**           | `pr update`, `issue comment delete`, `pr commits/files/reviews` | 1              |
+| V15  | PR review ops                                                                               | review create/submit/dismiss/request + comments                          | wrap               | `commands/pr/review.go`                                         | 5              |
+| V15  | Issue deadline/pin/attach                                                                   | deadline + pin + attachment methods                                      | wrap               | `issue deadline/pin/attach`                                     | 3/5            |
+| V15  | Repo topics / org labels / hooks / avatars / activity / tag-protection / git-notes / mirror | respective methods                                                       | wrap               | `repo topics`, `org labels`, `repo hooks`, etc.                 | 4/5            |
+| V15  | Admin (users/orgs/quota/cron/runners)                                                       | admin methods                                                            | wrap               | `commands/admin/*`                                              | 5              |
+| V15  | Actions (runners/secrets/variables/workflows)                                               | actions methods                                                          | wrap               | `commands/actions/*`                                            | 5              |
+| V15  | User (gpg/emails/heatmap/follow/block)                                                      | user methods                                                             | wrap               | `commands/user/*`, `block`                                      | 5              |
 
 ---
 
@@ -174,7 +180,7 @@ Goal: make every later phase cheap and uniform.
 
 Goal: unblock core workflows; ship features whose service layer already exists.
 
-- **1.1 P0-2 Issue deps add/remove/clear.** Extend `commands/issue/deps.go` into a subcommand group: `deps view` (current behavior), `deps add <issue> <dep>` (`--depends-on` repeated), `deps remove <issue> <dep>`, `deps clear <issue> [--all]`. Service methods **already implemented** (`Create/RemoveIssueDependency`); add a `ClearIssueDependencies` helper that lists + removes. Add cycle/validation messaging. *(Quick win — no SDK wrapping needed.)*
+- **1.1 P0-2 Issue deps add/remove/clear.** Extend `commands/issue/deps.go` into a subcommand group: `deps view` (current behavior), `deps add <issue> <dep>` (`--depends-on` repeated), `deps remove <issue> <dep>`, `deps clear <issue> [--all]`. Service methods **already implemented** (`Create/RemoveIssueDependency`); add a `ClearIssueDependencies` helper that lists + removes. Add cycle/validation messaging. _(Quick win — no SDK wrapping needed.)_
 - **1.2 Phantom exposure — `pr update`.** New `commands/pr/update.go` (alias `edit`): `--title`, `--body`, `--state`, `--label` via `UpdatePullRequest` (`EditPullRequestOption`).
 - **1.3 Phantom exposure — `issue comment delete`.** New subcommand in `commands/issue/comment.go`: `comment delete <comment-id>` via `DeleteIssueComment` (already implemented).
 - **1.4 Phantom exposure — `pr commits|files|reviews`.** New `commands/pr/{commits,files,reviews}.go` thin wrappers over `ListPRCommits`/`ListPRFiles`/`ListPRReviews` with `--output`/`--fields`.
@@ -237,28 +243,34 @@ Goal: expose the new v15 capabilities the SDK now enables.
 ## 6. Cross-Cutting Workstreams
 
 ### 6.1 `ForgejoService` growth strategy
+
 One method per SDK endpoint, grouped by domain in `internal/shared/interface.go`:
+
 - CRUD methods return `(model, error)` (drop the SDK `*Response` — matches existing convention).
 - Smart/batching methods go in `internal/forgejo/fetcher.go` (e.g. `GetMilestoneProgress`).
 - After each batch of additions: `go generate ./internal/mocks/` then fix mock consumers.
 
 ### 6.2 Output service unification
+
 Every new list command calls a format-aware `Print<Type>` from `internal/output`. Field
 sets live in `internal/output/fields.go` (extend `IssueFieldNames` pattern to PRs, repos,
 branches, milestones, releases, labels). Default `json` for LLM use; `table`/`plain` for humans.
 
 ### 6.3 Testing strategy (from PRD + audit)
+
 - **Unit:** table-driven, gomock `ForgejoService` + `OutputService` mocks, one `_test.go` per command.
 - **Integration:** extend `tests/integration/` lifecycle to cover delete, labels, deps, milestones, releases, collaborators (with cleanup).
 - **Offline:** mocks for all API responses; integration skips when `FORGEJO_URL`/`FORGEJO_TOKEN` absent.
 - **Coverage gate:** add `just cover` (`go test -coverprofile`); track per-package.
 
 ### 6.4 DI & config
+
 Register new command groups in `commands/root.go`. No new providers needed unless a new
 service is introduced (e.g. an `InteractiveService` for Phase 3.6). Config additions
 (e.g. default `--color`, default output) flow through `internal/config` (envconfig + YAML).
 
 ### 6.5 Version-gating & error UX
+
 SDK methods that call `checkServerVersionGreaterThanOrEqual` will return version errors;
 the CLI should map these through `internal/hint` to friendly messages ("requires Forgejo ≥ X.Y").
 Surface v15-only commands with a clear note in help text.
@@ -267,14 +279,14 @@ Surface v15-only commands with a clear note in help text.
 
 ## 7. Risks & Dependencies
 
-| Risk | Mitigation |
-|---|---|
-| SDK v15 methods require server ≥ certain version | Wrap with version checks; friendly hints; integration tests against v15.0.3 |
-| Large surface area → inconsistent UX | Phase 0 shared flags + output service enforce uniformity; code review per phase |
-| Mock drift as interface grows | `just mocks` target; CI runs `go generate` + git-diff check |
-| Admin/actions commands need admin token | Document scope; group under `admin`/`actions`; runtime permission errors → hints |
-| Interactive mode adds heavy dep | Evaluate `survey` vs `promptui`; keep behind build/feature flag if needed |
-| Bulk ops risk destructive mistakes | `--dry-run` default-on for `bulk`; affected-count preview; `--force` to skip |
+| Risk                                             | Mitigation                                                                       |
+| ------------------------------------------------ | -------------------------------------------------------------------------------- |
+| SDK v15 methods require server ≥ certain version | Wrap with version checks; friendly hints; integration tests against v15.0.3      |
+| Large surface area → inconsistent UX             | Phase 0 shared flags + output service enforce uniformity; code review per phase  |
+| Mock drift as interface grows                    | `just mocks` target; CI runs `go generate` + git-diff check                      |
+| Admin/actions commands need admin token          | Document scope; group under `admin`/`actions`; runtime permission errors → hints |
+| Interactive mode adds heavy dep                  | Evaluate `survey` vs `promptui`; keep behind build/feature flag if needed        |
+| Bulk ops risk destructive mistakes               | `--dry-run` default-on for `bulk`; affected-count preview; `--force` to skip     |
 
 **Dependencies:** Phase 0 must precede all others. Phase 1 has no external blockers
 (phantom methods already implemented). Phases 2–6 depend only on Phase 0 conventions.

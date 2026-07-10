@@ -48,35 +48,6 @@ func TestLabels2LabelNames(t *testing.T) {
 	})
 }
 
-func TestStringsToAny(t *testing.T) {
-	t.Run("converts string slice to any slice", func(t *testing.T) {
-		strings := []string{"bug", "enhancement"}
-
-		result := shared.StringsToAny(strings)
-
-		if len(result) != 2 {
-			t.Fatalf("expected 2 items, got: %d", len(result))
-		}
-		if result[0] != "bug" || result[1] != "enhancement" {
-			t.Errorf("unexpected result: %v", result)
-		}
-	})
-
-	t.Run("handles empty slice", func(t *testing.T) {
-		result := shared.StringsToAny([]string{})
-		if len(result) != 0 {
-			t.Errorf("expected empty slice, got: %d items", len(result))
-		}
-	})
-
-	t.Run("handles nil slice", func(t *testing.T) {
-		result := shared.StringsToAny(nil)
-		if len(result) != 0 {
-			t.Errorf("expected empty slice, got: %d items", len(result))
-		}
-	})
-}
-
 // Edge case tests
 func TestLabelUtilitiesEdgeCases(t *testing.T) {
 	t.Run("Labels2LabelNames preserves order", func(t *testing.T) {
@@ -91,22 +62,6 @@ func TestLabelUtilitiesEdgeCases(t *testing.T) {
 		// Order should be preserved, not sorted
 		if len(names) != 3 || names[0] != "zebra" || names[1] != "alpha" || names[2] != "beta" {
 			t.Errorf("unexpected order: %v", names)
-		}
-	})
-
-	t.Run("StringsToAny preserves string types", func(t *testing.T) {
-		strings := []string{"a", "b", "c"}
-
-		result := shared.StringsToAny(strings)
-
-		for i, item := range result {
-			if s, ok := item.(string); ok {
-				if s != strings[i] {
-					t.Errorf("expected %s at index %d, got: %s", strings[i], i, s)
-				}
-			} else {
-				t.Errorf("expected string at index %d, got: %T", i, item)
-			}
 		}
 	})
 

@@ -25,6 +25,14 @@ const (
 	FormatTable Format = "table"
 	// FormatPlain outputs data as simple line-oriented text.
 	FormatPlain Format = "plain"
+	// FormatCSV outputs data as comma-separated values.
+	FormatCSV Format = "csv"
+	// FormatMarkdown outputs data as a Markdown table.
+	FormatMarkdown Format = "markdown"
+	// FormatYAML outputs data in YAML format.
+	FormatYAML Format = "yaml"
+	// FormatMinimal outputs data as compact JSON with minimal keys.
+	FormatMinimal Format = "minimal"
 )
 
 // OutputService defines the interface for output formatting.
@@ -61,20 +69,82 @@ type OutputService interface {
 
 	// PrintIssuesWithFields prints issues with specific fields for plain output
 	PrintIssuesWithFields(issues []shared.IssueListItem, fields []string) error
+
+	// PrintRepos prints a list of repositories (format-aware).
+	PrintRepos(repos []*models.Repository) error
+
+	// PrintBranches prints a list of branches (format-aware).
+	PrintBranches(branches []*models.Branch) error
+
+	// PrintMilestones prints a list of milestones (format-aware).
+	PrintMilestones(ms []*models.Milestone) error
+
+	// PrintReleases prints a list of releases (format-aware).
+	PrintReleases(rs []*models.Release) error
+
+	// PrintLabels prints a list of labels (format-aware).
+	PrintLabels(labels []*models.Label) error
+
+	// SetColorMode sets the color output mode (auto, always, never).
+	SetColorMode(mode string)
+
+	// GetColorMode returns the current color output mode.
+	GetColorMode() string
 }
 
 // outputImpl is the private implementation of OutputService.
 type outputImpl struct {
-	format Format
-	fields []string
+	format    Format
+	fields    []string
+	colorMode string
 }
 
 // Ensure outputImpl implements OutputService at compile time
 var _ OutputService = (*outputImpl)(nil)
 
 // ProvideService creates and returns an OutputService instance.
+// The default format can be overridden via the OUTPUT_FORMAT environment variable.
 func ProvideService(_ do.Injector) (OutputService, error) {
-	return &outputImpl{format: FormatJSON}, nil
+	return &outputImpl{format: defaultFormat(), colorMode: "auto"}, nil
+}
+
+// defaultFormat resolves the initial output format from the OUTPUT_FORMAT env var.
+func defaultFormat() Format {
+	switch Format(os.Getenv("OUTPUT_FORMAT")) {
+	case FormatTable, FormatPlain, FormatCSV, FormatMarkdown, FormatYAML, FormatMinimal:
+		return Format(os.Getenv("OUTPUT_FORMAT"))
+	default:
+		return FormatJSON
+	}
+}
+
+// SetColorMode sets the color output mode (auto, always, never).
+func (p *outputImpl) SetColorMode(mode string) {
+	if mode == "" {
+		mode = "auto"
+	}
+	p.colorMode = mode
+}
+
+// GetColorMode returns the current color output mode.
+func (p *outputImpl) GetColorMode() string {
+	if p.colorMode == "" {
+		return "auto"
+	}
+	return p.colorMode
+}
+
+// colorEnabled reports whether colored output should be emitted given the mode.
+// "auto" defers to whether stdout is a terminal.
+func (p *outputImpl) colorEnabled() bool {
+	switch p.colorMode {
+	case "always":
+		return true
+	case "never":
+		return false
+	default: // auto
+		return isTerminal()
+	}
 }
 
 // SetFormat sets the output format.
@@ -149,6 +219,14 @@ func joinParts(parts []string) string {
 		}
 	}
 	return strings.Join(nonEmptyParts, " ")
+}
+
+// yesNo renders a boolean as the human-friendly "yes"/"no" label.
+func yesNo(b bool) string {
+	if b {
+		return "yes"
+	}
+	return "no"
 }
 
 // Print outputs data as JSON.
@@ -258,16 +336,12 @@ func (p *outputImpl) printPullRequestsTable(prs []shared.PRListItem) error {
 	table := tablewriter.NewWriter(os.Stdout)
 	table.Header("#", "Title", "State", "Mergeable")
 	for _, pr := range prs {
-		mergeable := "no"
-		if pr.Mergeable {
-			mergeable = "yes"
-		}
 		//nolint:errcheck // table append errors are non-critical for CLI output
 		table.Append(
 			strconv.FormatInt(pr.Num, 10),
 			shared.Truncate(pr.Title, 40),
 			pr.State,
-			mergeable,
+			yesNo(pr.Mergeable),
 		)
 	}
 	return table.Render()
@@ -275,16 +349,51 @@ func (p *outputImpl) printPullRequestsTable(prs []shared.PRListItem) error {
 
 // printPullRequestsPlain outputs PRs in plain format.
 func (p *outputImpl) printPullRequestsPlain(prs []shared.PRListItem) error {
-	for _, pr := range prs {
-		mergeable := "no"
-		if pr.Mergeable {
-			mergeable = "yes"
+	// If fields are specified, use field-based formatting
+	if len(p.fields) > 0 {
+		for _, pr := range prs {
+			line := p.formatPullRequestLine(pr, p.fields)
+			//nolint:forbidigo // plain text output requires fmt.Println
+			fmt.Println(line)
 		}
-		line := strconv.FormatInt(pr.Num, 10) + " " + pr.Title + " (" + pr.State + ", mergeable:" + mergeable + ")"
+		return nil
+	}
+
+	// Default plain format
+	for _, pr := range prs {
+		line := strconv.FormatInt(pr.Num, 10) + " " + pr.Title + " (" + pr.State + ", mergeable:" + yesNo(pr.Mergeable) + ")"
 		//nolint:forbidigo // plain text output requires fmt.Println
 		fmt.Println(line)
 	}
 	return nil
+}
+
+// formatPullRequestLine formats a single PR line based on requested fields.
+func (p *outputImpl) formatPullRequestLine(pr shared.PRListItem, fields []string) string {
+	var parts []string
+
+	for _, field := range fields {
+		switch field {
+		case "num":
+			parts = append(parts, strconv.FormatInt(pr.Num, 10))
+		case "title":
+			parts = append(parts, pr.Title)
+		case "state":
+			parts = append(parts, "("+pr.State+")")
+		case "mergeable":
+			parts = append(parts, "mergeable:"+yesNo(pr.Mergeable))
+		case "assignee":
+			if pr.Assignee != "" {
+				parts = append(parts, "@"+pr.Assignee)
+			}
+		case "labels":
+			if len(pr.Labels) > 0 {
+				parts = append(parts, "["+joinLabels(pr.Labels)+"]")
+			}
+		}
+	}
+
+	return joinParts(parts)
 }
 
 // PrintIssueView prints a single issue view with format support.

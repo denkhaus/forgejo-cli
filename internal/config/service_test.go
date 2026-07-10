@@ -71,31 +71,30 @@ func TestProvideService(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Set environment variables
-			if tt.envURL != "" {
-				if err := os.Setenv("FORGEJO_URL", tt.envURL); err != nil {
-					t.Fatalf("Setenv failed: %v", err)
+			// Set environment deterministically. Empty values explicitly unset any
+			// inherited env (e.g. direnv FORGEJO_URL/FORGEJO_TOKEN) so the "no
+			// config" case is reproducible regardless of the host shell. Each var
+			// is restored to its prior state (set or unset) when the subtest ends.
+			setOrUnsetEnv := func(key, val string) {
+				t.Helper()
+				prev, hadPrev := os.LookupEnv(key)
+				if val == "" {
+					_ = os.Unsetenv(key)
+				} else {
+					_ = os.Setenv(key, val)
 				}
-				defer func() { _ = os.Unsetenv("FORGEJO_URL") }()
+				t.Cleanup(func() {
+					if hadPrev {
+						_ = os.Setenv(key, prev)
+					} else {
+						_ = os.Unsetenv(key)
+					}
+				})
 			}
-			if tt.envToken != "" {
-				if err := os.Setenv("FORGEJO_TOKEN", tt.envToken); err != nil {
-					t.Fatalf("Setenv failed: %v", err)
-				}
-				defer func() { _ = os.Unsetenv("FORGEJO_TOKEN") }()
-			}
-			if tt.envFormat != "" {
-				if err := os.Setenv("OUTPUT_FORMAT", tt.envFormat); err != nil {
-					t.Fatalf("Setenv failed: %v", err)
-				}
-				defer func() { _ = os.Unsetenv("OUTPUT_FORMAT") }()
-			}
-			if tt.envNoHints != "" {
-				if err := os.Setenv("OUTPUT_NO_HINTS", tt.envNoHints); err != nil {
-					t.Fatalf("Setenv failed: %v", err)
-				}
-				defer func() { _ = os.Unsetenv("OUTPUT_NO_HINTS") }()
-			}
+			setOrUnsetEnv("FORGEJO_URL", tt.envURL)
+			setOrUnsetEnv("FORGEJO_TOKEN", tt.envToken)
+			setOrUnsetEnv("OUTPUT_FORMAT", tt.envFormat)
+			setOrUnsetEnv("OUTPUT_NO_HINTS", tt.envNoHints)
 
 			// Create service with config path
 			injector := do.New()

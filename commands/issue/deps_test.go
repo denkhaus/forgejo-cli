@@ -1,6 +1,7 @@
 package issue
 
 import (
+	"context"
 	"testing"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
@@ -8,6 +9,7 @@ import (
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/stretchr/testify/assert"
+	"github.com/urfave/cli/v3"
 	"go.uber.org/mock/gomock"
 )
 
@@ -15,8 +17,34 @@ func TestDepsCmd(t *testing.T) {
 	t.Run("command definition", func(t *testing.T) {
 		cmd := DepsCmd()
 		assert.Equal(t, "deps", cmd.Name)
-		assert.Equal(t, "<issue-number>", cmd.ArgsUsage)
-		assert.Len(t, cmd.Flags, 2) // repo flag + deep flag
+		assert.Equal(t, "Manage issue dependencies", cmd.Usage)
+		// deps is a subcommand group: view, add, remove, clear
+		assert.Len(t, cmd.Commands, 4)
+		names := map[string]bool{}
+		for _, sub := range cmd.Commands {
+			names[sub.Name] = true
+		}
+		assert.True(t, names["view"])
+		assert.True(t, names["add"])
+		assert.True(t, names["remove"])
+		assert.True(t, names["clear"])
+	})
+}
+
+func TestCollectDependencyIDs(t *testing.T) {
+	t.Run("parses positional and flag deps", func(t *testing.T) {
+		app := &cli.Command{
+			Flags: []cli.Flag{
+				&cli.StringSliceFlag{Name: "depends-on"},
+			},
+			Action: func(_ context.Context, cmd *cli.Command) error {
+				ids, err := collectDependencyIDs(cmd)
+				assert.NoError(t, err)
+				assert.Equal(t, []int64{2, 3, 4}, ids)
+				return nil
+			},
+		}
+		_ = app.Run(context.Background(), []string{"issue", "1", "2", "3", "--depends-on", "4"})
 	})
 }
 

@@ -22,6 +22,11 @@ func Command() *cli.Command {
 			LabelCmd(),
 			DepsCmd(),
 			ReadyCmd(),
+			AssigneesCmd(),
+			MilestoneCmd(),
+			DeadlineCmd(),
+			PinCmd(),
+			BulkCmd(),
 		},
 	}
 }

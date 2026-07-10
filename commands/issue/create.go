@@ -2,6 +2,7 @@ package issue
 
 import (
 	"context"
+	"os"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -18,9 +19,8 @@ func CreateCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			&cli.StringFlag{
-				Name:     "title",
-				Usage:    "Issue title",
-				Required: true,
+				Name:  "title",
+				Usage: "Issue title",
 			},
 			&cli.StringFlag{
 				Name:  "body",
@@ -33,6 +33,10 @@ func CreateCmd() *cli.Command {
 			&cli.StringFlag{
 				Name:  "assignee",
 				Usage: "Assignee username",
+			},
+			&cli.BoolFlag{
+				Name:  "interactive",
+				Usage: "Prompt interactively for missing title and body",
 			},
 		},
 		Action: createAction,
@@ -50,12 +54,30 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
+	title := cmd.String("title")
+	body := cmd.String("body")
+	if cmd.Bool("interactive") {
+		if title == "" {
+			if t, perr := shared.Prompt(os.Stdin, os.Stderr, "Title: "); perr == nil {
+				title = t
+			}
+		}
+		if body == "" {
+			if b, perr := shared.Prompt(os.Stdin, os.Stderr, "Body: "); perr == nil {
+				body = b
+			}
+		}
+	}
+	if title == "" {
+		return cli.Exit("title is required (use --title or --interactive)", 1)
+	}
+
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.CreateIssueOption{
-		Title: cmd.String("title"),
-		Body:  cmd.String("body"),
+		Title: title,
+		Body:  body,
 	}
 
 	if assignee := cmd.String("assignee"); assignee != "" {

@@ -106,7 +106,7 @@ func parseIndexes(args []string) ([]int64, error) {
 // performSetLabels performs the set labels operation.
 func performSetLabels(_ *cli.Command, indexes []int64, owner, repo string, labels []string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
 	opts := models.IssueLabelsOption{
-		Labels:  shared.StringsToAny(labels),
+		Labels:  shared.ToAny(labels),
 		Updated: strfmt.DateTime(time.Now()),
 	}
 
@@ -146,7 +146,7 @@ func performAtomicTransition(_ *cli.Command, indexes []int64, owner, repo, fromL
 
 		// Replace all labels
 		opts := models.IssueLabelsOption{
-			Labels:  shared.StringsToAny(newLabels),
+			Labels:  shared.ToAny(newLabels),
 			Updated: strfmt.DateTime(time.Now()),
 		}
 		result, err := forgejoSvc.ReplaceIssueLabels(owner, repo, index, opts)
@@ -195,7 +195,7 @@ func performBatchLabels(_ *cli.Command, indexes []int64, owner, repo, addLabelsS
 			}
 
 			opts := models.IssueLabelsOption{
-				Labels:  shared.StringsToAny(currentLabels),
+				Labels:  shared.ToAny(currentLabels),
 				Updated: strfmt.DateTime(time.Now()),
 			}
 			pr.Labels, err = forgejoSvc.AddIssueLabels(owner, repo, index, opts)

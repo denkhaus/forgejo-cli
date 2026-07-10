@@ -2,6 +2,8 @@
 package forgejo
 
 import (
+	"io"
+
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/config"
@@ -166,14 +168,130 @@ func (p *forgejoImpl) ListRepos(opts forgejo_sdk.ListReposOptions) ([]*models.Re
 	return repos, err
 }
 
+func (p *forgejoImpl) SearchRepos(opts forgejo_sdk.SearchRepoOptions) ([]*models.Repository, error) {
+	repos, _, err := p.client.SearchRepos(opts)
+	return repos, err
+}
+
 func (p *forgejoImpl) CreateRepo(opts forgejo_sdk.CreateRepoOption) (*models.Repository, error) {
 	repo, _, err := p.client.CreateRepo(opts)
 	return repo, err
 }
 
+func (p *forgejoImpl) DeleteRepo(owner, repo string) error {
+	_, err := p.client.DeleteRepo(owner, repo)
+	return err
+}
+
 func (p *forgejoImpl) ListRepoLabels(owner, repo string, opts forgejo_sdk.ListLabelsOptions) ([]*models.Label, error) {
 	labels, _, err := p.client.ListRepoLabels(owner, repo, opts)
 	return labels, err
+}
+
+func (p *forgejoImpl) GetRepoLabel(owner, repo string, id int64) (*models.Label, error) {
+	label, _, err := p.client.GetRepoLabel(owner, repo, id)
+	return label, err
+}
+
+func (p *forgejoImpl) CreateRepoLabel(owner, repo string, opts forgejo_sdk.CreateLabelOption) (*models.Label, error) {
+	label, _, err := p.client.CreateLabel(owner, repo, opts)
+	return label, err
+}
+
+func (p *forgejoImpl) UpdateRepoLabel(owner, repo string, id int64, opts forgejo_sdk.EditLabelOption) (*models.Label, error) {
+	label, _, err := p.client.EditLabel(owner, repo, id, opts)
+	return label, err
+}
+
+func (p *forgejoImpl) DeleteRepoLabel(owner, repo string, id int64) error {
+	_, err := p.client.DeleteLabel(owner, repo, id)
+	return err
+}
+
+// Repository collaborators
+
+func (p *forgejoImpl) ListCollaborators(owner, repo string, opts forgejo_sdk.ListCollaboratorsOptions) ([]*models.User, error) {
+	users, _, err := p.client.ListCollaborators(owner, repo, opts)
+	return users, err
+}
+
+func (p *forgejoImpl) AddCollaborator(owner, repo, collaborator string, opts forgejo_sdk.AddCollaboratorOption) error {
+	_, err := p.client.AddCollaborator(owner, repo, collaborator, opts)
+	return err
+}
+
+func (p *forgejoImpl) DeleteCollaborator(owner, repo, collaborator string) error {
+	_, err := p.client.DeleteCollaborator(owner, repo, collaborator)
+	return err
+}
+
+// Repository topics
+
+func (p *forgejoImpl) ListRepoTopics(owner, repo string, opts forgejo_sdk.ListRepoTopicsOptions) ([]string, error) {
+	topics, _, err := p.client.ListRepoTopics(owner, repo, opts)
+	return topics, err
+}
+
+func (p *forgejoImpl) AddRepoTopic(owner, repo, topic string) error {
+	_, err := p.client.AddRepoTopic(owner, repo, topic)
+	return err
+}
+
+func (p *forgejoImpl) DeleteRepoTopic(owner, repo, topic string) error {
+	_, err := p.client.DeleteRepoTopic(owner, repo, topic)
+	return err
+}
+
+func (p *forgejoImpl) SetRepoTopics(owner, repo string, list []string) error {
+	_, err := p.client.SetRepoTopics(owner, repo, list)
+	return err
+}
+
+// Releases and assets
+
+func (p *forgejoImpl) ListReleases(owner, repo string, opts forgejo_sdk.ListReleasesOptions) ([]*models.Release, error) {
+	rs, _, err := p.client.ListReleases(owner, repo, opts)
+	return rs, err
+}
+
+func (p *forgejoImpl) GetReleaseByTag(owner, repo, tag string) (*models.Release, error) {
+	r, _, err := p.client.GetReleaseByTag(owner, repo, tag)
+	return r, err
+}
+
+func (p *forgejoImpl) GetRelease(owner, repo string, id int64) (*models.Release, error) {
+	r, _, err := p.client.GetRelease(owner, repo, id)
+	return r, err
+}
+
+func (p *forgejoImpl) CreateRelease(owner, repo string, opts forgejo_sdk.CreateReleaseOption) (*models.Release, error) {
+	r, _, err := p.client.CreateRelease(owner, repo, opts)
+	return r, err
+}
+
+func (p *forgejoImpl) UpdateRelease(owner, repo string, id int64, opts forgejo_sdk.EditReleaseOption) (*models.Release, error) {
+	r, _, err := p.client.EditRelease(owner, repo, id, opts)
+	return r, err
+}
+
+func (p *forgejoImpl) DeleteRelease(owner, repo string, id int64) error {
+	_, err := p.client.DeleteRelease(owner, repo, id)
+	return err
+}
+
+func (p *forgejoImpl) ListReleaseAttachments(owner, repo string, release int64, opts forgejo_sdk.ListReleaseAttachmentsOptions) ([]*models.Attachment, error) {
+	as, _, err := p.client.ListReleaseAttachments(owner, repo, release, opts)
+	return as, err
+}
+
+func (p *forgejoImpl) CreateReleaseAttachment(owner, repo string, release int64, file io.Reader, filename string) (*models.Attachment, error) {
+	a, _, err := p.client.CreateReleaseAttachment(owner, repo, release, file, filename)
+	return a, err
+}
+
+func (p *forgejoImpl) DeleteReleaseAttachment(owner, repo string, release, id int64) error {
+	_, err := p.client.DeleteReleaseAttachment(owner, repo, release, id)
+	return err
 }
 
 // Branch operations
@@ -193,9 +311,284 @@ func (p *forgejoImpl) DeleteBranch(owner, repo string, branch string) error {
 	return err
 }
 
+func (p *forgejoImpl) ListBranchProtections(owner, repo string, opts forgejo_sdk.ListBranchProtectionsOptions) ([]*models.BranchProtection, error) {
+	bps, _, err := p.client.ListBranchProtections(owner, repo, opts)
+	return bps, err
+}
+
+func (p *forgejoImpl) CreateBranchProtection(owner, repo string, opt models.CreateBranchProtectionOption) (*models.BranchProtection, error) {
+	bp, _, err := p.client.CreateBranchProtection(owner, repo, opt)
+	return bp, err
+}
+
+func (p *forgejoImpl) DeleteBranchProtection(owner, repo string, name string) error {
+	_, err := p.client.DeleteBranchProtection(owner, repo, name)
+	return err
+}
+
+// Issue assignees and pinning
+
+func (p *forgejoImpl) GetAssignees(owner, repo string) ([]*models.User, error) {
+	users, _, err := p.client.GetAssignees(owner, repo)
+	return users, err
+}
+
+func (p *forgejoImpl) PinIssue(owner, repo string, index int64) error {
+	_, err := p.client.PinIssue(owner, repo, index)
+	return err
+}
+
+func (p *forgejoImpl) UnpinIssue(owner, repo string, index int64) error {
+	_, err := p.client.UnpinIssue(owner, repo, index)
+	return err
+}
+
+// Milestone operations
+
+func (p *forgejoImpl) ListMilestones(owner, repo string, opts forgejo_sdk.ListMilestoneOption) ([]*models.Milestone, error) {
+	ms, _, err := p.client.ListRepoMilestones(owner, repo, opts)
+	return ms, err
+}
+
+func (p *forgejoImpl) GetMilestone(owner, repo string, id int64) (*models.Milestone, error) {
+	m, _, err := p.client.GetMilestone(owner, repo, id)
+	return m, err
+}
+
+func (p *forgejoImpl) GetMilestoneByName(owner, repo, name string) (*models.Milestone, error) {
+	m, _, err := p.client.GetMilestoneByName(owner, repo, name)
+	return m, err
+}
+
+func (p *forgejoImpl) CreateMilestone(owner, repo string, opts forgejo_sdk.CreateMilestoneOption) (*models.Milestone, error) {
+	m, _, err := p.client.CreateMilestone(owner, repo, opts)
+	return m, err
+}
+
+func (p *forgejoImpl) UpdateMilestone(owner, repo string, id int64, opts forgejo_sdk.EditMilestoneOption) (*models.Milestone, error) {
+	m, _, err := p.client.EditMilestone(owner, repo, id, opts)
+	return m, err
+}
+
+func (p *forgejoImpl) DeleteMilestone(owner, repo string, id int64) error {
+	_, err := p.client.DeleteMilestone(owner, repo, id)
+	return err
+}
+
 // User info
 
 func (p *forgejoImpl) GetMyUserInfo() (*models.User, error) {
 	user, _, err := p.client.GetMyUserInfo()
 	return user, err
+}
+
+// Organizations
+
+func (p *forgejoImpl) ListOrgs(opts forgejo_sdk.ListOrgsOptions) ([]*models.Organization, error) {
+	orgs, _, err := p.client.ListMyOrgs(opts)
+	return orgs, err
+}
+
+func (p *forgejoImpl) GetOrg(orgname string) (*models.Organization, error) {
+	org, _, err := p.client.GetOrg(orgname)
+	return org, err
+}
+
+func (p *forgejoImpl) CreateOrg(opts forgejo_sdk.CreateOrgOption) (*models.Organization, error) {
+	org, _, err := p.client.CreateOrg(opts)
+	return org, err
+}
+
+func (p *forgejoImpl) DeleteOrg(orgname string) error {
+	_, err := p.client.DeleteOrg(orgname)
+	return err
+}
+
+func (p *forgejoImpl) RenameOrg(orgname string, opts models.RenameOrgOption) error {
+	_, err := p.client.RenameOrg(orgname, opts)
+	return err
+}
+
+func (p *forgejoImpl) ListOrgRepos(org string, opts forgejo_sdk.ListOrgReposOptions) ([]*models.Repository, error) {
+	repos, _, err := p.client.ListOrgRepos(org, opts)
+	return repos, err
+}
+
+func (p *forgejoImpl) ListOrgTeams(org string, opts forgejo_sdk.ListTeamsOptions) ([]*models.Team, error) {
+	teams, _, err := p.client.ListOrgTeams(org, opts)
+	return teams, err
+}
+
+func (p *forgejoImpl) ListOrgMembers(org string, opts forgejo_sdk.ListOrgMembershipOption) ([]*models.User, error) {
+	members, _, err := p.client.ListOrgMembership(org, opts)
+	return members, err
+}
+
+func (p *forgejoImpl) ListTeamMembers(teamID int64, opts forgejo_sdk.ListTeamMembersOptions) ([]*models.User, error) {
+	members, _, err := p.client.ListTeamMembers(teamID, opts)
+	return members, err
+}
+
+func (p *forgejoImpl) AddTeamRepo(teamID int64, org, repo string) error {
+	_, err := p.client.AddTeamRepository(teamID, org, repo)
+	return err
+}
+
+// Wiki
+
+func (p *forgejoImpl) ListWikiPages(owner, repo string, opts forgejo_sdk.ListWikiPagesOption) ([]*models.WikiPageMetaData, error) {
+	pages, _, err := p.client.ListRepoWikiPages(owner, repo, opts)
+	return pages, err
+}
+
+func (p *forgejoImpl) GetWikiPage(owner, repo, pageName string) (*models.WikiPage, error) {
+	page, _, err := p.client.GetRepoWikiPage(owner, repo, pageName)
+	return page, err
+}
+
+func (p *forgejoImpl) CreateWikiPage(owner, repo string, opts models.CreateWikiPageOptions) (*models.WikiPage, error) {
+	page, _, err := p.client.CreateRepoWikiPage(owner, repo, opts)
+	return page, err
+}
+
+func (p *forgejoImpl) UpdateWikiPage(owner, repo, pageName string, opts models.CreateWikiPageOptions) (*models.WikiPage, error) {
+	page, _, err := p.client.EditRepoWikiPage(owner, repo, pageName, opts)
+	return page, err
+}
+
+func (p *forgejoImpl) DeleteWikiPage(owner, repo, pageName string) error {
+	_, err := p.client.DeleteRepoWikiPage(owner, repo, pageName)
+	return err
+}
+
+// Repository extras (mirror sync, git notes)
+
+func (p *forgejoImpl) MirrorSync(owner, repo string) error {
+	_, err := p.client.MirrorSync(owner, repo)
+	return err
+}
+
+func (p *forgejoImpl) SetNote(owner, repo, sha string, opts models.NoteOptions) (*models.Note, error) {
+	note, _, err := p.client.SetNote(owner, repo, sha, opts)
+	return note, err
+}
+
+func (p *forgejoImpl) GetNote(owner, repo, sha string) (*models.Note, error) {
+	note, _, err := p.client.GetNote(owner, repo, sha)
+	return note, err
+}
+
+// PR reviews
+
+func (p *forgejoImpl) CreatePullReview(owner, repo string, index int64, opts forgejo_sdk.CreatePullReviewOptions) (*models.PullReview, error) {
+	r, _, err := p.client.CreatePullReview(owner, repo, index, opts)
+	return r, err
+}
+
+func (p *forgejoImpl) SubmitPullReview(owner, repo string, index, id int64, opts forgejo_sdk.SubmitPullReviewOptions) (*models.PullReview, error) {
+	r, _, err := p.client.SubmitPullReview(owner, repo, index, id, opts)
+	return r, err
+}
+
+func (p *forgejoImpl) DismissPullReview(owner, repo string, index, id int64, opts models.DismissPullReviewOptions) error {
+	_, err := p.client.DismissPullReview(owner, repo, index, id, opts)
+	return err
+}
+
+func (p *forgejoImpl) UnDismissPullReview(owner, repo string, index, id int64) error {
+	_, err := p.client.UnDismissPullReview(owner, repo, index, id)
+	return err
+}
+
+func (p *forgejoImpl) CreateReviewRequests(owner, repo string, index int64, opts models.PullReviewRequestOptions) error {
+	_, err := p.client.CreateReviewRequests(owner, repo, index, opts)
+	return err
+}
+
+func (p *forgejoImpl) DeleteReviewRequests(owner, repo string, index int64, opts models.PullReviewRequestOptions) error {
+	_, err := p.client.DeleteReviewRequests(owner, repo, index, opts)
+	return err
+}
+
+// User (heatmap, follow)
+
+func (p *forgejoImpl) GetUserHeatmap(username string) ([]*models.UserHeatmapData, error) {
+	data, _, err := p.client.GetUserHeatmapData(username)
+	return data, err
+}
+
+func (p *forgejoImpl) FollowUser(target string) error {
+	_, err := p.client.Follow(target)
+	return err
+}
+
+func (p *forgejoImpl) UnfollowUser(target string) error {
+	_, err := p.client.Unfollow(target)
+	return err
+}
+
+func (p *forgejoImpl) ListMyFollowing(opts forgejo_sdk.ListFollowingOptions) ([]*models.User, error) {
+	users, _, err := p.client.ListMyFollowing(opts)
+	return users, err
+}
+
+// Blocks (user and org)
+
+func (p *forgejoImpl) BlockUser(username string) error {
+	_, err := p.client.BlockUser(username)
+	return err
+}
+
+func (p *forgejoImpl) UnblockUser(username string) error {
+	_, err := p.client.UnblockUser(username)
+	return err
+}
+
+func (p *forgejoImpl) ListBlockedUsers(opts forgejo_sdk.ListBlockedUsersOption) ([]*models.BlockedUser, error) {
+	users, _, err := p.client.ListBlockedUsers(opts)
+	return users, err
+}
+
+func (p *forgejoImpl) BlockOrgUser(org, username string) error {
+	_, err := p.client.BlockOrgUser(org, username)
+	return err
+}
+
+func (p *forgejoImpl) UnblockOrgUser(org, username string) error {
+	_, err := p.client.UnblockOrgUser(org, username)
+	return err
+}
+
+func (p *forgejoImpl) ListOrgBlockedUsers(org string, opts forgejo_sdk.ListBlockedUsersOption) ([]*models.BlockedUser, error) {
+	users, _, err := p.client.ListOrgBlockedUsers(org, opts)
+	return users, err
+}
+
+// Admin (cron)
+
+func (p *forgejoImpl) ListCronTasks(opts forgejo_sdk.ListCronTaskOptions) ([]*models.Cron, error) {
+	tasks, _, err := p.client.ListCronTasks(opts)
+	return tasks, err
+}
+
+func (p *forgejoImpl) RunCronTask(task string) error {
+	_, err := p.client.RunCronTasks(task)
+	return err
+}
+
+// Actions (repo secrets)
+
+func (p *forgejoImpl) ListRepoActionSecrets(owner, repo string, opts forgejo_sdk.ListRepoActionSecretOption) ([]*models.Secret, error) {
+	secrets, _, err := p.client.ListRepoActionSecret(owner, repo, opts)
+	return secrets, err
+}
+
+func (p *forgejoImpl) CreateRepoActionSecret(owner, repo string, opts forgejo_sdk.CreateSecretOption) error {
+	_, err := p.client.CreateRepoActionSecret(owner, repo, opts)
+	return err
+}
+
+func (p *forgejoImpl) DeleteRepoActionSecret(owner, repo, name string) error {
+	_, err := p.client.DeleteRepoActionSecret(owner, repo, name)
+	return err
 }

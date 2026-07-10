@@ -19,6 +19,11 @@ func Command() *cli.Command {
 			CloseCmd(),
 			CommentCmd(),
 			LabelCmd(),
+			UpdateCmd(),
+			CommitsCmd(),
+			FilesCmd(),
+			ReviewsCmd(),
+			ReviewCmd(),
 		},
 	}
 }

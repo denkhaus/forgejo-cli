@@ -15,6 +15,8 @@ func Command() *cli.Command {
 			ListCmd(),
 			CreateCmd(),
 			DeleteCmd(),
+			ProtectCmd(),
+			UnprotectCmd(),
 		},
 	}
 }

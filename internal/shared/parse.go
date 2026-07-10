@@ -6,6 +6,7 @@ package shared
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/urfave/cli/v3"
 )
@@ -13,6 +14,19 @@ import (
 // ParseIndex parses an issue/PR index from a string.
 func ParseIndex(s string) (int64, error) {
 	return strconv.ParseInt(s, 10, 64)
+}
+
+// ParseDate parses a date in common formats (date-only or RFC3339).
+func ParseDate(s string) (time.Time, error) {
+	if s == "" {
+		return time.Time{}, nil
+	}
+	for _, layout := range []string{time.RFC3339, "2006-01-02", "2006-01-02 15:04:05"} {
+		if t, err := time.Parse(layout, s); err == nil {
+			return t, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("invalid date format: %s (use YYYY-MM-DD or RFC3339)", s)
 }
 
 // CommandContext holds parsed command context information.
@@ -83,13 +97,4 @@ func getResourceType(cmd *cli.Command) string {
 	default:
 		return "resource"
 	}
-}
-
-// StringsToAny converts a string slice to []any.
-func StringsToAny(s []string) []any {
-	result := make([]any, len(s))
-	for i, v := range s {
-		result[i] = v
-	}
-	return result
 }

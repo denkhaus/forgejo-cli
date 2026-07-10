@@ -66,3 +66,59 @@ var NoHintsFlag = &cli.BoolFlag{
 	Name:  "no-hints",
 	Usage: "Disable hint output",
 }
+
+// DeepFlag shows full detail for a resource (e.g. dependency chains with states).
+var DeepFlag = &cli.BoolFlag{
+	Name:  "deep",
+	Usage: "Show full detail (e.g. dependency chain with issue states)",
+}
+
+// DryRunFlag previews what a write operation would do without performing it.
+var DryRunFlag = &cli.BoolFlag{
+	Name:  "dry-run",
+	Usage: "Preview the operation without making any changes",
+}
+
+// ConfirmFlag requires an interactive confirmation prompt before destructive actions.
+var ConfirmFlag = &cli.BoolFlag{
+	Name:  "confirm",
+	Usage: "Require interactive confirmation before running",
+}
+
+// YesFlag skips interactive confirmation prompts (auto-confirm).
+var YesFlag = &cli.BoolFlag{
+	Name:    "yes",
+	Aliases: []string{"y"},
+	Usage:   "Skip confirmation prompts (auto-confirm)",
+}
+
+// ProgressFlag shows progress feedback for long-running or bulk operations.
+var ProgressFlag = &cli.BoolFlag{
+	Name:  "progress",
+	Usage: "Show progress feedback for long-running operations",
+}
+
+// ColorFlag controls colored output: auto (default, TTY-aware), always, or never.
+var ColorFlag = &cli.StringFlag{
+	Name:  "color",
+	Usage: "Color output: auto, always, or never",
+	Value: "auto",
+}
+
+// LimitFlag returns the standard --limit flag with the given default value.
+func LimitFlag(def int) *cli.IntFlag {
+	return &cli.IntFlag{
+		Name:  "limit",
+		Usage: "Maximum number of results to list",
+		Value: def,
+	}
+}
+
+// PageFlag returns the standard --page flag (1-based).
+func PageFlag() *cli.IntFlag {
+	return &cli.IntFlag{
+		Name:  "page",
+		Usage: "Page number (1-based)",
+		Value: 1,
+	}
+}

@@ -18,6 +18,20 @@ var IssueFieldNames = map[string]string{
 	"body":   "Body",
 }
 
+// PRFieldNames maps PR field aliases to struct field names.
+var PRFieldNames = map[string]string{
+	"num":       "Num",
+	"title":     "Title",
+	"state":     "State",
+	"mergeable": "Mergeable",
+	"assignee":  "Assignee",
+	"milestone": "Milestone",
+	"labels":    "Labels",
+	"created":   "Created",
+	"updated":   "Updated",
+	"body":      "Body",
+}
+
 // FilterIssueFields filters issue list items to only include specified fields.
 func FilterIssueFields(issues []shared.IssueListItem, fields []string) []map[string]any {
 	result := make([]map[string]any, 0, len(issues))
@@ -28,6 +42,28 @@ func FilterIssueFields(issues []shared.IssueListItem, fields []string) []map[str
 
 		for _, field := range fields {
 			if fieldName, ok := IssueFieldNames[field]; ok {
+				f := v.FieldByName(fieldName)
+				if f.IsValid() {
+					filtered[field] = f.Interface()
+				}
+			}
+		}
+		result = append(result, filtered)
+	}
+
+	return result
+}
+
+// FilterPRFields filters PR list items to only include specified fields.
+func FilterPRFields(prs []shared.PRListItem, fields []string) []map[string]any {
+	result := make([]map[string]any, 0, len(prs))
+
+	for _, pr := range prs {
+		filtered := make(map[string]any)
+		v := reflect.ValueOf(pr)
+
+		for _, field := range fields {
+			if fieldName, ok := PRFieldNames[field]; ok {
 				f := v.FieldByName(fieldName)
 				if f.IsValid() {
 					filtered[field] = f.Interface()
