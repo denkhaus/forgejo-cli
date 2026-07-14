@@ -592,3 +592,15 @@ func (p *forgejoImpl) DeleteRepoActionSecret(owner, repo, name string) error {
 	_, err := p.client.DeleteRepoActionSecret(owner, repo, name)
 	return err
 }
+
+// Actions (runs)
+
+func (p *forgejoImpl) ListActionRuns(owner, repo string, opts forgejo_sdk.ListActionRunsOption) ([]*models.ActionRun, error) {
+	runs, _, err := p.client.ListActionRuns(owner, repo, opts)
+	return runs, err
+}
+
+func (p *forgejoImpl) GetActionRun(owner, repo string, runID int64) (*models.ActionRun, error) {
+	run, _, err := p.client.GetActionRun(owner, repo, runID)
+	return run, err
+}

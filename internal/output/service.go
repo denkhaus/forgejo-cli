@@ -58,6 +58,12 @@ type OutputService interface {
 	// PrintPRView prints a single PR view with format support
 	PrintPRView(pr shared.PRViewResponse) error
 
+	// PrintActionRuns prints a list of workflow runs (format-aware).
+	PrintActionRuns(runs []*models.ActionRun) error
+
+	// PrintActionRunView prints a single workflow run detail (format-aware).
+	PrintActionRunView(run shared.ActionRunViewResponse) error
+
 	// SetFormat sets the output format
 	SetFormat(f Format)
 

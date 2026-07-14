@@ -168,4 +168,8 @@ type ForgejoService interface {
 	ListRepoActionSecrets(owner, repo string, opts forgejo_sdk.ListRepoActionSecretOption) ([]*models.Secret, error)
 	CreateRepoActionSecret(owner, repo string, opts forgejo_sdk.CreateSecretOption) error
 	DeleteRepoActionSecret(owner, repo, name string) error
+
+	// Actions (runs)
+	ListActionRuns(owner, repo string, opts forgejo_sdk.ListActionRunsOption) ([]*models.ActionRun, error)
+	GetActionRun(owner, repo string, runID int64) (*models.ActionRun, error)
 }

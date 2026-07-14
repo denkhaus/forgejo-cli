@@ -617,6 +617,21 @@ func (mr *MockForgejoServiceMockRecorder) FollowUser(target any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FollowUser", reflect.TypeOf((*MockForgejoService)(nil).FollowUser), target)
 }
 
+// GetActionRun mocks base method.
+func (m *MockForgejoService) GetActionRun(owner, repo string, runID int64) (*models.ActionRun, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetActionRun", owner, repo, runID)
+	ret0, _ := ret[0].(*models.ActionRun)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetActionRun indicates an expected call of GetActionRun.
+func (mr *MockForgejoServiceMockRecorder) GetActionRun(owner, repo, runID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetActionRun", reflect.TypeOf((*MockForgejoService)(nil).GetActionRun), owner, repo, runID)
+}
+
 // GetAssignees mocks base method.
 func (m *MockForgejoService) GetAssignees(owner, repo string) ([]*models.User, error) {
 	m.ctrl.T.Helper()
@@ -885,6 +900,21 @@ func (m *MockForgejoService) GetWikiPage(owner, repo, pageName string) (*models.
 func (mr *MockForgejoServiceMockRecorder) GetWikiPage(owner, repo, pageName any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWikiPage", reflect.TypeOf((*MockForgejoService)(nil).GetWikiPage), owner, repo, pageName)
+}
+
+// ListActionRuns mocks base method.
+func (m *MockForgejoService) ListActionRuns(owner, repo string, opts forgejo.ListActionRunsOption) ([]*models.ActionRun, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListActionRuns", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.ActionRun)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListActionRuns indicates an expected call of ListActionRuns.
+func (mr *MockForgejoServiceMockRecorder) ListActionRuns(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListActionRuns", reflect.TypeOf((*MockForgejoService)(nil).ListActionRuns), owner, repo, opts)
 }
 
 // ListBlockedUsers mocks base method.
