@@ -30,9 +30,38 @@ cover:
     go test -short -coverprofile=coverage.out ./...
     go tool cover -func=coverage.out | tail -1
 
-# Run integration tests (requires Forgejo instance)
-test-integration:
+# Start the ephemeral Forgejo integration-test instance (docker compose)
+forgejo-up:
+    docker compose -f docker/forgejo/docker-compose.yml up -d
+
+# Provision the instance: admin user + ephemeral token -> build/itest.env
+forgejo-provision:
+    bash docker/forgejo/provision.sh
+
+# Run integration tests against the running instance (sources build/itest.env)
+forgejo-test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ ! -f build/itest.env ]; then
+        echo "build/itest.env missing — run 'just forgejo-up && just forgejo-provision' first" >&2
+        exit 1
+    fi
+    set -a; . ./build/itest.env; set +a
     go test -tags=integration ./tests/integration/...
+
+# Stop and wipe the ephemeral instance; remove the env file
+forgejo-down:
+    docker compose -f docker/forgejo/docker-compose.yml down -v
+    rm -f build/itest.env
+
+# Run the full integration suite against a fresh ephemeral Forgejo (up -> provision -> test -> down)
+test-integration:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    trap 'just forgejo-down' EXIT
+    just forgejo-up
+    just forgejo-provision
+    just forgejo-test
 
 # Run linter
 lint:

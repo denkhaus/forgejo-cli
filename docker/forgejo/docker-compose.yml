@@ -1,0 +1,36 @@
+# Ephemeral Forgejo instance for forgejo-cli integration tests.
+#
+# Matches the live instance version (15.0.3). Data lives in an anonymous volume
+# wiped by `docker compose down -v`, so every up->down cycle is a clean slate.
+# Config is supplied via FORGEJO__<section>__<key> env vars (see
+# research/forgejo-1503-provisioning.md, issue #35).
+name: forgejo-cli-itest
+
+services:
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:15.0.3
+    environment:
+      - USER_UID=1000
+      - USER_GID=1000
+      - FORGEJO__security__INSTALL_LOCK=true
+      - FORGEJO__security__PASSWORD_COMPLEXITY=off
+      - FORGEJO__database__DB_TYPE=sqlite3
+      - FORGEJO__server__ROOT_URL=http://127.0.0.1:${FORGEJO_PORT:-3000}
+      - FORGEJO__server__DOMAIN=127.0.0.1
+      - FORGEJO__service__DISABLE_REGISTRATION=true
+    ports:
+      - "127.0.0.1:${FORGEJO_PORT:-3000}:3000"
+    volumes:
+      - forgejo-data:/data
+    # Best-effort in-container healthcheck. The authoritative readiness gate is
+    # the host-side /api/healthz poll in docker/forgejo/provision.sh, so a
+    # missing curl/wget in the image does not block the flow.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
+
+volumes:
+  forgejo-data:

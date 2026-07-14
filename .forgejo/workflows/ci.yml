@@ -1,0 +1,49 @@
+# CI for forgejo-cli — Forgejo Actions (GitHub Actions-compatible).
+#
+#   checks     - vet + lint + unit tests (no docker)
+#   integration- full `just test-integration` against an ephemeral docker-compose Forgejo
+#
+# ASSUMPTIONS — verify against your runner, then adjust:
+#  * `runs-on: docker` matches a runner label with Docker available. Change to
+#    whatever your runner advertises (e.g. ubuntu-latest, or a custom label).
+#  * The integration job has direct Docker access, so `docker compose` and the
+#    127.0.0.1:3000 /api/healthz poll behave as they do locally. If your runner
+#    executes jobs INSIDE a container, adjust networking (host.docker.internal,
+#    a shared network, or job `services:`) accordingly.
+#  * `curl` is present on the runner image (provision.sh readiness poll).
+#  * `actions/setup-go`, `extractions/setup-just` are reachable (Forgejo proxies
+#    github.com actions by default); otherwise install `just`/Go another way.
+#
+# This file cannot be verified locally and needs a real-runner smoke test.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: extractions/setup-just@v2
+      - run: just vet
+      - run: just lint
+      - run: just test
+
+  integration:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: extractions/setup-just@v2
+      - run: just test-integration

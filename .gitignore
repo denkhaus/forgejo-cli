@@ -1,0 +1,2 @@
+# Local integration-test artifacts (build/itest.env holds an ephemeral API token)
+/build/
