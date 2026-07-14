@@ -4,6 +4,10 @@
       "path": ".",
     },
     {
+      "path": "../forgejo-sdk",
+      "name": "forgejo-sdk",
+    },
+    {
       "name": "knowledge-base",
       "path": "/home/denkhaus/dev/kb",
     },
