@@ -139,15 +139,15 @@ func TestFullLifecycle(t *testing.T) {
 		})
 
 		t.Run("add_dependency", func(t *testing.T) {
-			// Issue 2 depends on Issue 1 (using direct API call since CLI doesn't have deps add)
-			err := fixture.CreateIssueDependency(ctx, issue2Num, issue1Num)
+			// Issue 2 depends on Issue 1: issue deps add <issue> --depends-on <blocker>
+			_, err := fixture.Run(ctx, "issue", "deps", "add", fmt.Sprintf("%d", issue2Num), "--depends-on", fmt.Sprintf("%d", issue1Num))
 			require.NoError(t, err, "Failed to add dependency")
 			t.Logf("Issue #%d now depends on #%d", issue2Num, issue1Num)
 		})
 
 		t.Run("add_comment", func(t *testing.T) {
-			// issue comment <issue-number> --body <body>
-			output, err := fixture.Run(ctx, "issue", "comment", fmt.Sprintf("%d", issue1Num), "--body", "This is a test comment")
+			// issue comment add <issue-number> --body <body>
+			output, err := fixture.Run(ctx, "issue", "comment", "add", fmt.Sprintf("%d", issue1Num), "--body", "This is a test comment")
 			require.NoError(t, err, "Failed to add comment")
 			comment := ParseJSON[shared.CommentResponse](t, output)
 			require.NotZero(t, comment.ID, "Comment ID should not be zero")

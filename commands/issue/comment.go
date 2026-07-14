@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -73,7 +74,8 @@ func commentAddAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.Print(comment)
+	// Emit the canonical CommentResponse shape (consistent with `issue view`).
+	return outputSvc.Print(shared.MapComments([]*models.Comment{comment})[0])
 }
 
 func commentDeleteAction(ctx context.Context, cmd *cli.Command) error {
