@@ -2,6 +2,7 @@ package issue
 
 import (
 	"testing"
+	"time"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
@@ -651,5 +652,75 @@ func TestResolveLabelIDFromIssueOrRepo(t *testing.T) {
 
 		assert.NoError(t, err)
 		assert.Equal(t, int64(123), id)
+	})
+}
+
+// TestLabelOpsDoNotSendUpdatedTimestamp guards #37: label operations must leave
+// IssueLabelsOption.Updated zero so the server stamps it. Sending time.Now() is
+// rejected by Forgejo as "unallowed update date" under even ~1s of clock skew.
+func TestLabelOpsDoNotSendUpdatedTimestamp(t *testing.T) {
+	assertUpdatedZero := func(t *testing.T, opts models.IssueLabelsOption) {
+		t.Helper()
+		assert.True(t, time.Time(opts.Updated).IsZero(), "IssueLabelsOption.Updated must be zero (server stamps it); see #37")
+	}
+
+	t.Run("performSetLabels leaves Updated zero", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		mockSvc := mocks.NewMockForgejoService(ctrl)
+		mockOutput := mocks.NewMockOutputService(ctrl)
+
+		mockSvc.EXPECT().
+			ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			DoAndReturn(func(_, _ string, _ int64, opts models.IssueLabelsOption) ([]*models.Label, error) {
+				assertUpdatedZero(t, opts)
+				return []*models.Label{{ID: 1, Name: "bug"}}, nil
+			})
+		mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
+
+		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"bug"}, mockSvc, mockOutput)
+		assert.NoError(t, err)
+	})
+
+	t.Run("performBatchLabels add leaves Updated zero", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		mockSvc := mocks.NewMockForgejoService(ctrl)
+		mockOutput := mocks.NewMockOutputService(ctrl)
+
+		mockSvc.EXPECT().
+			GetIssue("owner", "repo", int64(42)).
+			Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "bug"}}}, nil)
+		mockSvc.EXPECT().
+			AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			DoAndReturn(func(_, _ string, _ int64, opts models.IssueLabelsOption) ([]*models.Label, error) {
+				assertUpdatedZero(t, opts)
+				return []*models.Label{{ID: 1, Name: "bug"}, {ID: 2, Name: "enhancement"}}, nil
+			})
+		mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
+
+		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "enhancement", "", mockSvc, mockOutput)
+		assert.NoError(t, err)
+	})
+
+	t.Run("performAtomicTransition leaves Updated zero", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		mockSvc := mocks.NewMockForgejoService(ctrl)
+		mockOutput := mocks.NewMockOutputService(ctrl)
+
+		mockSvc.EXPECT().
+			GetIssue("owner", "repo", int64(42)).
+			Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "in-review"}}}, nil)
+		mockSvc.EXPECT().
+			ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			DoAndReturn(func(_, _ string, _ int64, opts models.IssueLabelsOption) ([]*models.Label, error) {
+				assertUpdatedZero(t, opts)
+				return []*models.Label{{ID: 2, Name: "ready-to-merge"}}, nil
+			})
+		mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
+
+		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "in-review", "ready-to-merge", mockSvc, mockOutput)
+		assert.NoError(t, err)
 	})
 }

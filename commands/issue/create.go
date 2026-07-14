@@ -3,8 +3,10 @@ package issue
 import (
 	"context"
 	"os"
+	"strings"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -72,23 +74,46 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("title is required (use --title or --interactive)", 1)
 	}
 
+	var labels []string
+	if l := cmd.String("label"); l != "" {
+		labels = strings.Split(l, ",")
+	}
+
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performCreate(cmd, owner, repo, title, body, labels, cmd.String("assignee"), forgejoSvc, outputSvc)
+}
+
+// performCreate creates an issue on the given repository and applies any
+// requested labels (#36: the --label flag was previously ignored).
+func performCreate(_ *cli.Command, owner, repo, title, body string, labels []string, assignee string, svc shared.ForgejoService, out output.OutputService) error {
 	opts := forgejo_sdk.CreateIssueOption{
 		Title: title,
 		Body:  body,
 	}
 
-	if assignee := cmd.String("assignee"); assignee != "" {
+	if assignee != "" {
 		opts.Assignees = []string{assignee}
 	}
 
-	issue, err := forgejoSvc.CreateIssue(owner, repo, opts)
+	issue, err := svc.CreateIssue(owner, repo, opts)
 	if err != nil {
-		outputSvc.PrintError(err)
+		out.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.Print(issue)
+	// CreateIssueOption has no Labels field, so apply labels in a second call.
+	// Updated is intentionally left zero — the server stamps it (#37).
+	if len(labels) > 0 {
+		issue.Labels, err = svc.AddIssueLabels(owner, repo, issue.Index, models.IssueLabelsOption{
+			Labels: shared.ToAny(labels),
+		})
+		if err != nil {
+			out.PrintError(err)
+			return cli.Exit("", 1)
+		}
+	}
+
+	return out.Print(issue)
 }

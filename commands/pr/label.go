@@ -5,13 +5,11 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
-	"github.com/go-openapi/strfmt"
 	"github.com/urfave/cli/v3"
 )
 
@@ -106,8 +104,7 @@ func parseIndexes(args []string) ([]int64, error) {
 // performSetLabels performs the set labels operation.
 func performSetLabels(_ *cli.Command, indexes []int64, owner, repo string, labels []string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
 	opts := models.IssueLabelsOption{
-		Labels:  shared.ToAny(labels),
-		Updated: strfmt.DateTime(time.Now()),
+		Labels: shared.ToAny(labels),
 	}
 
 	results := make([]shared.LabelOperationResponse, 0, len(indexes))
@@ -146,8 +143,7 @@ func performAtomicTransition(_ *cli.Command, indexes []int64, owner, repo, fromL
 
 		// Replace all labels
 		opts := models.IssueLabelsOption{
-			Labels:  shared.ToAny(newLabels),
-			Updated: strfmt.DateTime(time.Now()),
+			Labels: shared.ToAny(newLabels),
 		}
 		result, err := forgejoSvc.ReplaceIssueLabels(owner, repo, index, opts)
 		if err != nil {
@@ -195,8 +191,7 @@ func performBatchLabels(_ *cli.Command, indexes []int64, owner, repo, addLabelsS
 			}
 
 			opts := models.IssueLabelsOption{
-				Labels:  shared.ToAny(currentLabels),
-				Updated: strfmt.DateTime(time.Now()),
+				Labels: shared.ToAny(currentLabels),
 			}
 			pr.Labels, err = forgejoSvc.AddIssueLabels(owner, repo, index, opts)
 			if err != nil {
