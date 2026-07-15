@@ -36,6 +36,18 @@ linters:
           - revive
         text: "stutters"
 
+      # shared is an established utility-package convention (see parse.go)
+      - path: internal/shared/
+        linters:
+          - revive
+        text: "avoid meaningless package names"
+
+      # commands/user intentionally shadows stdlib os/user (command group name)
+      - path: commands/user/
+        linters:
+          - revive
+        text: "avoid package names that conflict"
+
 formatters:
   enable:
     - gofmt
