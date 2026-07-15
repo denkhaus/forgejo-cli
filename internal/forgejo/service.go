@@ -626,3 +626,65 @@ func (p *forgejoImpl) GetRepoRunnerRegistrationToken(owner, repo string) (*model
 	token, _, err := p.client.GetRepoRunnerRegistrationToken(owner, repo)
 	return token, err
 }
+
+// Actions (org scope)
+
+func (p *forgejoImpl) ListOrgActionSecrets(org string, opts forgejo_sdk.ListOrgActionSecretOption) ([]*models.Secret, error) {
+	secrets, _, err := p.client.ListOrgActionSecret(org, opts)
+	return secrets, err
+}
+
+func (p *forgejoImpl) CreateOrgActionSecret(org string, opts forgejo_sdk.CreateSecretOption) error {
+	_, err := p.client.CreateOrgActionSecret(org, opts)
+	return err
+}
+
+func (p *forgejoImpl) DeleteOrgActionSecret(org, name string) error {
+	_, err := p.client.DeleteOrgActionSecret(org, name)
+	return err
+}
+
+func (p *forgejoImpl) ListOrgActionVariables(org string, opts forgejo_sdk.ListOrgActionVariablesOption) ([]*models.ActionVariable, error) {
+	vars, _, err := p.client.ListOrgActionVariables(org, opts)
+	return vars, err
+}
+
+func (p *forgejoImpl) GetOrgActionVariable(org, name string) (*models.ActionVariable, error) {
+	v, _, err := p.client.GetOrgActionVariable(org, name)
+	return v, err
+}
+
+func (p *forgejoImpl) CreateOrgActionVariable(org, name string, opts models.CreateVariableOption) error {
+	_, err := p.client.CreateOrgActionVariable(org, name, opts)
+	return err
+}
+
+func (p *forgejoImpl) DeleteOrgActionVariable(org, name string) error {
+	_, err := p.client.DeleteOrgActionVariable(org, name)
+	return err
+}
+
+func (p *forgejoImpl) ListOrgRunners(org string, opts forgejo_sdk.ListActionRunnersOption) ([]*models.ActionRunner, error) {
+	runners, _, err := p.client.ListOrgRunners(org, opts)
+	return runners, err
+}
+
+func (p *forgejoImpl) GetOrgRunner(org string, runnerID int64) (*models.ActionRunner, error) {
+	runner, _, err := p.client.GetOrgRunner(org, runnerID)
+	return runner, err
+}
+
+func (p *forgejoImpl) DeleteOrgRunner(org string, runnerID int64) error {
+	_, err := p.client.DeleteOrgRunner(org, runnerID)
+	return err
+}
+
+func (p *forgejoImpl) GetOrgRunnerRegistrationToken(org string) (*models.RegistrationToken, error) {
+	token, _, err := p.client.GetOrgRunnerRegistrationToken(org)
+	return token, err
+}
+
+func (p *forgejoImpl) SearchOrgRunnerJobs(org string, opts forgejo_sdk.SearchOrgRunnerJobsOption) ([]*models.ActionRunJob, error) {
+	jobs, _, err := p.client.SearchOrgRunnerJobs(org, opts)
+	return jobs, err
+}

@@ -260,6 +260,34 @@ func (mr *MockForgejoServiceMockRecorder) CreateOrg(opts any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateOrg", reflect.TypeOf((*MockForgejoService)(nil).CreateOrg), opts)
 }
 
+// CreateOrgActionSecret mocks base method.
+func (m *MockForgejoService) CreateOrgActionSecret(org string, opts forgejo.CreateSecretOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateOrgActionSecret", org, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateOrgActionSecret indicates an expected call of CreateOrgActionSecret.
+func (mr *MockForgejoServiceMockRecorder) CreateOrgActionSecret(org, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateOrgActionSecret", reflect.TypeOf((*MockForgejoService)(nil).CreateOrgActionSecret), org, opts)
+}
+
+// CreateOrgActionVariable mocks base method.
+func (m *MockForgejoService) CreateOrgActionVariable(org, name string, opts models.CreateVariableOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateOrgActionVariable", org, name, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateOrgActionVariable indicates an expected call of CreateOrgActionVariable.
+func (mr *MockForgejoServiceMockRecorder) CreateOrgActionVariable(org, name, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateOrgActionVariable", reflect.TypeOf((*MockForgejoService)(nil).CreateOrgActionVariable), org, name, opts)
+}
+
 // CreatePullRequest mocks base method.
 func (m *MockForgejoService) CreatePullRequest(owner, repo string, opts forgejo.CreatePullRequestOption) (*models.PullRequest, error) {
 	m.ctrl.T.Helper()
@@ -475,6 +503,48 @@ func (m *MockForgejoService) DeleteOrg(orgname string) error {
 func (mr *MockForgejoServiceMockRecorder) DeleteOrg(orgname any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrg", reflect.TypeOf((*MockForgejoService)(nil).DeleteOrg), orgname)
+}
+
+// DeleteOrgActionSecret mocks base method.
+func (m *MockForgejoService) DeleteOrgActionSecret(org, name string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteOrgActionSecret", org, name)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteOrgActionSecret indicates an expected call of DeleteOrgActionSecret.
+func (mr *MockForgejoServiceMockRecorder) DeleteOrgActionSecret(org, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrgActionSecret", reflect.TypeOf((*MockForgejoService)(nil).DeleteOrgActionSecret), org, name)
+}
+
+// DeleteOrgActionVariable mocks base method.
+func (m *MockForgejoService) DeleteOrgActionVariable(org, name string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteOrgActionVariable", org, name)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteOrgActionVariable indicates an expected call of DeleteOrgActionVariable.
+func (mr *MockForgejoServiceMockRecorder) DeleteOrgActionVariable(org, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrgActionVariable", reflect.TypeOf((*MockForgejoService)(nil).DeleteOrgActionVariable), org, name)
+}
+
+// DeleteOrgRunner mocks base method.
+func (m *MockForgejoService) DeleteOrgRunner(org string, runnerID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteOrgRunner", org, runnerID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteOrgRunner indicates an expected call of DeleteOrgRunner.
+func (mr *MockForgejoServiceMockRecorder) DeleteOrgRunner(org, runnerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteOrgRunner", reflect.TypeOf((*MockForgejoService)(nil).DeleteOrgRunner), org, runnerID)
 }
 
 // DeleteRelease mocks base method.
@@ -779,6 +849,51 @@ func (m *MockForgejoService) GetOrg(orgname string) (*models.Organization, error
 func (mr *MockForgejoServiceMockRecorder) GetOrg(orgname any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrg", reflect.TypeOf((*MockForgejoService)(nil).GetOrg), orgname)
+}
+
+// GetOrgActionVariable mocks base method.
+func (m *MockForgejoService) GetOrgActionVariable(org, name string) (*models.ActionVariable, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrgActionVariable", org, name)
+	ret0, _ := ret[0].(*models.ActionVariable)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrgActionVariable indicates an expected call of GetOrgActionVariable.
+func (mr *MockForgejoServiceMockRecorder) GetOrgActionVariable(org, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgActionVariable", reflect.TypeOf((*MockForgejoService)(nil).GetOrgActionVariable), org, name)
+}
+
+// GetOrgRunner mocks base method.
+func (m *MockForgejoService) GetOrgRunner(org string, runnerID int64) (*models.ActionRunner, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrgRunner", org, runnerID)
+	ret0, _ := ret[0].(*models.ActionRunner)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrgRunner indicates an expected call of GetOrgRunner.
+func (mr *MockForgejoServiceMockRecorder) GetOrgRunner(org, runnerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgRunner", reflect.TypeOf((*MockForgejoService)(nil).GetOrgRunner), org, runnerID)
+}
+
+// GetOrgRunnerRegistrationToken mocks base method.
+func (m *MockForgejoService) GetOrgRunnerRegistrationToken(org string) (*models.RegistrationToken, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOrgRunnerRegistrationToken", org)
+	ret0, _ := ret[0].(*models.RegistrationToken)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOrgRunnerRegistrationToken indicates an expected call of GetOrgRunnerRegistrationToken.
+func (mr *MockForgejoServiceMockRecorder) GetOrgRunnerRegistrationToken(org any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrgRunnerRegistrationToken", reflect.TypeOf((*MockForgejoService)(nil).GetOrgRunnerRegistrationToken), org)
 }
 
 // GetPRDetailed mocks base method.
@@ -1126,6 +1241,36 @@ func (mr *MockForgejoServiceMockRecorder) ListMyFollowing(opts any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListMyFollowing", reflect.TypeOf((*MockForgejoService)(nil).ListMyFollowing), opts)
 }
 
+// ListOrgActionSecrets mocks base method.
+func (m *MockForgejoService) ListOrgActionSecrets(org string, opts forgejo.ListOrgActionSecretOption) ([]*models.Secret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOrgActionSecrets", org, opts)
+	ret0, _ := ret[0].([]*models.Secret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgActionSecrets indicates an expected call of ListOrgActionSecrets.
+func (mr *MockForgejoServiceMockRecorder) ListOrgActionSecrets(org, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgActionSecrets", reflect.TypeOf((*MockForgejoService)(nil).ListOrgActionSecrets), org, opts)
+}
+
+// ListOrgActionVariables mocks base method.
+func (m *MockForgejoService) ListOrgActionVariables(org string, opts forgejo.ListOrgActionVariablesOption) ([]*models.ActionVariable, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOrgActionVariables", org, opts)
+	ret0, _ := ret[0].([]*models.ActionVariable)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgActionVariables indicates an expected call of ListOrgActionVariables.
+func (mr *MockForgejoServiceMockRecorder) ListOrgActionVariables(org, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgActionVariables", reflect.TypeOf((*MockForgejoService)(nil).ListOrgActionVariables), org, opts)
+}
+
 // ListOrgBlockedUsers mocks base method.
 func (m *MockForgejoService) ListOrgBlockedUsers(org string, opts forgejo.ListBlockedUsersOption) ([]*models.BlockedUser, error) {
 	m.ctrl.T.Helper()
@@ -1169,6 +1314,21 @@ func (m *MockForgejoService) ListOrgRepos(org string, opts forgejo.ListOrgReposO
 func (mr *MockForgejoServiceMockRecorder) ListOrgRepos(org, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgRepos", reflect.TypeOf((*MockForgejoService)(nil).ListOrgRepos), org, opts)
+}
+
+// ListOrgRunners mocks base method.
+func (m *MockForgejoService) ListOrgRunners(org string, opts forgejo.ListActionRunnersOption) ([]*models.ActionRunner, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOrgRunners", org, opts)
+	ret0, _ := ret[0].([]*models.ActionRunner)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOrgRunners indicates an expected call of ListOrgRunners.
+func (mr *MockForgejoServiceMockRecorder) ListOrgRunners(org, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOrgRunners", reflect.TypeOf((*MockForgejoService)(nil).ListOrgRunners), org, opts)
 }
 
 // ListOrgTeams mocks base method.
@@ -1508,6 +1668,21 @@ func (m *MockForgejoService) RunCronTask(task string) error {
 func (mr *MockForgejoServiceMockRecorder) RunCronTask(task any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunCronTask", reflect.TypeOf((*MockForgejoService)(nil).RunCronTask), task)
+}
+
+// SearchOrgRunnerJobs mocks base method.
+func (m *MockForgejoService) SearchOrgRunnerJobs(org string, opts forgejo.SearchOrgRunnerJobsOption) ([]*models.ActionRunJob, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SearchOrgRunnerJobs", org, opts)
+	ret0, _ := ret[0].([]*models.ActionRunJob)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SearchOrgRunnerJobs indicates an expected call of SearchOrgRunnerJobs.
+func (mr *MockForgejoServiceMockRecorder) SearchOrgRunnerJobs(org, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchOrgRunnerJobs", reflect.TypeOf((*MockForgejoService)(nil).SearchOrgRunnerJobs), org, opts)
 }
 
 // SearchRepos mocks base method.

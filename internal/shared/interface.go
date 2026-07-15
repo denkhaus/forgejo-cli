@@ -178,4 +178,18 @@ type ForgejoService interface {
 	GetRepoRunner(owner, repo string, runnerID int64) (*models.ActionRunner, error)
 	DeleteRepoRunner(owner, repo string, runnerID int64) error
 	GetRepoRunnerRegistrationToken(owner, repo string) (*models.RegistrationToken, error)
+
+	// Actions (org scope) — surface per decision #45 (Option A)
+	ListOrgActionSecrets(org string, opts forgejo_sdk.ListOrgActionSecretOption) ([]*models.Secret, error)
+	CreateOrgActionSecret(org string, opts forgejo_sdk.CreateSecretOption) error
+	DeleteOrgActionSecret(org, name string) error
+	ListOrgActionVariables(org string, opts forgejo_sdk.ListOrgActionVariablesOption) ([]*models.ActionVariable, error)
+	GetOrgActionVariable(org, name string) (*models.ActionVariable, error)
+	CreateOrgActionVariable(org, name string, opts models.CreateVariableOption) error
+	DeleteOrgActionVariable(org, name string) error
+	ListOrgRunners(org string, opts forgejo_sdk.ListActionRunnersOption) ([]*models.ActionRunner, error)
+	GetOrgRunner(org string, runnerID int64) (*models.ActionRunner, error)
+	DeleteOrgRunner(org string, runnerID int64) error
+	GetOrgRunnerRegistrationToken(org string) (*models.RegistrationToken, error)
+	SearchOrgRunnerJobs(org string, opts forgejo_sdk.SearchOrgRunnerJobsOption) ([]*models.ActionRunJob, error)
 }

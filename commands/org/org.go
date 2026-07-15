@@ -27,6 +27,7 @@ func Command() *cli.Command {
 			ReposCmd(),
 			MembersCmd(),
 			TeamsCmd(),
+			ActionsCmd(),
 		},
 	}
 }
