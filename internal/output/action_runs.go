@@ -75,9 +75,9 @@ func (p *outputImpl) formatActionRunLine(r shared.ActionRunListItem, fields []st
 	var parts []string
 	for _, f := range fields {
 		switch f {
-		case "num":
+		case "num": //nolint:goconst // --fields selector shared across output mappers
 			parts = append(parts, strconv.FormatInt(r.Num, 10))
-		case "title":
+		case "title": //nolint:goconst // --fields selector shared across output mappers
 			parts = append(parts, r.Title)
 		case "status":
 			parts = append(parts, r.Status)
