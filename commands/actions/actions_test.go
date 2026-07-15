@@ -10,7 +10,7 @@ import (
 func TestActionsCommand(t *testing.T) {
 	cmd := Command()
 	assert.Equal(t, "actions", cmd.Name)
-	assert.Len(t, cmd.Commands, 4)
+	assert.Len(t, cmd.Commands, 5)
 
 	names := map[string]bool{}
 	for _, sub := range cmd.Commands {
@@ -20,6 +20,7 @@ func TestActionsCommand(t *testing.T) {
 	assert.True(t, names["secret-set"])
 	assert.True(t, names["secret-delete"])
 	assert.True(t, names["runs"])
+	assert.True(t, names["runners"])
 
 	// runs subgroup exposes list + view
 	var runs *cli.Command
@@ -35,4 +36,21 @@ func TestActionsCommand(t *testing.T) {
 	}
 	assert.True(t, runSub["list"])
 	assert.True(t, runSub["view"])
+
+	// runners subgroup exposes list + view + delete + registration-token (#46)
+	var runners *cli.Command
+	for _, sub := range cmd.Commands {
+		if sub.Name == "runners" {
+			runners = sub
+		}
+	}
+	assert.NotNil(t, runners)
+	runnerSub := map[string]bool{}
+	for _, sub := range runners.Commands {
+		runnerSub[sub.Name] = true
+	}
+	assert.True(t, runnerSub["list"])
+	assert.True(t, runnerSub["view"])
+	assert.True(t, runnerSub["delete"])
+	assert.True(t, runnerSub["registration-token"])
 }

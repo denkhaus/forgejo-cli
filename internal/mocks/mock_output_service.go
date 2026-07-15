@@ -98,6 +98,34 @@ func (mr *MockOutputServiceMockRecorder) PrintActionRunView(run any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintActionRunView", reflect.TypeOf((*MockOutputService)(nil).PrintActionRunView), run)
 }
 
+// PrintActionRunnerView mocks base method.
+func (m *MockOutputService) PrintActionRunnerView(runner shared.ActionRunnerViewResponse) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PrintActionRunnerView", runner)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PrintActionRunnerView indicates an expected call of PrintActionRunnerView.
+func (mr *MockOutputServiceMockRecorder) PrintActionRunnerView(runner any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintActionRunnerView", reflect.TypeOf((*MockOutputService)(nil).PrintActionRunnerView), runner)
+}
+
+// PrintActionRunners mocks base method.
+func (m *MockOutputService) PrintActionRunners(runners []*models.ActionRunner) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PrintActionRunners", runners)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PrintActionRunners indicates an expected call of PrintActionRunners.
+func (mr *MockOutputServiceMockRecorder) PrintActionRunners(runners any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintActionRunners", reflect.TypeOf((*MockOutputService)(nil).PrintActionRunners), runners)
+}
+
 // PrintActionRuns mocks base method.
 func (m *MockOutputService) PrintActionRuns(runs []*models.ActionRun) error {
 	m.ctrl.T.Helper()
@@ -236,6 +264,20 @@ func (m *MockOutputService) PrintPullRequests(prs []*models.PullRequest) error {
 func (mr *MockOutputServiceMockRecorder) PrintPullRequests(prs any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintPullRequests", reflect.TypeOf((*MockOutputService)(nil).PrintPullRequests), prs)
+}
+
+// PrintRegistrationToken mocks base method.
+func (m *MockOutputService) PrintRegistrationToken(token *models.RegistrationToken) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PrintRegistrationToken", token)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PrintRegistrationToken indicates an expected call of PrintRegistrationToken.
+func (mr *MockOutputServiceMockRecorder) PrintRegistrationToken(token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintRegistrationToken", reflect.TypeOf((*MockOutputService)(nil).PrintRegistrationToken), token)
 }
 
 // PrintReleases mocks base method.

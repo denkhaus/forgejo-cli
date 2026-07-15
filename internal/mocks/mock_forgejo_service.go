@@ -547,6 +547,20 @@ func (mr *MockForgejoServiceMockRecorder) DeleteRepoLabel(owner, repo, id any) *
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepoLabel", reflect.TypeOf((*MockForgejoService)(nil).DeleteRepoLabel), owner, repo, id)
 }
 
+// DeleteRepoRunner mocks base method.
+func (m *MockForgejoService) DeleteRepoRunner(owner, repo string, runnerID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteRepoRunner", owner, repo, runnerID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteRepoRunner indicates an expected call of DeleteRepoRunner.
+func (mr *MockForgejoServiceMockRecorder) DeleteRepoRunner(owner, repo, runnerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepoRunner", reflect.TypeOf((*MockForgejoService)(nil).DeleteRepoRunner), owner, repo, runnerID)
+}
+
 // DeleteRepoTopic mocks base method.
 func (m *MockForgejoService) DeleteRepoTopic(owner, repo, topic string) error {
 	m.ctrl.T.Helper()
@@ -855,6 +869,36 @@ func (m *MockForgejoService) GetRepoLabel(owner, repo string, id int64) (*models
 func (mr *MockForgejoServiceMockRecorder) GetRepoLabel(owner, repo, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepoLabel", reflect.TypeOf((*MockForgejoService)(nil).GetRepoLabel), owner, repo, id)
+}
+
+// GetRepoRunner mocks base method.
+func (m *MockForgejoService) GetRepoRunner(owner, repo string, runnerID int64) (*models.ActionRunner, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetRepoRunner", owner, repo, runnerID)
+	ret0, _ := ret[0].(*models.ActionRunner)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetRepoRunner indicates an expected call of GetRepoRunner.
+func (mr *MockForgejoServiceMockRecorder) GetRepoRunner(owner, repo, runnerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepoRunner", reflect.TypeOf((*MockForgejoService)(nil).GetRepoRunner), owner, repo, runnerID)
+}
+
+// GetRepoRunnerRegistrationToken mocks base method.
+func (m *MockForgejoService) GetRepoRunnerRegistrationToken(owner, repo string) (*models.RegistrationToken, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetRepoRunnerRegistrationToken", owner, repo)
+	ret0, _ := ret[0].(*models.RegistrationToken)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetRepoRunnerRegistrationToken indicates an expected call of GetRepoRunnerRegistrationToken.
+func (mr *MockForgejoServiceMockRecorder) GetRepoRunnerRegistrationToken(owner, repo any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepoRunnerRegistrationToken", reflect.TypeOf((*MockForgejoService)(nil).GetRepoRunnerRegistrationToken), owner, repo)
 }
 
 // GetReviewSummary mocks base method.
@@ -1275,6 +1319,21 @@ func (m *MockForgejoService) ListRepoLabels(owner, repo string, opts forgejo.Lis
 func (mr *MockForgejoServiceMockRecorder) ListRepoLabels(owner, repo, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRepoLabels", reflect.TypeOf((*MockForgejoService)(nil).ListRepoLabels), owner, repo, opts)
+}
+
+// ListRepoRunners mocks base method.
+func (m *MockForgejoService) ListRepoRunners(owner, repo string, opts forgejo.ListActionRunnersOption) ([]*models.ActionRunner, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRepoRunners", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.ActionRunner)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRepoRunners indicates an expected call of ListRepoRunners.
+func (mr *MockForgejoServiceMockRecorder) ListRepoRunners(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRepoRunners", reflect.TypeOf((*MockForgejoService)(nil).ListRepoRunners), owner, repo, opts)
 }
 
 // ListRepoTopics mocks base method.

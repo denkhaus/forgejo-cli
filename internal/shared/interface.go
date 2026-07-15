@@ -172,4 +172,10 @@ type ForgejoService interface {
 	// Actions (runs)
 	ListActionRuns(owner, repo string, opts forgejo_sdk.ListActionRunsOption) ([]*models.ActionRun, error)
 	GetActionRun(owner, repo string, runID int64) (*models.ActionRun, error)
+
+	// Actions (runners) — repo scope; surface per decision #46
+	ListRepoRunners(owner, repo string, opts forgejo_sdk.ListActionRunnersOption) ([]*models.ActionRunner, error)
+	GetRepoRunner(owner, repo string, runnerID int64) (*models.ActionRunner, error)
+	DeleteRepoRunner(owner, repo string, runnerID int64) error
+	GetRepoRunnerRegistrationToken(owner, repo string) (*models.RegistrationToken, error)
 }

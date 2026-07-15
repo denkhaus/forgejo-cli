@@ -64,6 +64,15 @@ type OutputService interface {
 	// PrintActionRunView prints a single workflow run detail (format-aware).
 	PrintActionRunView(run shared.ActionRunViewResponse) error
 
+	// PrintActionRunners prints a list of action runners (format-aware).
+	PrintActionRunners(runners []*models.ActionRunner) error
+
+	// PrintActionRunnerView prints a single runner detail (format-aware).
+	PrintActionRunnerView(runner shared.ActionRunnerViewResponse) error
+
+	// PrintRegistrationToken prints a runner registration token (format-aware).
+	PrintRegistrationToken(token *models.RegistrationToken) error
+
 	// SetFormat sets the output format
 	SetFormat(f Format)
 

@@ -604,3 +604,25 @@ func (p *forgejoImpl) GetActionRun(owner, repo string, runID int64) (*models.Act
 	run, _, err := p.client.GetActionRun(owner, repo, runID)
 	return run, err
 }
+
+// Actions (runners)
+
+func (p *forgejoImpl) ListRepoRunners(owner, repo string, opts forgejo_sdk.ListActionRunnersOption) ([]*models.ActionRunner, error) {
+	runners, _, err := p.client.ListRepoRunners(owner, repo, opts)
+	return runners, err
+}
+
+func (p *forgejoImpl) GetRepoRunner(owner, repo string, runnerID int64) (*models.ActionRunner, error) {
+	runner, _, err := p.client.GetRepoRunner(owner, repo, runnerID)
+	return runner, err
+}
+
+func (p *forgejoImpl) DeleteRepoRunner(owner, repo string, runnerID int64) error {
+	_, err := p.client.DeleteRepoRunner(owner, repo, runnerID)
+	return err
+}
+
+func (p *forgejoImpl) GetRepoRunnerRegistrationToken(owner, repo string) (*models.RegistrationToken, error) {
+	token, _, err := p.client.GetRepoRunnerRegistrationToken(owner, repo)
+	return token, err
+}

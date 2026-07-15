@@ -16,12 +16,13 @@ import (
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "actions",
-		Usage: "Manage repository Actions (secrets, runs)",
+		Usage: "Manage repository Actions (secrets, runs, runners)",
 		Commands: []*cli.Command{
 			secretListCmd(),
 			secretSetCmd(),
 			secretDeleteCmd(),
 			runsCmd(),
+			runnersCmd(),
 		},
 	}
 }
