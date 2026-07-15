@@ -5,6 +5,8 @@
 #   just test        - Run all tests
 #   just lint        - Run linter
 #   just clean       - Clean Go build cache
+#   just fmt-check   - Check formatting without modifying files
+#   just check-fast  - Fast non-mutating checks (vet + fmt-check)
 
 # Default: build and install to GOBIN
 default: build
@@ -75,9 +77,16 @@ clean:
 fmt:
     go fmt ./...
 
+# Check formatting without modifying files (fails if any Go file is not gofmt-formatted)
+fmt-check:
+    test -z "$(gofmt -l $(find . -type f -name '*.go' -not -path '*/.*/*'))"
+
 # Run go vet
 vet:
     go vet ./...
 
 # Run all checks (lint, vet, test)
 check: lint vet test
+
+# Run fast, non-mutating checks (vet + fmt-check) — intended for a pre-commit hook
+check-fast: vet fmt-check

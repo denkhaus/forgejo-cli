@@ -10,11 +10,11 @@ import (
 // Mirrors IssueListItem. Field selection for table output lives in
 // internal/output (ActionRunFieldNames).
 type ActionRunListItem struct {
-	Num      int64  `json:"num"`      // run number (index_in_repo)
+	Num      int64  `json:"num"` // run number (index_in_repo)
 	Title    string `json:"title"`
 	Workflow string `json:"workflow"` // workflow file
 	Event    string `json:"event"`
-	Ref      string `json:"ref"`      // pretty ref (branch/tag)
+	Ref      string `json:"ref"` // pretty ref (branch/tag)
 	Status   string `json:"status"`
 	Duration string `json:"duration,omitempty"`
 	Trigger  string `json:"trigger,omitempty"` // trigger user
