@@ -688,3 +688,65 @@ func (p *forgejoImpl) SearchOrgRunnerJobs(org string, opts forgejo_sdk.SearchOrg
 	jobs, _, err := p.client.SearchOrgRunnerJobs(org, opts)
 	return jobs, err
 }
+
+// Actions (user scope)
+
+func (p *forgejoImpl) ListUserActionSecrets(opts forgejo_sdk.ListUserActionSecretOption) ([]*models.Secret, error) {
+	secrets, _, err := p.client.ListUserActionSecret(opts)
+	return secrets, err
+}
+
+func (p *forgejoImpl) CreateUserActionSecret(opts forgejo_sdk.CreateSecretOption) error {
+	_, err := p.client.CreateUserActionSecret(opts)
+	return err
+}
+
+func (p *forgejoImpl) DeleteUserActionSecret(name string) error {
+	_, err := p.client.DeleteUserActionSecret(name)
+	return err
+}
+
+func (p *forgejoImpl) ListUserActionVariables(opts forgejo_sdk.ListUserActionVariablesOption) ([]*models.ActionVariable, error) {
+	vars, _, err := p.client.ListUserActionVariables(opts)
+	return vars, err
+}
+
+func (p *forgejoImpl) GetUserActionVariable(name string) (*models.ActionVariable, error) {
+	v, _, err := p.client.GetUserActionVariable(name)
+	return v, err
+}
+
+func (p *forgejoImpl) CreateUserActionVariable(name string, opts models.CreateVariableOption) error {
+	_, err := p.client.CreateUserActionVariable(name, opts)
+	return err
+}
+
+func (p *forgejoImpl) DeleteUserActionVariable(name string) error {
+	_, err := p.client.DeleteUserActionVariable(name)
+	return err
+}
+
+func (p *forgejoImpl) ListUserRunners(opts forgejo_sdk.ListActionRunnersOption) ([]*models.ActionRunner, error) {
+	runners, _, err := p.client.ListUserRunners(opts)
+	return runners, err
+}
+
+func (p *forgejoImpl) GetUserRunner(runnerID int64) (*models.ActionRunner, error) {
+	runner, _, err := p.client.GetUserRunner(runnerID)
+	return runner, err
+}
+
+func (p *forgejoImpl) DeleteUserRunner(runnerID int64) error {
+	_, err := p.client.DeleteUserRunner(runnerID)
+	return err
+}
+
+func (p *forgejoImpl) GetMyRunnerRegistrationToken() (*models.RegistrationToken, error) {
+	token, _, err := p.client.GetMyRunnerRegistrationToken()
+	return token, err
+}
+
+func (p *forgejoImpl) SearchUserRunnerJobs(opts forgejo_sdk.SearchUserRunnerJobsOption) ([]*models.ActionRunJob, error) {
+	jobs, _, err := p.client.SearchUserRunnerJobs(opts)
+	return jobs, err
+}

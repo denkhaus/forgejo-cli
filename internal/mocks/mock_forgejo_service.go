@@ -406,6 +406,34 @@ func (mr *MockForgejoServiceMockRecorder) CreateReviewRequests(owner, repo, inde
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateReviewRequests", reflect.TypeOf((*MockForgejoService)(nil).CreateReviewRequests), owner, repo, index, opts)
 }
 
+// CreateUserActionSecret mocks base method.
+func (m *MockForgejoService) CreateUserActionSecret(opts forgejo.CreateSecretOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateUserActionSecret", opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateUserActionSecret indicates an expected call of CreateUserActionSecret.
+func (mr *MockForgejoServiceMockRecorder) CreateUserActionSecret(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateUserActionSecret", reflect.TypeOf((*MockForgejoService)(nil).CreateUserActionSecret), opts)
+}
+
+// CreateUserActionVariable mocks base method.
+func (m *MockForgejoService) CreateUserActionVariable(name string, opts models.CreateVariableOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateUserActionVariable", name, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateUserActionVariable indicates an expected call of CreateUserActionVariable.
+func (mr *MockForgejoServiceMockRecorder) CreateUserActionVariable(name, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateUserActionVariable", reflect.TypeOf((*MockForgejoService)(nil).CreateUserActionVariable), name, opts)
+}
+
 // CreateWikiPage mocks base method.
 func (m *MockForgejoService) CreateWikiPage(owner, repo string, opts models.CreateWikiPageOptions) (*models.WikiPage, error) {
 	m.ctrl.T.Helper()
@@ -659,6 +687,48 @@ func (mr *MockForgejoServiceMockRecorder) DeleteReviewRequests(owner, repo, inde
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteReviewRequests", reflect.TypeOf((*MockForgejoService)(nil).DeleteReviewRequests), owner, repo, index, opts)
 }
 
+// DeleteUserActionSecret mocks base method.
+func (m *MockForgejoService) DeleteUserActionSecret(name string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteUserActionSecret", name)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteUserActionSecret indicates an expected call of DeleteUserActionSecret.
+func (mr *MockForgejoServiceMockRecorder) DeleteUserActionSecret(name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUserActionSecret", reflect.TypeOf((*MockForgejoService)(nil).DeleteUserActionSecret), name)
+}
+
+// DeleteUserActionVariable mocks base method.
+func (m *MockForgejoService) DeleteUserActionVariable(name string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteUserActionVariable", name)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteUserActionVariable indicates an expected call of DeleteUserActionVariable.
+func (mr *MockForgejoServiceMockRecorder) DeleteUserActionVariable(name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUserActionVariable", reflect.TypeOf((*MockForgejoService)(nil).DeleteUserActionVariable), name)
+}
+
+// DeleteUserRunner mocks base method.
+func (m *MockForgejoService) DeleteUserRunner(runnerID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteUserRunner", runnerID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteUserRunner indicates an expected call of DeleteUserRunner.
+func (mr *MockForgejoServiceMockRecorder) DeleteUserRunner(runnerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteUserRunner", reflect.TypeOf((*MockForgejoService)(nil).DeleteUserRunner), runnerID)
+}
+
 // DeleteWikiPage mocks base method.
 func (m *MockForgejoService) DeleteWikiPage(owner, repo, pageName string) error {
 	m.ctrl.T.Helper()
@@ -804,6 +874,21 @@ func (m *MockForgejoService) GetMilestoneByName(owner, repo, name string) (*mode
 func (mr *MockForgejoServiceMockRecorder) GetMilestoneByName(owner, repo, name any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMilestoneByName", reflect.TypeOf((*MockForgejoService)(nil).GetMilestoneByName), owner, repo, name)
+}
+
+// GetMyRunnerRegistrationToken mocks base method.
+func (m *MockForgejoService) GetMyRunnerRegistrationToken() (*models.RegistrationToken, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetMyRunnerRegistrationToken")
+	ret0, _ := ret[0].(*models.RegistrationToken)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetMyRunnerRegistrationToken indicates an expected call of GetMyRunnerRegistrationToken.
+func (mr *MockForgejoServiceMockRecorder) GetMyRunnerRegistrationToken() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetMyRunnerRegistrationToken", reflect.TypeOf((*MockForgejoService)(nil).GetMyRunnerRegistrationToken))
 }
 
 // GetMyUserInfo mocks base method.
@@ -1031,6 +1116,21 @@ func (mr *MockForgejoServiceMockRecorder) GetReviewSummary(owner, repo, index an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetReviewSummary", reflect.TypeOf((*MockForgejoService)(nil).GetReviewSummary), owner, repo, index)
 }
 
+// GetUserActionVariable mocks base method.
+func (m *MockForgejoService) GetUserActionVariable(name string) (*models.ActionVariable, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserActionVariable", name)
+	ret0, _ := ret[0].(*models.ActionVariable)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserActionVariable indicates an expected call of GetUserActionVariable.
+func (mr *MockForgejoServiceMockRecorder) GetUserActionVariable(name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserActionVariable", reflect.TypeOf((*MockForgejoService)(nil).GetUserActionVariable), name)
+}
+
 // GetUserHeatmap mocks base method.
 func (m *MockForgejoService) GetUserHeatmap(username string) ([]*models.UserHeatmapData, error) {
 	m.ctrl.T.Helper()
@@ -1044,6 +1144,21 @@ func (m *MockForgejoService) GetUserHeatmap(username string) ([]*models.UserHeat
 func (mr *MockForgejoServiceMockRecorder) GetUserHeatmap(username any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserHeatmap", reflect.TypeOf((*MockForgejoService)(nil).GetUserHeatmap), username)
+}
+
+// GetUserRunner mocks base method.
+func (m *MockForgejoService) GetUserRunner(runnerID int64) (*models.ActionRunner, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserRunner", runnerID)
+	ret0, _ := ret[0].(*models.ActionRunner)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetUserRunner indicates an expected call of GetUserRunner.
+func (mr *MockForgejoServiceMockRecorder) GetUserRunner(runnerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserRunner", reflect.TypeOf((*MockForgejoService)(nil).GetUserRunner), runnerID)
 }
 
 // GetWikiPage mocks base method.
@@ -1541,6 +1656,51 @@ func (mr *MockForgejoServiceMockRecorder) ListTeamMembers(teamID, opts any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListTeamMembers", reflect.TypeOf((*MockForgejoService)(nil).ListTeamMembers), teamID, opts)
 }
 
+// ListUserActionSecrets mocks base method.
+func (m *MockForgejoService) ListUserActionSecrets(opts forgejo.ListUserActionSecretOption) ([]*models.Secret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListUserActionSecrets", opts)
+	ret0, _ := ret[0].([]*models.Secret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListUserActionSecrets indicates an expected call of ListUserActionSecrets.
+func (mr *MockForgejoServiceMockRecorder) ListUserActionSecrets(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUserActionSecrets", reflect.TypeOf((*MockForgejoService)(nil).ListUserActionSecrets), opts)
+}
+
+// ListUserActionVariables mocks base method.
+func (m *MockForgejoService) ListUserActionVariables(opts forgejo.ListUserActionVariablesOption) ([]*models.ActionVariable, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListUserActionVariables", opts)
+	ret0, _ := ret[0].([]*models.ActionVariable)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListUserActionVariables indicates an expected call of ListUserActionVariables.
+func (mr *MockForgejoServiceMockRecorder) ListUserActionVariables(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUserActionVariables", reflect.TypeOf((*MockForgejoService)(nil).ListUserActionVariables), opts)
+}
+
+// ListUserRunners mocks base method.
+func (m *MockForgejoService) ListUserRunners(opts forgejo.ListActionRunnersOption) ([]*models.ActionRunner, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListUserRunners", opts)
+	ret0, _ := ret[0].([]*models.ActionRunner)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListUserRunners indicates an expected call of ListUserRunners.
+func (mr *MockForgejoServiceMockRecorder) ListUserRunners(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListUserRunners", reflect.TypeOf((*MockForgejoService)(nil).ListUserRunners), opts)
+}
+
 // ListWikiPages mocks base method.
 func (m *MockForgejoService) ListWikiPages(owner, repo string, opts forgejo.ListWikiPagesOption) ([]*models.WikiPageMetaData, error) {
 	m.ctrl.T.Helper()
@@ -1698,6 +1858,21 @@ func (m *MockForgejoService) SearchRepos(opts forgejo.SearchRepoOptions) ([]*mod
 func (mr *MockForgejoServiceMockRecorder) SearchRepos(opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchRepos", reflect.TypeOf((*MockForgejoService)(nil).SearchRepos), opts)
+}
+
+// SearchUserRunnerJobs mocks base method.
+func (m *MockForgejoService) SearchUserRunnerJobs(opts forgejo.SearchUserRunnerJobsOption) ([]*models.ActionRunJob, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SearchUserRunnerJobs", opts)
+	ret0, _ := ret[0].([]*models.ActionRunJob)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SearchUserRunnerJobs indicates an expected call of SearchUserRunnerJobs.
+func (mr *MockForgejoServiceMockRecorder) SearchUserRunnerJobs(opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchUserRunnerJobs", reflect.TypeOf((*MockForgejoService)(nil).SearchUserRunnerJobs), opts)
 }
 
 // SetNote mocks base method.

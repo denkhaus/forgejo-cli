@@ -22,6 +22,7 @@ func Command() *cli.Command {
 			followingCmd(),
 			followCmd(),
 			unfollowCmd(),
+			ActionsCmd(),
 		},
 	}
 }

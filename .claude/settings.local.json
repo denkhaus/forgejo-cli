@@ -26,7 +26,8 @@
       "Bash(codegraph status *)",
       "Bash(git checkout *)",
       "Read(/home/denkhaus/dev/gomodules/forgejo-sdk/**)",
-      "mcp__plugin_context-mode_context-mode__ctx_fetch_and_index"
+      "mcp__plugin_context-mode_context-mode__ctx_fetch_and_index",
+      "mcp__tavily__tavily-search"
     ]
   },
   "enabledMcpjsonServers": [

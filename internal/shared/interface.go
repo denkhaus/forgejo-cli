@@ -192,4 +192,18 @@ type ForgejoService interface {
 	DeleteOrgRunner(org string, runnerID int64) error
 	GetOrgRunnerRegistrationToken(org string) (*models.RegistrationToken, error)
 	SearchOrgRunnerJobs(org string, opts forgejo_sdk.SearchOrgRunnerJobsOption) ([]*models.ActionRunJob, error)
+
+	// Actions (user scope) — surface per decision #45 (Option A); authenticated user
+	ListUserActionSecrets(opts forgejo_sdk.ListUserActionSecretOption) ([]*models.Secret, error)
+	CreateUserActionSecret(opts forgejo_sdk.CreateSecretOption) error
+	DeleteUserActionSecret(name string) error
+	ListUserActionVariables(opts forgejo_sdk.ListUserActionVariablesOption) ([]*models.ActionVariable, error)
+	GetUserActionVariable(name string) (*models.ActionVariable, error)
+	CreateUserActionVariable(name string, opts models.CreateVariableOption) error
+	DeleteUserActionVariable(name string) error
+	ListUserRunners(opts forgejo_sdk.ListActionRunnersOption) ([]*models.ActionRunner, error)
+	GetUserRunner(runnerID int64) (*models.ActionRunner, error)
+	DeleteUserRunner(runnerID int64) error
+	GetMyRunnerRegistrationToken() (*models.RegistrationToken, error)
+	SearchUserRunnerJobs(opts forgejo_sdk.SearchUserRunnerJobsOption) ([]*models.ActionRunJob, error)
 }
