@@ -36,16 +36,23 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	pages, err := forgejoSvc.ListWikiPages(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.ListWikiPagesOption{
+	if err := doListWikiPages(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Int("page"), cmd.Int("limit")); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doListWikiPages lists wiki pages. Extracted for testing.
+func doListWikiPages(out output.OutputService, svc shared.ForgejoService, owner, repo string, page, limit int) error {
+	pages, err := svc.ListWikiPages(owner, repo, forgejo_sdk.ListWikiPagesOption{
 		ListOptions: forgejo_sdk.ListOptions{
-			Page:     cmd.Int("page"),
-			PageSize: cmd.Int("limit"),
+			Page:     page,
+			PageSize: limit,
 		},
 	})
 	if err != nil {
-		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		out.PrintError(err)
+		return err
 	}
-
-	return outputSvc.Print(pages)
+	return out.Print(pages)
 }

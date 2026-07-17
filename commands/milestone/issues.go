@@ -48,23 +48,28 @@ func issuesAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyOutput(cmd, outputSvc)
 
+	return performListMilestoneIssues(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), cmd.String("state"))
+}
+
+// performListMilestoneIssues lists issues in a milestone.
+func performListMilestoneIssues(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, milestoneIDOrName, state string) error {
 	// Resolve the milestone (id or name) to validate it and obtain its title
 	// for filtering plus its progress counts.
-	arg := cmd.Args().First()
 	var milestone *models.Milestone
-	if id, perr := shared.ParseIndex(arg); perr == nil {
-		milestone, err = forgejoSvc.GetMilestone(cmdCtx.Owner, cmdCtx.Repo, id)
+	var err error
+	if id, perr := shared.ParseIndex(milestoneIDOrName); perr == nil {
+		milestone, err = forgejoSvc.GetMilestone(owner, repo, id)
 	} else {
-		milestone, err = forgejoSvc.GetMilestoneByName(cmdCtx.Owner, cmdCtx.Repo, arg)
+		milestone, err = forgejoSvc.GetMilestoneByName(owner, repo, milestoneIDOrName)
 	}
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	issues, err := forgejoSvc.ListIssues(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.ListIssueOption{
+	issues, err := forgejoSvc.ListIssues(owner, repo, forgejo_sdk.ListIssueOption{
 		Milestones: []string{milestone.Title},
-		State:      forgejo_sdk.StateType(cmd.String("state")),
+		State:      forgejo_sdk.StateType(state),
 	})
 	if err != nil {
 		outputSvc.PrintError(err)

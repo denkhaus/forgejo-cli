@@ -73,8 +73,13 @@ func commitsAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyOutput(cmd, outputSvc)
 
-	commits, err := forgejoSvc.ListPRCommits(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.ListPullRequestCommitsOptions{
-		ListOptions: pageListOptions(cmd),
+	return doListCommits(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, pageListOptions(cmd))
+}
+
+// doListCommits lists commits in a pull request.
+func doListCommits(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, opts forgejo_sdk.ListOptions) error {
+	commits, err := forgejoSvc.ListPRCommits(owner, repo, index, forgejo_sdk.ListPullRequestCommitsOptions{
+		ListOptions: opts,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
@@ -94,8 +99,13 @@ func filesAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyOutput(cmd, outputSvc)
 
-	files, err := forgejoSvc.ListPRFiles(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.ListPullRequestFilesOptions{
-		ListOptions: pageListOptions(cmd),
+	return doListFiles(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, pageListOptions(cmd))
+}
+
+// doListFiles lists changed files in a pull request.
+func doListFiles(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, opts forgejo_sdk.ListOptions) error {
+	files, err := forgejoSvc.ListPRFiles(owner, repo, index, forgejo_sdk.ListPullRequestFilesOptions{
+		ListOptions: opts,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
@@ -115,8 +125,13 @@ func reviewsAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyOutput(cmd, outputSvc)
 
-	reviews, err := forgejoSvc.ListPRReviews(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.ListPullReviewsOptions{
-		ListOptions: pageListOptions(cmd),
+	return doListReviews(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, pageListOptions(cmd))
+}
+
+// doListReviews lists reviews on a pull request.
+func doListReviews(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, opts forgejo_sdk.ListOptions) error {
+	reviews, err := forgejoSvc.ListPRReviews(owner, repo, index, forgejo_sdk.ListPullReviewsOptions{
+		ListOptions: opts,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)

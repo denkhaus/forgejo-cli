@@ -74,13 +74,20 @@ func secretListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	secrets, err := forgejoSvc.ListRepoActionSecrets(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.ListRepoActionSecretOption{})
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doListActionSecrets(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.Print(secrets)
+// doListActionSecrets lists action secrets. Extracted for testing.
+func doListActionSecrets(out output.OutputService, svc shared.ForgejoService, owner, repo string) error {
+	secrets, err := svc.ListRepoActionSecrets(owner, repo, forgejo_sdk.ListRepoActionSecretOption{})
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(secrets)
 }
 
 func secretSetAction(ctx context.Context, cmd *cli.Command) error {
@@ -95,15 +102,22 @@ func secretSetAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.CreateRepoActionSecret(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.CreateSecretOption{
-		Name: cmd.Args().First(),
-		Data: cmd.String("data"),
-	}); err != nil {
-		outputSvc.PrintError(err)
+	if err := doSetActionSecret(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), cmd.String("data")); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Set action secret %s", cmd.Args().First()))
+// doSetActionSecret sets an action secret. Extracted for testing.
+func doSetActionSecret(out output.OutputService, svc shared.ForgejoService, owner, repo, name, data string) error {
+	if err := svc.CreateRepoActionSecret(owner, repo, forgejo_sdk.CreateSecretOption{
+		Name: name,
+		Data: data,
+	}); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Set action secret %s", name))
 }
 
 func secretDeleteAction(ctx context.Context, cmd *cli.Command) error {
@@ -117,12 +131,18 @@ func secretDeleteAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	name := cmd.Args().First()
 
-	if err := forgejoSvc.DeleteRepoActionSecret(cmdCtx.Owner, cmdCtx.Repo, name); err != nil {
-		outputSvc.PrintError(err)
+	if err := doDeleteActionSecret(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First()); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Deleted action secret %s", name))
+// doDeleteActionSecret deletes an action secret. Extracted for testing.
+func doDeleteActionSecret(out output.OutputService, svc shared.ForgejoService, owner, repo, name string) error {
+	if err := svc.DeleteRepoActionSecret(owner, repo, name); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Deleted action secret %s", name))
 }

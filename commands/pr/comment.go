@@ -37,11 +37,17 @@ func commentAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	body := cmd.String("body")
+	return doComment(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, body)
+}
+
+// doComment adds a comment to a pull request.
+func doComment(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, body string) error {
 	opts := forgejo_sdk.CreateIssueCommentOption{
-		Body: cmd.String("body"),
+		Body: body,
 	}
 
-	comment, err := forgejoSvc.CreateIssueComment(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts)
+	comment, err := forgejoSvc.CreateIssueComment(owner, repo, index, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

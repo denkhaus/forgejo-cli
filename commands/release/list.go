@@ -39,10 +39,18 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyOutput(cmd, outputSvc)
 
-	rs, err := forgejoSvc.ListReleases(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.ListReleasesOptions{
+	page := cmd.Int("page")
+	limit := cmd.Int("limit")
+
+	return performListReleases(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, page, limit)
+}
+
+// performListReleases lists releases for a repository.
+func performListReleases(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, page, limit int) error {
+	rs, err := forgejoSvc.ListReleases(owner, repo, forgejo_sdk.ListReleasesOptions{
 		ListOptions: forgejo_sdk.ListOptions{
-			Page:     cmd.Int("page"),
-			PageSize: cmd.Int("limit"),
+			Page:     page,
+			PageSize: limit,
 		},
 	})
 	if err != nil {

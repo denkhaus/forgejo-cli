@@ -34,10 +34,14 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	arg := cmd.Args().First()
 
-	if id, perr := shared.ParseIndex(arg); perr == nil {
-		milestone, gerr := forgejoSvc.GetMilestone(cmdCtx.Owner, cmdCtx.Repo, id)
+	return performViewMilestone(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First())
+}
+
+// performViewMilestone fetches and prints a milestone by ID or name.
+func performViewMilestone(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, idOrName string) error {
+	if id, perr := shared.ParseIndex(idOrName); perr == nil {
+		milestone, gerr := forgejoSvc.GetMilestone(owner, repo, id)
 		if gerr != nil {
 			outputSvc.PrintError(gerr)
 			return cli.Exit("", 1)
@@ -45,7 +49,7 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 		return outputSvc.Print(milestone)
 	}
 
-	milestone, gerr := forgejoSvc.GetMilestoneByName(cmdCtx.Owner, cmdCtx.Repo, arg)
+	milestone, gerr := forgejoSvc.GetMilestoneByName(owner, repo, idOrName)
 	if gerr != nil {
 		outputSvc.PrintError(gerr)
 		return cli.Exit("", 1)

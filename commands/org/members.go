@@ -29,7 +29,12 @@ func membersAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	members, err := forgejoSvc.ListOrgMembers(cmd.Args().First(), forgejo_sdk.ListOrgMembershipOption{})
+	return performListOrgMembers(outputSvc, forgejoSvc, cmd.Args().First())
+}
+
+// performListOrgMembers lists members of an organization.
+func performListOrgMembers(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org string) error {
+	members, err := forgejoSvc.ListOrgMembers(org, forgejo_sdk.ListOrgMembershipOption{})
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

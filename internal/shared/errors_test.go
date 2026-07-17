@@ -78,3 +78,80 @@ type assertErr string
 func (a assertErr) Error() string { return string(a) }
 
 func assertError(s string) error { return assertErr(s) }
+
+func TestSuggestValue(t *testing.T) {
+	tests := []struct {
+		name    string
+		typed   string
+		allowed []string
+		want    string
+	}{
+		{
+			name:    "exact match",
+			typed:   "open",
+			allowed: []string{"open", "closed", "merged"},
+			want:    "open",
+		},
+		{
+			name:    "close match (one letter off)",
+			typed:   "opn",
+			allowed: []string{"open", "closed", "merged"},
+			want:    "open",
+		},
+		{
+			name:    "case insensitive match",
+			typed:   "OPEN",
+			allowed: []string{"open", "closed"},
+			want:    "open",
+		},
+		{
+			name:    "no close match",
+			typed:   "xyz",
+			allowed: []string{"open", "closed", "merged"},
+			want:    "",
+		},
+		{
+			name:    "empty typed",
+			typed:   "",
+			allowed: []string{"open", "closed"},
+			want:    "",
+		},
+		{
+			name:    "empty allowed",
+			typed:   "open",
+			allowed: []string{},
+			want:    "",
+		},
+		{
+			name:    "nil allowed",
+			typed:   "open",
+			allowed: nil,
+			want:    "",
+		},
+		{
+			name:    "merge style suggestions",
+			typed:   "merg",
+			allowed: []string{"merge", "rebase", "squash"},
+			want:    "merge",
+		},
+		{
+			name:    "state suggestions",
+			typed:   "opne",
+			allowed: []string{"open", "closed"},
+			want:    "open",
+		},
+		{
+			name:    "too far off",
+			typed:   "abcdefg",
+			allowed: []string{"open", "closed"},
+			want:    "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := SuggestValue(tt.typed, tt.allowed)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

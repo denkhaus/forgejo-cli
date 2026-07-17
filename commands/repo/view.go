@@ -40,6 +40,11 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performViewRepo(outputSvc, forgejoSvc, owner, repo)
+}
+
+// performViewRepo fetches and prints a single repository.
+func performViewRepo(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string) error {
 	repository, err := forgejoSvc.GetRepo(owner, repo)
 	if err != nil {
 		outputSvc.PrintError(err)

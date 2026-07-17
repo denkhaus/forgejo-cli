@@ -22,6 +22,11 @@ func showAction(ctx context.Context, _ *cli.Command) error {
 	cfg := di.MustInvoke[configsvc.ConfigService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performShow(cfg, outputSvc)
+}
+
+// performShow displays the effective configuration using the provided services.
+func performShow(cfg configsvc.ConfigService, outputSvc output.OutputService) error {
 	return outputSvc.Print(map[string]any{
 		"url":           cfg.GetForgejoURL(),
 		"token_present": cfg.GetForgejoToken() != "",

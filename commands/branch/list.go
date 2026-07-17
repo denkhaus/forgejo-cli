@@ -48,6 +48,12 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performListBranches(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, limit, page, fetchAll)
+}
+
+// performListBranches fetches and prints branches from a repository.
+// Supports both paginated and "fetch all" modes.
+func performListBranches(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, limit, page int, fetchAll bool) error {
 	opts := forgejo_sdk.ListRepoBranchesOptions{
 		ListOptions: forgejo_sdk.ListOptions{
 			Page:     page,
@@ -56,12 +62,13 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	var branches []*models.Branch
+	var err error
 	if fetchAll {
 		// Use PaginateAll to fetch all pages
 		branches, err = shared.PaginateAll(func(pageNum, pageSize int) ([]*models.Branch, error) {
 			opts.Page = pageNum
 			opts.PageSize = pageSize
-			return forgejoSvc.ListBranches(cmdCtx.Owner, cmdCtx.Repo, opts)
+			return forgejoSvc.ListBranches(owner, repo, opts)
 		}, 50) // page size of 50
 		if err != nil {
 			outputSvc.PrintError(err)
@@ -69,7 +76,7 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 		}
 	} else {
 		// Existing single-page logic
-		branches, err = forgejoSvc.ListBranches(cmdCtx.Owner, cmdCtx.Repo, opts)
+		branches, err = forgejoSvc.ListBranches(owner, repo, opts)
 		if err != nil {
 			outputSvc.PrintError(err)
 			return cli.Exit("", 1)

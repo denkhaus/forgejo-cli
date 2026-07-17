@@ -29,11 +29,16 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performCreateOrg(outputSvc, forgejoSvc, cmd.String("name"), cmd.String("full-name"), cmd.String("description"), cmd.String("visibility"))
+}
+
+// performCreateOrg creates an organization.
+func performCreateOrg(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, name, fullName, description, visibility string) error {
 	org, err := forgejoSvc.CreateOrg(forgejo_sdk.CreateOrgOption{
-		Name:        cmd.String("name"),
-		FullName:    cmd.String("full-name"),
-		Description: cmd.String("description"),
-		Visibility:  forgejo_sdk.VisibleType(cmd.String("visibility")),
+		Name:        name,
+		FullName:    fullName,
+		Description: description,
+		Visibility:  forgejo_sdk.VisibleType(visibility),
 	})
 	if err != nil {
 		outputSvc.PrintError(err)

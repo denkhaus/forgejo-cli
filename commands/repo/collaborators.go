@@ -72,7 +72,12 @@ func collaboratorsListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyRepoOutput(cmd, outputSvc)
 
-	users, err := forgejoSvc.ListCollaborators(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.ListCollaboratorsOptions{})
+	return performListCollaborators(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo)
+}
+
+// performListCollaborators lists collaborators for a repository.
+func performListCollaborators(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string) error {
+	users, err := forgejoSvc.ListCollaborators(owner, repo, forgejo_sdk.ListCollaboratorsOptions{})
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -93,18 +98,26 @@ func collaboratorsAddAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	username := cmd.Args().First()
+	permission := cmd.String("permission")
+
+	return performAddCollaborator(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, username, permission)
+}
+
+// performAddCollaborator adds a user as a collaborator to a repository.
+func performAddCollaborator(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, username, permission string) error {
 	opts := forgejo_sdk.AddCollaboratorOption{}
-	if p := cmd.String("permission"); p != "" {
-		perm := forgejo_sdk.AccessMode(p)
+	if permission != "" {
+		perm := forgejo_sdk.AccessMode(permission)
 		opts.Permission = &perm
 	}
 
-	if err := forgejoSvc.AddCollaborator(cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), opts); err != nil {
+	if err := forgejoSvc.AddCollaborator(owner, repo, username, opts); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Added collaborator %s", cmd.Args().First()))
+	return outputSvc.PrintSuccess(fmt.Sprintf("Added collaborator %s", username))
 }
 
 func collaboratorsRemoveAction(ctx context.Context, cmd *cli.Command) error {
@@ -119,10 +132,17 @@ func collaboratorsRemoveAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.DeleteCollaborator(cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First()); err != nil {
+	username := cmd.Args().First()
+
+	return performRemoveCollaborator(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, username)
+}
+
+// performRemoveCollaborator removes a collaborator from a repository.
+func performRemoveCollaborator(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, username string) error {
+	if err := forgejoSvc.DeleteCollaborator(owner, repo, username); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Removed collaborator %s", cmd.Args().First()))
+	return outputSvc.PrintSuccess(fmt.Sprintf("Removed collaborator %s", username))
 }

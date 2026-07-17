@@ -3,7 +3,6 @@ package user
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
@@ -45,25 +44,37 @@ func userRunnerListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
 
+	page := cmd.Int("page")
+	limit := cmd.Int("limit")
+	fetchAll := cmd.Bool("all")
+
+	if err := doListUserRunners(outputSvc, forgejoSvc, page, limit, fetchAll); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doListUserRunners lists user action runners. Extracted for testing.
+func doListUserRunners(out output.OutputService, svc shared.ForgejoService, page, limit int, fetchAll bool) error {
 	opts := forgejo_sdk.ListActionRunnersOption{
-		ListOptions: forgejo_sdk.ListOptions{Page: cmd.Int("page"), PageSize: cmd.Int("limit")},
+		ListOptions: forgejo_sdk.ListOptions{Page: page, PageSize: limit},
 	}
 	var runners []*models.ActionRunner
 	var err error
-	if cmd.Bool("all") {
+	if fetchAll {
 		runners, err = shared.PaginateAll(func(pageNum, pageSize int) ([]*models.ActionRunner, error) {
 			opts.Page = pageNum
 			opts.PageSize = pageSize
-			return forgejoSvc.ListUserRunners(opts)
+			return svc.ListUserRunners(opts)
 		}, 50)
 	} else {
-		runners, err = forgejoSvc.ListUserRunners(opts)
+		runners, err = svc.ListUserRunners(opts)
 	}
 	if err != nil {
-		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		out.PrintError(err)
+		return err
 	}
-	return outputSvc.PrintActionRunners(runners)
+	return out.PrintActionRunners(runners)
 }
 
 func userRunnerViewCmd() *cli.Command {
@@ -85,12 +96,20 @@ func userRunnerViewAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	runner, err := forgejoSvc.GetUserRunner(runnerID)
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doViewUserRunner(outputSvc, forgejoSvc, runnerID); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintActionRunnerView(shared.MapActionRunnerToView(runner))
+	return nil
+}
+
+// doViewUserRunner views a user action runner. Extracted for testing.
+func doViewUserRunner(out output.OutputService, svc shared.ForgejoService, runnerID int64) error {
+	runner, err := svc.GetUserRunner(runnerID)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintActionRunnerView(shared.MapActionRunnerToView(runner))
 }
 
 func userRunnerDeleteCmd() *cli.Command {
@@ -111,11 +130,19 @@ func userRunnerDeleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.DeleteUserRunner(runnerID); err != nil {
-		outputSvc.PrintError(err)
+	if err := doDeleteUserRunner(outputSvc, forgejoSvc, runnerID); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintSuccess(fmt.Sprintf("Deleted user action runner %s", strconv.FormatInt(runnerID, 10)))
+	return nil
+}
+
+// doDeleteUserRunner deletes a user action runner. Extracted for testing.
+func doDeleteUserRunner(out output.OutputService, svc shared.ForgejoService, runnerID int64) error {
+	if err := svc.DeleteUserRunner(runnerID); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Deleted user action runner %d", runnerID))
 }
 
 func userRunnerRegistrationTokenCmd() *cli.Command {
@@ -132,12 +159,20 @@ func userRunnerRegistrationTokenAction(ctx context.Context, cmd *cli.Command) er
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	token, err := forgejoSvc.GetMyRunnerRegistrationToken()
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doGetUserRunnerRegistrationToken(outputSvc, forgejoSvc); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintRegistrationToken(token)
+	return nil
+}
+
+// doGetUserRunnerRegistrationToken gets the user runner registration token. Extracted for testing.
+func doGetUserRunnerRegistrationToken(out output.OutputService, svc shared.ForgejoService) error {
+	token, err := svc.GetMyRunnerRegistrationToken()
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintRegistrationToken(token)
 }
 
 // requireRunnerID parses the positional <runner-id> arg.

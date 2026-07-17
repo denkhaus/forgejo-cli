@@ -44,6 +44,12 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performListRepos(outputSvc, forgejoSvc, limit, page, fetchAll)
+}
+
+// performListRepos fetches and prints repositories for the authenticated user.
+// Supports both paginated and "fetch all" modes.
+func performListRepos(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, limit, page int, fetchAll bool) error {
 	opts := forgejo_sdk.ListReposOptions{
 		ListOptions: forgejo_sdk.ListOptions{
 			Page:     page,

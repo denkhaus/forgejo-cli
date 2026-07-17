@@ -35,15 +35,22 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	page, err := forgejoSvc.CreateWikiPage(cmdCtx.Owner, cmdCtx.Repo, models.CreateWikiPageOptions{
-		Title:         cmd.String("title"),
-		ContentBase64: base64.StdEncoding.EncodeToString([]byte(cmd.String("content"))),
-		Message:       cmd.String("message"),
-	})
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doCreateWikiPage(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.String("title"), cmd.String("content"), cmd.String("message")); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.Print(page)
+// doCreateWikiPage creates a wiki page. Extracted for testing.
+func doCreateWikiPage(out output.OutputService, svc shared.ForgejoService, owner, repo, title, content, message string) error {
+	page, err := svc.CreateWikiPage(owner, repo, models.CreateWikiPageOptions{
+		Title:         title,
+		ContentBase64: base64.StdEncoding.EncodeToString([]byte(content)),
+		Message:       message,
+	})
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(page)
 }

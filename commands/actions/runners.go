@@ -50,25 +50,38 @@ func runnerListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
 
+	page := cmd.Int("page")
+	limit := cmd.Int("limit")
+	fetchAll := cmd.Bool("all")
+
+	if err := doListRepoRunners(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, page, limit, fetchAll); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doListRepoRunners lists repository action runners. Extracted for testing.
+func doListRepoRunners(out output.OutputService, svc shared.ForgejoService, owner, repo string, page, limit int, fetchAll bool) error {
 	opts := forgejo_sdk.ListActionRunnersOption{
-		ListOptions: forgejo_sdk.ListOptions{Page: cmd.Int("page"), PageSize: cmd.Int("limit")},
+		ListOptions: forgejo_sdk.ListOptions{Page: page, PageSize: limit},
 	}
 
 	var runners []*models.ActionRunner
-	if cmd.Bool("all") {
+	var err error
+	if fetchAll {
 		runners, err = shared.PaginateAll(func(pageNum, pageSize int) ([]*models.ActionRunner, error) {
 			opts.Page = pageNum
 			opts.PageSize = pageSize
-			return forgejoSvc.ListRepoRunners(cmdCtx.Owner, cmdCtx.Repo, opts)
+			return svc.ListRepoRunners(owner, repo, opts)
 		}, 50)
 	} else {
-		runners, err = forgejoSvc.ListRepoRunners(cmdCtx.Owner, cmdCtx.Repo, opts)
+		runners, err = svc.ListRepoRunners(owner, repo, opts)
 	}
 	if err != nil {
-		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		out.PrintError(err)
+		return err
 	}
-	return outputSvc.PrintActionRunners(runners)
+	return out.PrintActionRunners(runners)
 }
 
 func runnerViewCmd() *cli.Command {
@@ -90,12 +103,20 @@ func runnerViewAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	runner, err := forgejoSvc.GetRepoRunner(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index)
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doViewRepoRunner(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintActionRunnerView(shared.MapActionRunnerToView(runner))
+	return nil
+}
+
+// doViewRepoRunner views a repository action runner. Extracted for testing.
+func doViewRepoRunner(out output.OutputService, svc shared.ForgejoService, owner, repo string, index int64) error {
+	runner, err := svc.GetRepoRunner(owner, repo, index)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintActionRunnerView(shared.MapActionRunnerToView(runner))
 }
 
 func runnerDeleteCmd() *cli.Command {
@@ -117,11 +138,19 @@ func runnerDeleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.DeleteRepoRunner(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
-		outputSvc.PrintError(err)
+	if err := doDeleteRepoRunner(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintSuccess(fmt.Sprintf("Deleted action runner %d", cmdCtx.Index))
+	return nil
+}
+
+// doDeleteRepoRunner deletes a repository action runner. Extracted for testing.
+func doDeleteRepoRunner(out output.OutputService, svc shared.ForgejoService, owner, repo string, index int64) error {
+	if err := svc.DeleteRepoRunner(owner, repo, index); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Deleted action runner %d", index))
 }
 
 func runnerRegistrationTokenCmd() *cli.Command {
@@ -142,10 +171,18 @@ func runnerRegistrationTokenAction(ctx context.Context, cmd *cli.Command) error 
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	token, err := forgejoSvc.GetRepoRunnerRegistrationToken(cmdCtx.Owner, cmdCtx.Repo)
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doGetRepoRunnerRegistrationToken(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintRegistrationToken(token)
+	return nil
+}
+
+// doGetRepoRunnerRegistrationToken gets the registration token. Extracted for testing.
+func doGetRepoRunnerRegistrationToken(out output.OutputService, svc shared.ForgejoService, owner, repo string) error {
+	token, err := svc.GetRepoRunnerRegistrationToken(owner, repo)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintRegistrationToken(token)
 }

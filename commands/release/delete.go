@@ -41,7 +41,12 @@ func deleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.DeleteRelease(cmdCtx.Owner, cmdCtx.Repo, id); err != nil {
+	return performDeleteRelease(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, id)
+}
+
+// performDeleteRelease deletes a release by ID.
+func performDeleteRelease(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, id int64) error {
+	if err := forgejoSvc.DeleteRelease(owner, repo, id); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}

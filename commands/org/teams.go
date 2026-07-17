@@ -60,7 +60,12 @@ func teamsListAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	teams, err := forgejoSvc.ListOrgTeams(cmd.Args().First(), forgejo_sdk.ListTeamsOptions{})
+	return performListTeams(outputSvc, forgejoSvc, cmd.Args().First())
+}
+
+// performListTeams lists teams in an organization.
+func performListTeams(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org string) error {
+	teams, err := forgejoSvc.ListOrgTeams(org, forgejo_sdk.ListTeamsOptions{})
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -77,7 +82,14 @@ func teamsMembersAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	teamID, err := resolveTeamID(forgejoSvc, cmd.Args().Get(0), cmd.Args().Get(1))
+	org := cmd.Args().Get(0)
+	team := cmd.Args().Get(1)
+	return performListTeamMembers(outputSvc, forgejoSvc, org, team)
+}
+
+// performListTeamMembers lists members of a team.
+func performListTeamMembers(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org, team string) error {
+	teamID, err := resolveTeamID(forgejoSvc, org, team)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -101,15 +113,24 @@ func teamsAddRepoAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	org := cmd.Args().Get(0)
-	teamID, err := resolveTeamID(forgejoSvc, org, cmd.Args().Get(1))
+	team := cmd.Args().Get(1)
+	repo := cmd.Args().Get(2)
+
+	return performAddTeamRepo(outputSvc, forgejoSvc, org, team, repo)
+}
+
+// performAddTeamRepo adds a repository to a team.
+func performAddTeamRepo(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org, team, repo string) error {
+	teamID, err := resolveTeamID(forgejoSvc, org, team)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	repoOwner, repoName, err := shared.ParseRepoRef(cmd.Args().Get(2))
+	repoOwner, repoName, err := shared.ParseRepoRef(repo)
 	if err != nil {
-		return cli.Exit(err.Error(), 1)
+		outputSvc.PrintError(err)
+		return cli.Exit("", 1)
 	}
 
 	if err := forgejoSvc.AddTeamRepo(teamID, repoOwner, repoName); err != nil {

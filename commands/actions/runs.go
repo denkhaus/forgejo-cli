@@ -52,37 +52,54 @@ func runListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
 
+	page := cmd.Int("page")
+	limit := cmd.Int("limit")
+	fetchAll := cmd.Bool("all")
+	eventFilter := cmd.String("event")
+	statusFilter := cmd.String("status")
+	headSHA := cmd.String("head-sha")
+	runNumber := cmd.Int64("run-number")
+
+	if err := doListActionRuns(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, page, limit, fetchAll, eventFilter, statusFilter, headSHA, runNumber); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doListActionRuns lists workflow runs. Extracted for testing.
+func doListActionRuns(out output.OutputService, svc shared.ForgejoService, owner, repo string, page, limit int, fetchAll bool, eventFilter, statusFilter, headSHA string, runNumber int64) error {
 	opts := forgejo_sdk.ListActionRunsOption{
-		ListOptions: forgejo_sdk.ListOptions{Page: cmd.Int("page"), PageSize: cmd.Int("limit")},
+		ListOptions: forgejo_sdk.ListOptions{Page: page, PageSize: limit},
 	}
-	if s := cmd.String("event"); s != "" {
-		opts.Events = splitCSV(s)
+	if eventFilter != "" {
+		opts.Events = splitCSV(eventFilter)
 	}
-	if s := cmd.String("status"); s != "" {
-		opts.Status = splitCSV(s)
+	if statusFilter != "" {
+		opts.Status = splitCSV(statusFilter)
 	}
-	if s := cmd.String("head-sha"); s != "" {
-		opts.HeadSHA = s
+	if headSHA != "" {
+		opts.HeadSHA = headSHA
 	}
-	if n := cmd.Int64("run-number"); n != 0 {
-		opts.RunNumber = n
+	if runNumber != 0 {
+		opts.RunNumber = runNumber
 	}
 
 	var runs []*models.ActionRun
-	if cmd.Bool("all") {
+	var err error
+	if fetchAll {
 		runs, err = shared.PaginateAll(func(pageNum, pageSize int) ([]*models.ActionRun, error) {
 			opts.Page = pageNum
 			opts.PageSize = pageSize
-			return forgejoSvc.ListActionRuns(cmdCtx.Owner, cmdCtx.Repo, opts)
+			return svc.ListActionRuns(owner, repo, opts)
 		}, 50)
 	} else {
-		runs, err = forgejoSvc.ListActionRuns(cmdCtx.Owner, cmdCtx.Repo, opts)
+		runs, err = svc.ListActionRuns(owner, repo, opts)
 	}
 	if err != nil {
-		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		out.PrintError(err)
+		return err
 	}
-	return outputSvc.PrintActionRuns(runs)
+	return out.PrintActionRuns(runs)
 }
 
 func runViewCmd() *cli.Command {
@@ -104,12 +121,20 @@ func runViewAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	run, err := forgejoSvc.GetActionRun(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index)
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doViewActionRun(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintActionRunView(shared.MapActionRunToView(run))
+	return nil
+}
+
+// doViewActionRun views a workflow run. Extracted for testing.
+func doViewActionRun(out output.OutputService, svc shared.ForgejoService, owner, repo string, index int64) error {
+	run, err := svc.GetActionRun(owner, repo, index)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintActionRunView(shared.MapActionRunToView(run))
 }
 
 // splitCSV splits a comma-separated string into trimmed, non-empty values.

@@ -45,22 +45,31 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	title := cmd.String("title")
+	body := cmd.String("body")
+	assignee := cmd.String("assignee")
+
+	return doUpdate(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, title, body, assignee)
+}
+
+// doUpdate updates an issue with the provided fields.
+func doUpdate(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, title, body, assignee string) error {
 	opts := forgejo_sdk.EditIssueOption{}
 
-	if title := cmd.String("title"); title != "" {
+	if title != "" {
 		opts.Title = title
 	}
-	if body := cmd.String("body"); body != "" {
+	if body != "" {
 		opts.Body = &body
 	}
-	if assignee := cmd.String("assignee"); assignee != "" {
+	if assignee != "" {
 		opts.Assignees = []string{assignee}
 	}
 
-	issue, err := forgejoSvc.UpdateIssue(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts)
+	issue, err := forgejoSvc.UpdateIssue(owner, repo, index, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
 	return outputSvc.Print(map[string]any{

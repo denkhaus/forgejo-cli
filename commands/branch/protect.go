@@ -44,13 +44,22 @@ func protectAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	branchName := cmd.Args().First()
+	enablePush := cmd.Bool("enable-push")
+	requiredApprovals := int64(cmd.Int("required-approvals"))
+
+	return performProtectBranch(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, branchName, enablePush, requiredApprovals)
+}
+
+// performProtectBranch adds branch protection rules to a branch.
+func performProtectBranch(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, branchName string, enablePush bool, requiredApprovals int64) error {
 	opt := models.CreateBranchProtectionOption{
-		BranchName:        cmd.Args().First(),
-		EnablePush:        cmd.Bool("enable-push"),
-		RequiredApprovals: int64(cmd.Int("required-approvals")),
+		BranchName:        branchName,
+		EnablePush:        enablePush,
+		RequiredApprovals: requiredApprovals,
 	}
 
-	bp, err := forgejoSvc.CreateBranchProtection(cmdCtx.Owner, cmdCtx.Repo, opt)
+	bp, err := forgejoSvc.CreateBranchProtection(owner, repo, opt)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

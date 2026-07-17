@@ -61,13 +61,20 @@ func getAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	page, err := forgejoSvc.GetWikiPage(cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First())
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doGetWikiPage(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First()); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.Print(page)
+// doGetWikiPage retrieves a wiki page. Extracted for testing.
+func doGetWikiPage(out output.OutputService, svc shared.ForgejoService, owner, repo, name string) error {
+	page, err := svc.GetWikiPage(owner, repo, name)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(page)
 }
 
 func deleteAction(ctx context.Context, cmd *cli.Command) error {
@@ -81,12 +88,18 @@ func deleteAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	name := cmd.Args().First()
 
-	if err := forgejoSvc.DeleteWikiPage(cmdCtx.Owner, cmdCtx.Repo, name); err != nil {
-		outputSvc.PrintError(err)
+	if err := doDeleteWikiPage(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First()); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Deleted wiki page %s", name))
+// doDeleteWikiPage deletes a wiki page. Extracted for testing.
+func doDeleteWikiPage(out output.OutputService, svc shared.ForgejoService, owner, repo, name string) error {
+	if err := svc.DeleteWikiPage(owner, repo, name); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Deleted wiki page %s", name))
 }

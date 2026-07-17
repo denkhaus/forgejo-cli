@@ -28,7 +28,12 @@ func mirrorSyncAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.MirrorSync(cmdCtx.Owner, cmdCtx.Repo); err != nil {
+	return performMirrorSync(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo)
+}
+
+// performMirrorSync queues a mirrored repository for synchronization.
+func performMirrorSync(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string) error {
+	if err := forgejoSvc.MirrorSync(owner, repo); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}

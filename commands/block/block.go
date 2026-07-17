@@ -77,12 +77,19 @@ func blockUserAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.BlockUser(cmd.Args().First()); err != nil {
-		outputSvc.PrintError(err)
+	if err := doBlockUser(outputSvc, forgejoSvc, cmd.Args().First()); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Blocked %s", cmd.Args().First()))
+// doBlockUser blocks a user. Extracted for testing.
+func doBlockUser(out output.OutputService, svc shared.ForgejoService, username string) error {
+	if err := svc.BlockUser(username); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Blocked %s", username))
 }
 
 func blockOrgAction(ctx context.Context, cmd *cli.Command) error {
@@ -93,12 +100,19 @@ func blockOrgAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.BlockOrgUser(cmd.Args().Get(0), cmd.Args().Get(1)); err != nil {
-		outputSvc.PrintError(err)
+	if err := doBlockOrg(outputSvc, forgejoSvc, cmd.Args().Get(0), cmd.Args().Get(1)); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Blocked %s from %s", cmd.Args().Get(1), cmd.Args().Get(0)))
+// doBlockOrg blocks a user from an organization. Extracted for testing.
+func doBlockOrg(out output.OutputService, svc shared.ForgejoService, org, username string) error {
+	if err := svc.BlockOrgUser(org, username); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Blocked %s from %s", username, org))
 }
 
 func unblockAction(ctx context.Context, cmd *cli.Command) error {
@@ -109,19 +123,27 @@ func unblockAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	username := cmd.Args().First()
+	org := cmd.String("org")
 
-	var err error
-	if org := cmd.String("org"); org != "" {
-		err = forgejoSvc.UnblockOrgUser(org, username)
-	} else {
-		err = forgejoSvc.UnblockUser(username)
-	}
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doUnblockUser(outputSvc, forgejoSvc, username, org); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Unblocked %s", username))
+// doUnblockUser unblocks a user, optionally scoped to an organization. Extracted for testing.
+func doUnblockUser(out output.OutputService, svc shared.ForgejoService, username, org string) error {
+	var err error
+	if org != "" {
+		err = svc.UnblockOrgUser(org, username)
+	} else {
+		err = svc.UnblockUser(username)
+	}
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Unblocked %s", username))
 }
 
 func listAction(ctx context.Context, cmd *cli.Command) error {
@@ -129,20 +151,26 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	if org := cmd.String("org"); org != "" {
-		users, err := forgejoSvc.ListOrgBlockedUsers(org, forgejo_sdk.ListBlockedUsersOption{})
-		if err != nil {
-			outputSvc.PrintError(err)
-			return cli.Exit("", 1)
-		}
-		return outputSvc.Print(users)
-	}
-
-	users, err := forgejoSvc.ListBlockedUsers(forgejo_sdk.ListBlockedUsersOption{})
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doListBlockedUsers(outputSvc, forgejoSvc, cmd.String("org")); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.Print(users)
+// doListBlockedUsers lists blocked users, optionally scoped to an organization. Extracted for testing.
+func doListBlockedUsers(out output.OutputService, svc shared.ForgejoService, org string) error {
+	var users any
+	var err error
+
+	if org != "" {
+		users, err = svc.ListOrgBlockedUsers(org, forgejo_sdk.ListBlockedUsersOption{})
+	} else {
+		users, err = svc.ListBlockedUsers(forgejo_sdk.ListBlockedUsersOption{})
+	}
+
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(users)
 }

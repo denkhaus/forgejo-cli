@@ -37,12 +37,17 @@ func LoginCmd() *cli.Command {
 			authSvc := di.MustInvoke[auth.AuthService](ctx)
 			outSvc := di.MustInvoke[output.OutputService](ctx)
 
-			username, err := authSvc.Login(forgejoURL, token)
-			if err != nil {
-				return fmt.Errorf("login failed: %w", err)
-			}
-
-			return outSvc.PrintSuccess(fmt.Sprintf("Logged in as @%s to %s", username, forgejoURL))
+			return performLogin(authSvc, outSvc, forgejoURL, token)
 		},
 	}
+}
+
+// performLogin executes the login operation using the provided services.
+func performLogin(authSvc auth.AuthService, outSvc output.OutputService, forgejoURL, token string) error {
+	username, err := authSvc.Login(forgejoURL, token)
+	if err != nil {
+		return fmt.Errorf("login failed: %w", err)
+	}
+
+	return outSvc.PrintSuccess(fmt.Sprintf("Logged in as @%s to %s", username, forgejoURL))
 }

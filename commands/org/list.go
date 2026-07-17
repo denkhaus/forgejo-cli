@@ -31,10 +31,18 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
+	page := cmd.Int("page")
+	limit := cmd.Int("limit")
+
+	return performListOrgs(outputSvc, forgejoSvc, page, limit)
+}
+
+// performListOrgs lists organizations.
+func performListOrgs(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, page, limit int) error {
 	orgs, err := forgejoSvc.ListOrgs(forgejo_sdk.ListOrgsOptions{
 		ListOptions: forgejo_sdk.ListOptions{
-			Page:     cmd.Int("page"),
-			PageSize: cmd.Int("limit"),
+			Page:     page,
+			PageSize: limit,
 		},
 	})
 	if err != nil {

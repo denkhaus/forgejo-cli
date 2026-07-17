@@ -50,11 +50,20 @@ func orgRunnerListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
 
+	all := cmd.Bool("all")
+	page := cmd.Int("page")
+	limit := cmd.Int("limit")
+	return performListOrgRunners(outputSvc, forgejoSvc, org, all, page, limit)
+}
+
+// performListOrgRunners lists organization action runners.
+func performListOrgRunners(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org string, all bool, page, limit int) error {
 	opts := forgejo_sdk.ListActionRunnersOption{
-		ListOptions: forgejo_sdk.ListOptions{Page: cmd.Int("page"), PageSize: cmd.Int("limit")},
+		ListOptions: forgejo_sdk.ListOptions{Page: page, PageSize: limit},
 	}
 	var runners []*models.ActionRunner
-	if cmd.Bool("all") {
+	var err error
+	if all {
 		runners, err = shared.PaginateAll(func(pageNum, pageSize int) ([]*models.ActionRunner, error) {
 			opts.Page = pageNum
 			opts.PageSize = pageSize
@@ -89,6 +98,11 @@ func orgRunnerViewAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
+	return performViewOrgRunner(outputSvc, forgejoSvc, org, runnerID)
+}
+
+// performViewOrgRunner views an organization action runner.
+func performViewOrgRunner(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org string, runnerID int64) error {
 	runner, err := forgejoSvc.GetOrgRunner(org, runnerID)
 	if err != nil {
 		outputSvc.PrintError(err)
@@ -115,6 +129,11 @@ func orgRunnerDeleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performDeleteOrgRunner(outputSvc, forgejoSvc, org, runnerID)
+}
+
+// performDeleteOrgRunner deletes an organization action runner.
+func performDeleteOrgRunner(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org string, runnerID int64) error {
 	if err := forgejoSvc.DeleteOrgRunner(org, runnerID); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -141,6 +160,11 @@ func orgRunnerRegistrationTokenAction(ctx context.Context, cmd *cli.Command) err
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
+	return performGetOrgRunnerRegistrationToken(outputSvc, forgejoSvc, org)
+}
+
+// performGetOrgRunnerRegistrationToken gets the registration token for an organization action runner.
+func performGetOrgRunnerRegistrationToken(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org string) error {
 	token, err := forgejoSvc.GetOrgRunnerRegistrationToken(org)
 	if err != nil {
 		outputSvc.PrintError(err)

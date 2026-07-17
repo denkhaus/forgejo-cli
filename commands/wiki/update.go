@@ -40,15 +40,22 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	page, err := forgejoSvc.UpdateWikiPage(cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), models.CreateWikiPageOptions{
-		Title:         cmd.String("title"),
-		ContentBase64: base64.StdEncoding.EncodeToString([]byte(cmd.String("content"))),
-		Message:       cmd.String("message"),
-	})
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doUpdateWikiPage(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), cmd.String("title"), cmd.String("content"), cmd.String("message")); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.Print(page)
+// doUpdateWikiPage updates a wiki page. Extracted for testing.
+func doUpdateWikiPage(out output.OutputService, svc shared.ForgejoService, owner, repo, name, title, content, message string) error {
+	page, err := svc.UpdateWikiPage(owner, repo, name, models.CreateWikiPageOptions{
+		Title:         title,
+		ContentBase64: base64.StdEncoding.EncodeToString([]byte(content)),
+		Message:       message,
+	})
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(page)
 }

@@ -119,14 +119,21 @@ func reviewCreateAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	state, err := parseReviewState(cmd.String("event"))
+	event := cmd.String("event")
+	body := cmd.String("body")
+	return doCreateReview(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, event, body)
+}
+
+// doCreateReview creates a pull request review.
+func doCreateReview(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, event, body string) error {
+	state, err := parseReviewState(event)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	review, err := forgejoSvc.CreatePullReview(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.CreatePullReviewOptions{
+	review, err := forgejoSvc.CreatePullReview(owner, repo, index, forgejo_sdk.CreatePullReviewOptions{
 		State: state,
-		Body:  cmd.String("body"),
+		Body:  body,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
@@ -145,24 +152,31 @@ func reviewRequestAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	reviewers := cmd.String("reviewers")
+	remove := cmd.Bool("remove")
+	return doReviewRequest(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, reviewers, remove)
+}
+
+// doReviewRequest creates or removes review requests on a pull request.
+func doReviewRequest(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, reviewers string, remove bool) error {
 	opts := models.PullReviewRequestOptions{
-		Reviewers: shared.ParseIDList(cmd.String("reviewers")),
+		Reviewers: shared.ParseIDList(reviewers),
 	}
 
-	if cmd.Bool("remove") {
-		if err := forgejoSvc.DeleteReviewRequests(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts); err != nil {
+	if remove {
+		if err := forgejoSvc.DeleteReviewRequests(owner, repo, index, opts); err != nil {
 			outputSvc.PrintError(err)
 			return cli.Exit("", 1)
 		}
-		return outputSvc.PrintSuccess(fmt.Sprintf("Removed review requests from PR #%d", cmdCtx.Index))
+		return outputSvc.PrintSuccess(fmt.Sprintf("Removed review requests from PR #%d", index))
 	}
 
-	if err := forgejoSvc.CreateReviewRequests(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts); err != nil {
+	if err := forgejoSvc.CreateReviewRequests(owner, repo, index, opts); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Requested reviewers on PR #%d", cmdCtx.Index))
+	return outputSvc.PrintSuccess(fmt.Sprintf("Requested reviewers on PR #%d", index))
 }
 
 func reviewDismissAction(ctx context.Context, cmd *cli.Command) error {
@@ -174,14 +188,20 @@ func reviewDismissAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.DismissPullReview(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, reviewID, models.DismissPullReviewOptions{
-		Message: cmd.String("message"),
+	message := cmd.String("message")
+	return doDismissReview(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, reviewID, message)
+}
+
+// doDismissReview dismisses a pull request review.
+func doDismissReview(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index, reviewID int64, message string) error {
+	if err := forgejoSvc.DismissPullReview(owner, repo, index, reviewID, models.DismissPullReviewOptions{
+		Message: message,
 	}); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Dismissed review %d on PR #%d", reviewID, cmdCtx.Index))
+	return outputSvc.PrintSuccess(fmt.Sprintf("Dismissed review %d on PR #%d", reviewID, index))
 }
 
 func reviewUnDismissAction(ctx context.Context, cmd *cli.Command) error {
@@ -193,12 +213,17 @@ func reviewUnDismissAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.UnDismissPullReview(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, reviewID); err != nil {
+	return doUnDismissReview(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, reviewID)
+}
+
+// doUnDismissReview undismisses a pull request review.
+func doUnDismissReview(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index, reviewID int64) error {
+	if err := forgejoSvc.UnDismissPullReview(owner, repo, index, reviewID); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Un-dismissed review %d on PR #%d", reviewID, cmdCtx.Index))
+	return outputSvc.PrintSuccess(fmt.Sprintf("Un-dismissed review %d on PR #%d", reviewID, index))
 }
 
 // parseReviewIDArg parses repo context + issue index + a second positional review ID.

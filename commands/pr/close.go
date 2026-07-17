@@ -37,9 +37,15 @@ func closeAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	comment := cmd.String("comment")
+	return doClose(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, comment)
+}
+
+// doClose closes a pull request and optionally adds a comment.
+func doClose(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, comment string) error {
 	// Add comment if provided
-	if comment := cmd.String("comment"); comment != "" {
-		_, err := forgejoSvc.CreateIssueComment(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.CreateIssueCommentOption{
+	if comment != "" {
+		_, err := forgejoSvc.CreateIssueComment(owner, repo, index, forgejo_sdk.CreateIssueCommentOption{
 			Body: comment,
 		})
 		if err != nil {
@@ -54,7 +60,7 @@ func closeAction(ctx context.Context, cmd *cli.Command) error {
 		State: &state,
 	}
 
-	pr, err := forgejoSvc.UpdatePullRequest(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts)
+	pr, err := forgejoSvc.UpdatePullRequest(owner, repo, index, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

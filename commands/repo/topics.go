@@ -82,7 +82,12 @@ func topicsListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyRepoOutput(cmd, outputSvc)
 
-	topics, err := forgejoSvc.ListRepoTopics(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.ListRepoTopicsOptions{})
+	return performListTopics(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo)
+}
+
+// performListTopics lists topics for a repository.
+func performListTopics(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string) error {
+	topics, err := forgejoSvc.ListRepoTopics(owner, repo, forgejo_sdk.ListRepoTopicsOptions{})
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -124,6 +129,24 @@ func applyTopicMutation(ctx context.Context, cmd *cli.Command, op func(shared.Fo
 	return outputSvc.PrintSuccess(fmt.Sprintf(success, topic))
 }
 
+// performAddTopic adds a topic to a repository.
+func performAddTopic(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, topic string) error {
+	if err := forgejoSvc.AddRepoTopic(owner, repo, topic); err != nil {
+		outputSvc.PrintError(err)
+		return cli.Exit("", 1)
+	}
+	return outputSvc.PrintSuccess(fmt.Sprintf("Added topic %s", topic))
+}
+
+// performRemoveTopic removes a topic from a repository.
+func performRemoveTopic(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, topic string) error {
+	if err := forgejoSvc.DeleteRepoTopic(owner, repo, topic); err != nil {
+		outputSvc.PrintError(err)
+		return cli.Exit("", 1)
+	}
+	return outputSvc.PrintSuccess(fmt.Sprintf("Removed topic %s", topic))
+}
+
 func topicsSetAction(ctx context.Context, cmd *cli.Command) error {
 	cmdCtx, err := shared.ParseCommandContext(cmd, false)
 	if err != nil {
@@ -134,7 +157,13 @@ func topicsSetAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	topics := shared.ParseIDList(cmd.String("topics"))
-	if err := forgejoSvc.SetRepoTopics(cmdCtx.Owner, cmdCtx.Repo, topics); err != nil {
+
+	return performSetTopics(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, topics)
+}
+
+// performSetTopics sets all topics for a repository (replaces existing).
+func performSetTopics(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, topics []string) error {
+	if err := forgejoSvc.SetRepoTopics(owner, repo, topics); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}

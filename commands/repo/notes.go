@@ -58,8 +58,16 @@ func notesAddAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	note, err := forgejoSvc.SetNote(cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), models.NoteOptions{
-		Message: cmd.String("message"),
+	commitSha := cmd.Args().First()
+	message := cmd.String("message")
+
+	return performAddNote(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, commitSha, message)
+}
+
+// performAddNote adds or replaces a git note on a commit.
+func performAddNote(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, commitSha, message string) error {
+	note, err := forgejoSvc.SetNote(owner, repo, commitSha, models.NoteOptions{
+		Message: message,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
@@ -81,7 +89,14 @@ func notesGetAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	note, err := forgejoSvc.GetNote(cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First())
+	commitSha := cmd.Args().First()
+
+	return performGetNote(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, commitSha)
+}
+
+// performGetNote gets a git note for a commit.
+func performGetNote(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, commitSha string) error {
+	note, err := forgejoSvc.GetNote(owner, repo, commitSha)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

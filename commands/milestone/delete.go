@@ -42,10 +42,25 @@ func deleteAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("", 1)
 	}
 
-	if err := forgejoSvc.DeleteMilestone(cmdCtx.Owner, cmdCtx.Repo, id); err != nil {
+	return performDeleteMilestone(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, id)
+}
+
+// performDeleteMilestone deletes a milestone by ID.
+func performDeleteMilestone(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, id int64) error {
+	if err := forgejoSvc.DeleteMilestone(owner, repo, id); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
 	return outputSvc.PrintSuccess(fmt.Sprintf("Deleted milestone %d", id))
+}
+
+// performDeleteMilestoneByName resolves a name to ID and deletes the milestone.
+func performDeleteMilestoneByName(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, name string) error {
+	m, err := forgejoSvc.GetMilestoneByName(owner, repo, name)
+	if err != nil {
+		outputSvc.PrintError(err)
+		return cli.Exit("", 1)
+	}
+	return performDeleteMilestone(outputSvc, forgejoSvc, owner, repo, m.ID)
 }

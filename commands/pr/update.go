@@ -45,19 +45,38 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	opts := forgejo_sdk.EditPullRequestOption{}
-	changed := false
+	var title, body, state *string
 	if cmd.IsSet("title") {
-		opts.Title = cmd.String("title")
-		changed = true
+		t := cmd.String("title")
+		title = &t
 	}
 	if cmd.IsSet("body") {
-		opts.Body = cmd.String("body")
-		changed = true
+		b := cmd.String("body")
+		body = &b
 	}
 	if cmd.IsSet("state") {
-		state := forgejo_sdk.StateType(cmd.String("state"))
-		opts.State = &state
+		s := cmd.String("state")
+		state = &s
+	}
+
+	return doUpdate(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, title, body, state)
+}
+
+// doUpdate updates a pull request with the provided fields.
+func doUpdate(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, title, body, state *string) error {
+	opts := forgejo_sdk.EditPullRequestOption{}
+	changed := false
+	if title != nil {
+		opts.Title = *title
+		changed = true
+	}
+	if body != nil {
+		opts.Body = *body
+		changed = true
+	}
+	if state != nil {
+		stateType := forgejo_sdk.StateType(*state)
+		opts.State = &stateType
 		changed = true
 	}
 
@@ -65,7 +84,7 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("no changes specified (use --title, --body, or --state)", 1)
 	}
 
-	pr, err := forgejoSvc.UpdatePullRequest(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts)
+	pr, err := forgejoSvc.UpdatePullRequest(owner, repo, index, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

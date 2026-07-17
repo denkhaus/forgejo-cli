@@ -2,6 +2,7 @@ package issue
 
 import (
 	"context"
+	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
@@ -64,14 +65,20 @@ func commentAddAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	body := cmd.String("body")
+	return doAddComment(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, body)
+}
+
+// doAddComment adds a comment to an issue.
+func doAddComment(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, body string) error {
 	opts := forgejo_sdk.CreateIssueCommentOption{
-		Body: cmd.String("body"),
+		Body: body,
 	}
 
-	comment, err := forgejoSvc.CreateIssueComment(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts)
+	comment, err := forgejoSvc.CreateIssueComment(owner, repo, index, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
 	// Emit the canonical CommentResponse shape (consistent with `issue view`).
@@ -87,10 +94,20 @@ func commentDeleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.DeleteIssueComment(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
+	commentID := cmdCtx.Index
+	return doDeleteComment(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, commentID)
+}
+
+// doDeleteComment deletes an issue comment.
+func doDeleteComment(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, commentID int64) error {
+	if err := forgejoSvc.DeleteIssueComment(owner, repo, commentID); err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
-	return outputSvc.PrintSuccess("Deleted comment " + cmd.Args().First())
+	return outputSvc.PrintSuccess("Deleted comment " + formatCommentID(commentID))
+}
+
+func formatCommentID(id int64) string {
+	return fmt.Sprintf("#%d", id)
 }

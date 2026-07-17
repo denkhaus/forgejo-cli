@@ -45,23 +45,34 @@ func searchAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyRepoOutput(cmd, outputSvc)
 
+	keyword := cmd.String("query")
+	topic := cmd.String("topic")
+	private := cmd.Bool("private")
+	page := cmd.Int("page")
+	limit := cmd.Int("limit")
+
+	return performSearchRepos(outputSvc, forgejoSvc, keyword, topic, private, page, limit)
+}
+
+// performSearchRepos searches for repositories matching the given criteria.
+func performSearchRepos(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, keyword, topic string, private bool, page, limit int) error {
 	opts := forgejo_sdk.SearchRepoOptions{
 		ListOptions: forgejo_sdk.ListOptions{
-			Page:     cmd.Int("page"),
-			PageSize: cmd.Int("limit"),
+			Page:     page,
+			PageSize: limit,
 		},
 	}
 
-	if topic := cmd.String("topic"); topic != "" {
+	if topic != "" {
 		opts.Keyword = topic
 		opts.KeywordIsTopic = true
-	} else if q := cmd.String("query"); q != "" {
-		opts.Keyword = q
+	} else if keyword != "" {
+		opts.Keyword = keyword
 	}
 
-	if cmd.Bool("private") {
-		private := true
-		opts.IsPrivate = &private
+	if private {
+		privateVal := true
+		opts.IsPrivate = &privateVal
 	}
 
 	repos, err := forgejoSvc.SearchRepos(opts)

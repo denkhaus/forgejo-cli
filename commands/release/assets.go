@@ -67,7 +67,12 @@ func assetsListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyOutput(cmd, outputSvc)
 
-	assets, err := forgejoSvc.ListReleaseAttachments(cmdCtx.Owner, cmdCtx.Repo, releaseID, forgejo_sdk.ListReleaseAttachmentsOptions{})
+	return performListAssets(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, releaseID)
+}
+
+// performListAssets lists assets for a release.
+func performListAssets(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, releaseID int64) error {
+	assets, err := forgejoSvc.ListReleaseAttachments(owner, repo, releaseID, forgejo_sdk.ListReleaseAttachmentsOptions{})
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -95,7 +100,12 @@ func assetsUploadAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	asset, err := forgejoSvc.CreateReleaseAttachment(cmdCtx.Owner, cmdCtx.Repo, releaseID, f, filePath)
+	return performUploadAsset(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, releaseID, f, filePath)
+}
+
+// performUploadAsset uploads a file as a release asset.
+func performUploadAsset(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, releaseID int64, file *os.File, filePath string) error {
+	asset, err := forgejoSvc.CreateReleaseAttachment(owner, repo, releaseID, file, filePath)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -121,12 +131,27 @@ func assetsDeleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.DeleteReleaseAttachment(cmdCtx.Owner, cmdCtx.Repo, releaseID, assetID); err != nil {
+	return performDeleteAsset(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, releaseID, assetID)
+}
+
+// performDeleteAsset deletes an asset from a release.
+func performDeleteAsset(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, releaseID, assetID int64) error {
+	if err := forgejoSvc.DeleteReleaseAttachment(owner, repo, releaseID, assetID); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
 	return outputSvc.PrintSuccess(fmt.Sprintf("Deleted asset %d from release %d", assetID, releaseID))
+}
+
+// performDeleteAssetByName is a helper for testing with string asset IDs.
+func performDeleteAssetByName(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, releaseID int64, assetIDStr string) error {
+	assetID, err := shared.ParseIndex(assetIDStr)
+	if err != nil {
+		outputSvc.PrintError(err)
+		return cli.Exit("", 1)
+	}
+	return performDeleteAsset(outputSvc, forgejoSvc, owner, repo, releaseID, assetID)
 }
 
 // parseReleaseArg parses the repo context and the first positional arg as a release ID.

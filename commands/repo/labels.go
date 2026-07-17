@@ -94,8 +94,13 @@ func labelsListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyRepoOutput(cmd, outputSvc)
 
+	return performListLabels(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo)
+}
+
+// performListLabels lists labels for a repository.
+func performListLabels(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string) error {
 	opts := forgejo_sdk.ListLabelsOptions{}
-	labels, err := forgejoSvc.ListRepoLabels(cmdCtx.Owner, cmdCtx.Repo, opts)
+	labels, err := forgejoSvc.ListRepoLabels(owner, repo, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -113,10 +118,19 @@ func labelsCreateAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	label, err := forgejoSvc.CreateRepoLabel(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.CreateLabelOption{
-		Name:        cmd.String("name"),
-		Color:       cmd.String("color"),
-		Description: cmd.String("description"),
+	name := cmd.String("name")
+	color := cmd.String("color")
+	description := cmd.String("description")
+
+	return performCreateLabel(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, name, color, description)
+}
+
+// performCreateLabel creates a repository label.
+func performCreateLabel(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, name, color, description string) error {
+	label, err := forgejoSvc.CreateRepoLabel(owner, repo, forgejo_sdk.CreateLabelOption{
+		Name:        name,
+		Color:       color,
+		Description: description,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
@@ -186,13 +200,20 @@ func labelsDeleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	id, err := resolveLabelID(forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First())
+	idOrName := cmd.Args().First()
+
+	return performDeleteLabel(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, idOrName)
+}
+
+// performDeleteLabel deletes a repository label by ID or name.
+func performDeleteLabel(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, idOrName string) error {
+	id, err := resolveLabelID(forgejoSvc, owner, repo, idOrName)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	if err := forgejoSvc.DeleteRepoLabel(cmdCtx.Owner, cmdCtx.Repo, id); err != nil {
+	if err := forgejoSvc.DeleteRepoLabel(owner, repo, id); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}

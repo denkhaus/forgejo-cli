@@ -38,10 +38,19 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	name := cmd.String("name")
+	description := cmd.String("description")
+	private := cmd.Bool("private")
+
+	return performCreateRepo(outputSvc, forgejoSvc, name, description, private)
+}
+
+// performCreateRepo creates a new repository.
+func performCreateRepo(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, name, description string, private bool) error {
 	opts := forgejo_sdk.CreateRepoOption{
-		Name:        cmd.String("name"),
-		Description: cmd.String("description"),
-		Private:     cmd.Bool("private"),
+		Name:        name,
+		Description: description,
+		Private:     private,
 	}
 
 	repo, err := forgejoSvc.CreateRepo(opts)

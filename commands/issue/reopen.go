@@ -37,14 +37,20 @@ func reopenAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	comment := cmd.String("comment")
+	return doReopen(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, comment)
+}
+
+// doReopen reopens a closed issue with an optional comment.
+func doReopen(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, comment string) error {
 	// Add comment if provided
-	if comment := cmd.String("comment"); comment != "" {
-		_, err := forgejoSvc.CreateIssueComment(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.CreateIssueCommentOption{
+	if comment != "" {
+		_, err := forgejoSvc.CreateIssueComment(owner, repo, index, forgejo_sdk.CreateIssueCommentOption{
 			Body: comment,
 		})
 		if err != nil {
 			outputSvc.PrintError(err)
-			return cli.Exit("", 1)
+			return err
 		}
 	}
 
@@ -54,10 +60,10 @@ func reopenAction(ctx context.Context, cmd *cli.Command) error {
 		State: &state,
 	}
 
-	issue, err := forgejoSvc.UpdateIssue(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, opts)
+	issue, err := forgejoSvc.UpdateIssue(owner, repo, index, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
 	return outputSvc.Print(map[string]any{

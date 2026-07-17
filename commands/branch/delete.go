@@ -39,7 +39,12 @@ func deleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	err = forgejoSvc.DeleteBranch(cmdCtx.Owner, cmdCtx.Repo, branchName)
+	return performDeleteBranch(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, branchName)
+}
+
+// performDeleteBranch deletes a branch from a repository.
+func performDeleteBranch(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, branchName string) error {
+	err := forgejoSvc.DeleteBranch(owner, repo, branchName)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

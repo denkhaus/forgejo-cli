@@ -34,10 +34,14 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	arg := cmd.Args().First()
 
-	if id, perr := shared.ParseIndex(arg); perr == nil {
-		r, gerr := forgejoSvc.GetRelease(cmdCtx.Owner, cmdCtx.Repo, id)
+	return performViewRelease(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First())
+}
+
+// performViewRelease fetches and prints a release by ID or tag.
+func performViewRelease(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, idOrTag string) error {
+	if id, perr := shared.ParseIndex(idOrTag); perr == nil {
+		r, gerr := forgejoSvc.GetRelease(owner, repo, id)
 		if gerr != nil {
 			outputSvc.PrintError(gerr)
 			return cli.Exit("", 1)
@@ -45,7 +49,7 @@ func viewAction(ctx context.Context, cmd *cli.Command) error {
 		return outputSvc.Print(r)
 	}
 
-	r, gerr := forgejoSvc.GetReleaseByTag(cmdCtx.Owner, cmdCtx.Repo, arg)
+	r, gerr := forgejoSvc.GetReleaseByTag(owner, repo, idOrTag)
 	if gerr != nil {
 		outputSvc.PrintError(gerr)
 		return cli.Exit("", 1)

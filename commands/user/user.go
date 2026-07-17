@@ -75,13 +75,20 @@ func heatmapAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	data, err := forgejoSvc.GetUserHeatmap(cmd.Args().First())
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doGetUserHeatmap(outputSvc, forgejoSvc, cmd.Args().First()); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.Print(data)
+// doGetUserHeatmap retrieves a user's activity heatmap. Extracted for testing.
+func doGetUserHeatmap(out output.OutputService, svc shared.ForgejoService, username string) error {
+	data, err := svc.GetUserHeatmap(username)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(data)
 }
 
 func followingAction(ctx context.Context, cmd *cli.Command) error {
@@ -89,15 +96,22 @@ func followingAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	users, err := forgejoSvc.ListMyFollowing(forgejo_sdk.ListFollowingOptions{
-		ListOptions: forgejo_sdk.ListOptions{PageSize: cmd.Int("limit")},
-	})
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doListFollowing(outputSvc, forgejoSvc, cmd.Int("limit")); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.Print(users)
+// doListFollowing lists users that the current user follows. Extracted for testing.
+func doListFollowing(out output.OutputService, svc shared.ForgejoService, limit int) error {
+	users, err := svc.ListMyFollowing(forgejo_sdk.ListFollowingOptions{
+		ListOptions: forgejo_sdk.ListOptions{PageSize: limit},
+	})
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(users)
 }
 
 func followAction(ctx context.Context, cmd *cli.Command) error {
@@ -108,12 +122,19 @@ func followAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.FollowUser(cmd.Args().First()); err != nil {
-		outputSvc.PrintError(err)
+	if err := doFollowUser(outputSvc, forgejoSvc, cmd.Args().First()); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Followed %s", cmd.Args().First()))
+// doFollowUser follows a user. Extracted for testing.
+func doFollowUser(out output.OutputService, svc shared.ForgejoService, username string) error {
+	if err := svc.FollowUser(username); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Followed %s", username))
 }
 
 func unfollowAction(ctx context.Context, cmd *cli.Command) error {
@@ -124,10 +145,17 @@ func unfollowAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.UnfollowUser(cmd.Args().First()); err != nil {
-		outputSvc.PrintError(err)
+	if err := doUnfollowUser(outputSvc, forgejoSvc, cmd.Args().First()); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Unfollowed %s", cmd.Args().First()))
+// doUnfollowUser unfollows a user. Extracted for testing.
+func doUnfollowUser(out output.OutputService, svc shared.ForgejoService, username string) error {
+	if err := svc.UnfollowUser(username); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Unfollowed %s", username))
 }

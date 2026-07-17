@@ -37,14 +37,21 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	r, err := forgejoSvc.CreateRelease(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.CreateReleaseOption{
+	opts := forgejo_sdk.CreateReleaseOption{
 		TagName:      cmd.String("tag"),
 		Title:        cmd.String("title"),
 		Note:         cmd.String("note"),
 		Target:       cmd.String("target"),
 		IsDraft:      cmd.Bool("draft"),
 		IsPrerelease: cmd.Bool("prerelease"),
-	})
+	}
+
+	return performCreateRelease(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, opts)
+}
+
+// performCreateRelease creates a release on the given repository.
+func performCreateRelease(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, opts forgejo_sdk.CreateReleaseOption) error {
+	r, err := forgejoSvc.CreateRelease(owner, repo, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

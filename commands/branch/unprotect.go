@@ -35,11 +35,17 @@ func unprotectAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	name := cmd.Args().First()
-	if err := forgejoSvc.DeleteBranchProtection(cmdCtx.Owner, cmdCtx.Repo, name); err != nil {
+	branchName := cmd.Args().First()
+
+	return performUnprotectBranch(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, branchName)
+}
+
+// performUnprotectBranch removes branch protection rules from a branch.
+func performUnprotectBranch(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, branchName string) error {
+	if err := forgejoSvc.DeleteBranchProtection(owner, repo, branchName); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Removed protection for branch %s", name))
+	return outputSvc.PrintSuccess(fmt.Sprintf("Removed protection for branch %s", branchName))
 }

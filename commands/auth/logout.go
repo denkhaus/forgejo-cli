@@ -3,7 +3,6 @@ package auth
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/denkhaus/forgejo-cli/internal/auth"
 	"github.com/denkhaus/forgejo-cli/internal/di"
@@ -31,14 +30,19 @@ func LogoutCmd() *cli.Command {
 			authSvc := di.MustInvoke[auth.AuthService](ctx)
 			outSvc := di.MustInvoke[output.OutputService](ctx)
 
-			if err := authSvc.Logout(purge); err != nil {
-				return fmt.Errorf("logout failed: %w", err)
-			}
-
-			if purge {
-				return outSvc.PrintSuccess("Logged out and removed config directory")
-			}
-			return outSvc.PrintSuccess("Logged out")
+			return performLogout(authSvc, outSvc, purge)
 		},
 	}
+}
+
+// performLogout executes the logout operation using the provided services.
+func performLogout(authSvc auth.AuthService, outSvc output.OutputService, purge bool) error {
+	if err := authSvc.Logout(purge); err != nil {
+		return err
+	}
+
+	if purge {
+		return outSvc.PrintSuccess("Logged out and removed config directory")
+	}
+	return outSvc.PrintSuccess("Logged out")
 }

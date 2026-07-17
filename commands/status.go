@@ -24,6 +24,11 @@ func statusAction(ctx context.Context, _ *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performStatus(cfg, forgejoSvc, outputSvc)
+}
+
+// performStatus displays the authentication and connection status using the provided services.
+func performStatus(cfg config.ConfigService, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
 	result := map[string]any{
 		"url":           cfg.GetForgejoURL(),
 		"token_present": cfg.GetForgejoToken() != "",

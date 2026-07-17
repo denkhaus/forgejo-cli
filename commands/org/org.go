@@ -74,13 +74,18 @@ func showAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	org, err := forgejoSvc.GetOrg(cmd.Args().First())
+	return performShowOrg(outputSvc, forgejoSvc, cmd.Args().First())
+}
+
+// performShowOrg shows organization information.
+func performShowOrg(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org string) error {
+	orgInfo, err := forgejoSvc.GetOrg(org)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
-	return outputSvc.Print(org)
+	return outputSvc.Print(orgInfo)
 }
 
 func deleteAction(ctx context.Context, cmd *cli.Command) error {
@@ -90,8 +95,12 @@ func deleteAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	name := cmd.Args().First()
 
+	return performDeleteOrg(outputSvc, forgejoSvc, cmd.Args().First())
+}
+
+// performDeleteOrg deletes an organization.
+func performDeleteOrg(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, name string) error {
 	if err := forgejoSvc.DeleteOrg(name); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
@@ -109,7 +118,12 @@ func renameAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	newName := cmd.String("new-name")
-	if err := forgejoSvc.RenameOrg(cmd.Args().First(), models.RenameOrgOption{NewName: &newName}); err != nil {
+	return performRenameOrg(outputSvc, forgejoSvc, cmd.Args().First(), newName)
+}
+
+// performRenameOrg renames an organization.
+func performRenameOrg(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, name, newName string) error {
+	if err := forgejoSvc.RenameOrg(name, models.RenameOrgOption{NewName: &newName}); err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}

@@ -44,18 +44,6 @@ func pinClearCmd() *cli.Command {
 }
 
 func pinSetAction(ctx context.Context, cmd *cli.Command) error {
-	return applyPinAction(ctx, cmd, true, func(svc shared.ForgejoService, owner, repo string, index int64) error {
-		return svc.PinIssue(owner, repo, index)
-	})
-}
-
-func pinClearAction(ctx context.Context, cmd *cli.Command) error {
-	return applyPinAction(ctx, cmd, false, func(svc shared.ForgejoService, owner, repo string, index int64) error {
-		return svc.UnpinIssue(owner, repo, index)
-	})
-}
-
-func applyPinAction(ctx context.Context, cmd *cli.Command, pin bool, op func(shared.ForgejoService, string, string, int64) error) error {
 	cmdCtx, err := shared.ParseCommandContext(cmd, true)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
@@ -64,14 +52,38 @@ func applyPinAction(ctx context.Context, cmd *cli.Command, pin bool, op func(sha
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := op(forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
-		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+	return doPin(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, true)
+}
+
+func pinClearAction(ctx context.Context, cmd *cli.Command) error {
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	return doPin(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, false)
+}
+
+// doPin performs the pin or unpin operation.
+func doPin(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, pin bool) error {
+	if pin {
+		if err := forgejoSvc.PinIssue(owner, repo, index); err != nil {
+			outputSvc.PrintError(err)
+			return err
+		}
+	} else {
+		if err := forgejoSvc.UnpinIssue(owner, repo, index); err != nil {
+			outputSvc.PrintError(err)
+			return err
+		}
 	}
 
 	verb := "Pinned"
 	if !pin {
 		verb = "Unpinned"
 	}
-	return outputSvc.PrintSuccess(fmt.Sprintf("%s issue #%d", verb, cmdCtx.Index))
+	return outputSvc.PrintSuccess(fmt.Sprintf("%s issue #%d", verb, index))
 }

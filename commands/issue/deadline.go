@@ -55,17 +55,23 @@ func deadlineSetAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	due, derr := shared.ParseDate(cmd.String("due"))
+	dueDate := cmd.String("due")
+	return doSetDeadline(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, dueDate)
+}
+
+// doSetDeadline sets the due date for an issue.
+func doSetDeadline(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, dueDate string) error {
+	due, derr := shared.ParseDate(dueDate)
 	if derr != nil {
-		return cli.Exit(derr.Error(), 1)
+		return derr
 	}
 
-	issue, err := forgejoSvc.UpdateIssue(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.EditIssueOption{
+	issue, err := forgejoSvc.UpdateIssue(owner, repo, index, forgejo_sdk.EditIssueOption{
 		Deadline: &due,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
 	return outputSvc.Print(issue)
@@ -80,14 +86,19 @@ func deadlineClearAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return doClearDeadline(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index)
+}
+
+// doClearDeadline removes the due date from an issue.
+func doClearDeadline(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64) error {
 	remove := true
-	_, err = forgejoSvc.UpdateIssue(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.EditIssueOption{
+	_, err := forgejoSvc.UpdateIssue(owner, repo, index, forgejo_sdk.EditIssueOption{
 		RemoveDeadline: &remove,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Cleared due date for issue #%d", cmdCtx.Index))
+	return outputSvc.PrintSuccess(fmt.Sprintf("Cleared due date for issue #%d", index))
 }

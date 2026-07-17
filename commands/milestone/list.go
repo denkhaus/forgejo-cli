@@ -43,8 +43,14 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	applyOutput(cmd, outputSvc)
 
-	ms, err := forgejoSvc.ListMilestones(cmdCtx.Owner, cmdCtx.Repo, forgejo_sdk.ListMilestoneOption{
-		State: models.StateType(cmd.String("state")),
+	state := cmd.String("state")
+	return performListMilestones(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, state)
+}
+
+// performListMilestones lists milestones for a repository.
+func performListMilestones(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, state string) error {
+	ms, err := forgejoSvc.ListMilestones(owner, repo, forgejo_sdk.ListMilestoneOption{
+		State: models.StateType(state),
 	})
 	if err != nil {
 		outputSvc.PrintError(err)

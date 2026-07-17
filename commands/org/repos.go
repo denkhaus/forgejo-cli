@@ -29,7 +29,12 @@ func reposAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	repos, err := forgejoSvc.ListOrgRepos(cmd.Args().First(), forgejo_sdk.ListOrgReposOptions{})
+	return performListOrgRepos(outputSvc, forgejoSvc, cmd.Args().First())
+}
+
+// performListOrgRepos lists repositories for an organization.
+func performListOrgRepos(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, org string) error {
+	repos, err := forgejoSvc.ListOrgRepos(org, forgejo_sdk.ListOrgReposOptions{})
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

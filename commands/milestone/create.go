@@ -47,7 +47,12 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		opts.Deadline = &due
 	}
 
-	m, err := forgejoSvc.CreateMilestone(cmdCtx.Owner, cmdCtx.Repo, opts)
+	return performCreateMilestone(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, opts)
+}
+
+// performCreateMilestone creates a milestone on the given repository.
+func performCreateMilestone(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, opts forgejo_sdk.CreateMilestoneOption) error {
+	m, err := forgejoSvc.CreateMilestone(owner, repo, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

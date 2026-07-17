@@ -24,6 +24,11 @@ func testAction(ctx context.Context, _ *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performTest(cfg, forgejoSvc, outputSvc)
+}
+
+// performTest tests the connection to the Forgejo server using the provided services.
+func performTest(cfg configsvc.ConfigService, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
 	user, err := forgejoSvc.GetMyUserInfo()
 
 	result := map[string]any{

@@ -75,11 +75,26 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit("no changes specified (use --title, --description, --state, or --due)", 1)
 	}
 
-	m, err := forgejoSvc.UpdateMilestone(cmdCtx.Owner, cmdCtx.Repo, id, opts)
+	return performUpdateMilestone(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, id, opts)
+}
+
+// performUpdateMilestone updates a milestone by ID.
+func performUpdateMilestone(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, id int64, opts forgejo_sdk.EditMilestoneOption) error {
+	m, err := forgejoSvc.UpdateMilestone(owner, repo, id, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
 	return outputSvc.Print(m)
+}
+
+// performUpdateMilestoneByName resolves a name to ID and updates the milestone.
+func performUpdateMilestoneByName(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, name string, opts forgejo_sdk.EditMilestoneOption) error {
+	m, err := forgejoSvc.GetMilestoneByName(owner, repo, name)
+	if err != nil {
+		outputSvc.PrintError(err)
+		return cli.Exit("", 1)
+	}
+	return performUpdateMilestone(outputSvc, forgejoSvc, owner, repo, m.ID, opts)
 }

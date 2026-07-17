@@ -51,15 +51,27 @@ func cronListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	tasks, err := forgejoSvc.ListCronTasks(forgejo_sdk.ListCronTaskOptions{
-		ListOptions: forgejo_sdk.ListOptions{PageSize: cmd.Int("limit")},
-	})
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := performCronList(outputSvc, forgejoSvc, cmd.Int("limit")); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.Print(tasks)
+// performCronList lists cron tasks using the provided services. Extracted for testing.
+func performCronList(out output.OutputService, svc shared.ForgejoService, limit int) error {
+	return doListCronTasks(out, svc, limit)
+}
+
+// doListCronTasks lists cron tasks. Extracted for testing.
+func doListCronTasks(out output.OutputService, svc shared.ForgejoService, limit int) error {
+	tasks, err := svc.ListCronTasks(forgejo_sdk.ListCronTaskOptions{
+		ListOptions: forgejo_sdk.ListOptions{PageSize: limit},
+	})
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(tasks)
 }
 
 func cronRunAction(ctx context.Context, cmd *cli.Command) error {
@@ -69,12 +81,23 @@ func cronRunAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	name := cmd.Args().First()
 
-	if err := forgejoSvc.RunCronTask(name); err != nil {
-		outputSvc.PrintError(err)
+	if err := performCronRun(outputSvc, forgejoSvc, cmd.Args().First()); err != nil {
 		return cli.Exit("", 1)
 	}
+	return nil
+}
 
-	return outputSvc.PrintSuccess(fmt.Sprintf("Ran cron task %s", name))
+// performCronRun runs a cron task using the provided services. Extracted for testing.
+func performCronRun(out output.OutputService, svc shared.ForgejoService, name string) error {
+	return doRunCronTask(out, svc, name)
+}
+
+// doRunCronTask runs a cron task. Extracted for testing.
+func doRunCronTask(out output.OutputService, svc shared.ForgejoService, name string) error {
+	if err := svc.RunCronTask(name); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Ran cron task %s", name))
 }

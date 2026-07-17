@@ -1,12 +1,15 @@
 package pr
 
 import (
+	"errors"
 	"testing"
 
+	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
 
@@ -82,4 +85,244 @@ func TestValidatePRForMerge(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDoMerge(t *testing.T) {
+	tests := []struct {
+		name         string
+		comment      string
+		squash       bool
+		rebase       bool
+		commitMsg    string
+		deleteBranch bool
+		force        bool
+		setupMock    func(*mocks.MockForgejoService, *models.PullRequest)
+		expectError  bool
+	}{
+		{
+			name:         "merge PR successfully",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: false,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(true, nil)
+			},
+			expectError: false,
+		},
+		{
+			name:         "merge with squash",
+			comment:      "",
+			squash:       true,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: false,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).
+					DoAndReturn(func(_, _ string, _ int64, opts forgejo_sdk.MergePullRequestOption) (bool, error) {
+						require.Equal(t, forgejo_sdk.MergeStyleSquash, opts.Style)
+						return true, nil
+					})
+			},
+			expectError: false,
+		},
+		{
+			name:         "merge with rebase",
+			comment:      "",
+			squash:       false,
+			rebase:       true,
+			commitMsg:    "",
+			deleteBranch: false,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).
+					DoAndReturn(func(_, _ string, _ int64, opts forgejo_sdk.MergePullRequestOption) (bool, error) {
+						require.Equal(t, forgejo_sdk.MergeStyleRebase, opts.Style)
+						return true, nil
+					})
+			},
+			expectError: false,
+		},
+		{
+			name:         "merge with custom commit message",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "Custom message",
+			deleteBranch: false,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).
+					DoAndReturn(func(_, _ string, _ int64, opts forgejo_sdk.MergePullRequestOption) (bool, error) {
+						require.Equal(t, "Custom message", opts.Message)
+						return true, nil
+					})
+			},
+			expectError: false,
+		},
+		{
+			name:         "merge with comment",
+			comment:      "Merging this",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: false,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().CreateIssueComment("owner", "repo", int64(42), gomock.Any()).Return(&models.Comment{ID: 1}, nil)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(true, nil)
+			},
+			expectError: false,
+		},
+		{
+			name:         "merge with delete branch",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: true,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(true, nil)
+				m.EXPECT().DeleteBranch("owner", "repo", "feature-branch").Return(nil)
+			},
+			expectError: false,
+		},
+		{
+			name:         "merge fails",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: false,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(false, errors.New("merge failed"))
+			},
+			expectError: true,
+		},
+		{
+			name:         "get PR fails",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: false,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(nil, errors.New("PR not found"))
+			},
+			expectError: true,
+		},
+		{
+			name:         "comment fails but merge continues with warning",
+			comment:      "Will fail",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: false,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().CreateIssueComment("owner", "repo", int64(42), gomock.Any()).Return(nil, errors.New("comment failed"))
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(true, nil)
+			},
+			expectError: false,
+		},
+		{
+			name:         "delete branch fails but merge succeeds with warning",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: true,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(true, nil)
+				m.EXPECT().DeleteBranch("owner", "repo", "feature-branch").Return(errors.New("branch not found"))
+			},
+			expectError: false,
+		},
+		{
+			name:         "validation fails without force",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: false,
+			force:        false,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				prWithConflicts := &models.PullRequest{
+					Index:     42,
+					State:     StateType(constants.StateOpen),
+					Mergeable: false,
+					HasMerged: false,
+				}
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(prWithConflicts, nil)
+			},
+			expectError: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			mockSvc := mocks.NewMockForgejoService(ctrl)
+			mockOutput := mocks.NewMockOutputService(ctrl)
+
+			testPR := &models.PullRequest{
+				Index:     42,
+				State:     StateType(constants.StateOpen),
+				Mergeable: true,
+				HasMerged: false,
+				Head:      &models.PRBranchInfo{Ref: "feature-branch"},
+			}
+
+			tt.setupMock(mockSvc, testPR)
+
+			if tt.expectError {
+				mockOutput.EXPECT().PrintError(gomock.Any()).Return(nil)
+				// Validation failure also prints warnings
+				if tt.name == "validation fails without force" {
+					mockOutput.EXPECT().Print(gomock.Any()).Return(nil).Times(2)
+				}
+			} else {
+				// Successful merge always calls PrintSuccess
+				mockOutput.EXPECT().PrintSuccess(gomock.Any()).Return(nil)
+				// Additional Print calls for delete branch
+				if tt.deleteBranch && tt.name != "delete branch fails but merge succeeds with warning" {
+					mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
+				}
+				// Print calls for warnings (comment/delete failures)
+				if tt.name == "comment fails but merge continues with warning" || tt.name == "delete branch fails but merge succeeds with warning" {
+					mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
+				}
+			}
+
+			err := doMerge(mockOutput, mockSvc, "owner", "repo", 42, tt.comment, tt.squash, tt.rebase, tt.commitMsg, tt.deleteBranch, tt.force)
+			if tt.expectError {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestParseReviewIDArg(t *testing.T) {
+	// This is tested via the review package's parseReviewIDArg function
+	// which is shared across review commands
 }

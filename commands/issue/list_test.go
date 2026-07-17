@@ -158,3 +158,70 @@ func TestFilterNoBlockers(t *testing.T) {
 		})
 	}
 }
+
+func TestFilterByAuthor(t *testing.T) {
+	tests := []struct {
+		name      string
+		issues    []*models.Issue
+		author    string
+		wantCount int
+	}{
+		{
+			name: "filter by existing author",
+			issues: []*models.Issue{
+				{Index: 1, User: &models.User{UserName: "alice"}},
+				{Index: 2, User: &models.User{UserName: "bob"}},
+				{Index: 3, User: &models.User{UserName: "alice"}},
+			},
+			author:    "alice",
+			wantCount: 2,
+		},
+		{
+			name: "filter by author with no matches",
+			issues: []*models.Issue{
+				{Index: 1, User: &models.User{UserName: "alice"}},
+				{Index: 2, User: &models.User{UserName: "bob"}},
+			},
+			author:    "charlie",
+			wantCount: 0,
+		},
+		{
+			name: "issue with nil user",
+			issues: []*models.Issue{
+				{Index: 1, User: nil},
+				{Index: 2, User: &models.User{UserName: "bob"}},
+			},
+			author:    "bob",
+			wantCount: 1,
+		},
+		{
+			name: "empty issue list",
+			issues: []*models.Issue{
+				{Index: 1, User: nil},
+				{Index: 2, User: nil},
+			},
+			author:    "alice",
+			wantCount: 0,
+		},
+		{
+			name:      "empty list",
+			issues:    []*models.Issue{},
+			author:    "alice",
+			wantCount: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := filterByAuthor(tt.issues, tt.author)
+			assert.Len(t, result, tt.wantCount)
+			if tt.wantCount > 0 {
+				for _, issue := range result {
+					if issue.User != nil {
+						assert.Equal(t, tt.author, issue.User.UserName)
+					}
+				}
+			}
+		})
+	}
+}

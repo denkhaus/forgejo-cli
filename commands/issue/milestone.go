@@ -56,18 +56,24 @@ func milestoneSetAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	id, err := resolveMilestoneNameToID(forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.String("milestone"))
+	milestone := cmd.String("milestone")
+	return doSetMilestone(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, milestone)
+}
+
+// doSetMilestone sets a milestone on an issue by ID or name.
+func doSetMilestone(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, milestone string) error {
+	id, err := resolveMilestoneNameToID(forgejoSvc, owner, repo, milestone)
 	if err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
-	issue, err := forgejoSvc.UpdateIssue(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.EditIssueOption{
+	issue, err := forgejoSvc.UpdateIssue(owner, repo, index, forgejo_sdk.EditIssueOption{
 		Milestone: &id,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
 	return outputSvc.Print(issue)
@@ -82,13 +88,18 @@ func milestoneClearAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return doClearMilestone(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index)
+}
+
+// doClearMilestone removes the milestone from an issue.
+func doClearMilestone(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64) error {
 	zero := int64(0)
-	issue, err := forgejoSvc.UpdateIssue(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.EditIssueOption{
+	issue, err := forgejoSvc.UpdateIssue(owner, repo, index, forgejo_sdk.EditIssueOption{
 		Milestone: &zero,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
 	return outputSvc.PrintSuccess(fmt.Sprintf("Cleared milestone for issue #%d", issue.Index))

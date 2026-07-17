@@ -71,11 +71,26 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 		opts.IsPrerelease = &v
 	}
 
-	r, err := forgejoSvc.UpdateRelease(cmdCtx.Owner, cmdCtx.Repo, id, opts)
+	return performUpdateRelease(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, id, opts)
+}
+
+// performUpdateRelease updates a release by ID.
+func performUpdateRelease(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, id int64, opts forgejo_sdk.EditReleaseOption) error {
+	r, err := forgejoSvc.UpdateRelease(owner, repo, id, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
 
 	return outputSvc.PrintSuccess(fmt.Sprintf("Updated release %d (%s)", r.ID, r.TagName))
+}
+
+// performUpdateReleaseByTag resolves a tag to ID and updates the release.
+func performUpdateReleaseByTag(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, tag string, opts forgejo_sdk.EditReleaseOption) error {
+	r, err := forgejoSvc.GetReleaseByTag(owner, repo, tag)
+	if err != nil {
+		outputSvc.PrintError(err)
+		return cli.Exit("", 1)
+	}
+	return performUpdateRelease(outputSvc, forgejoSvc, owner, repo, r.ID, opts)
 }

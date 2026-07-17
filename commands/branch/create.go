@@ -44,12 +44,17 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	return performCreateBranch(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, branchName, ref)
+}
+
+// performCreateBranch creates a new branch in a repository.
+func performCreateBranch(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo, branchName, ref string) error {
 	opts := forgejo_sdk.CreateBranchOption{
 		BranchName:    branchName,
 		OldBranchName: ref,
 	}
 
-	branch, err := forgejoSvc.CreateBranch(cmdCtx.Owner, cmdCtx.Repo, opts)
+	branch, err := forgejoSvc.CreateBranch(owner, repo, opts)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)

@@ -43,34 +43,43 @@ func assigneesAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	set := cmd.String("set")
+	add := cmd.String("add")
+	remove := cmd.String("remove")
+
+	return doSetAssignees(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, set, add, remove)
+}
+
+// doSetAssignees sets, adds, or removes assignees from an issue.
+func doSetAssignees(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, set, add, remove string) error {
 	var next []string
-	if set := cmd.String("set"); set != "" {
+	if set != "" {
 		next = shared.ParseIDList(set)
 	} else {
-		issue, gerr := forgejoSvc.GetIssue(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index)
+		issue, gerr := forgejoSvc.GetIssue(owner, repo, index)
 		if gerr != nil {
 			outputSvc.PrintError(gerr)
-			return cli.Exit("", 1)
+			return gerr
 		}
 		for _, a := range issue.Assignees {
 			next = append(next, a.UserName)
 		}
-		for _, a := range shared.ParseIDList(cmd.String("add")) {
+		for _, a := range shared.ParseIDList(add) {
 			if !slices.Contains(next, a) {
 				next = append(next, a)
 			}
 		}
-		for _, a := range shared.ParseIDList(cmd.String("remove")) {
+		for _, a := range shared.ParseIDList(remove) {
 			next = slices.DeleteFunc(next, func(s string) bool { return s == a })
 		}
 	}
 
-	issue, err := forgejoSvc.UpdateIssue(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.EditIssueOption{
+	issue, err := forgejoSvc.UpdateIssue(owner, repo, index, forgejo_sdk.EditIssueOption{
 		Assignees: next,
 	})
 	if err != nil {
 		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
+		return err
 	}
 
 	return outputSvc.Print(issue)

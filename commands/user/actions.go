@@ -61,12 +61,20 @@ func userSecretListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	secrets, err := forgejoSvc.ListUserActionSecrets(forgejo_sdk.ListUserActionSecretOption{})
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doListUserSecrets(outputSvc, forgejoSvc); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.Print(secrets)
+	return nil
+}
+
+// doListUserSecrets lists user action secrets. Extracted for testing.
+func doListUserSecrets(out output.OutputService, svc shared.ForgejoService) error {
+	secrets, err := svc.ListUserActionSecrets(forgejo_sdk.ListUserActionSecretOption{})
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(secrets)
 }
 
 func userSecretSetCmd() *cli.Command {
@@ -87,11 +95,19 @@ func userSecretSetAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.CreateUserActionSecret(forgejo_sdk.CreateSecretOption{Name: name, Data: cmd.String("data")}); err != nil {
-		outputSvc.PrintError(err)
+	if err := doSetUserSecret(outputSvc, forgejoSvc, name, cmd.String("data")); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintSuccess(fmt.Sprintf("Set user action secret %s", name))
+	return nil
+}
+
+// doSetUserSecret sets a user action secret. Extracted for testing.
+func doSetUserSecret(out output.OutputService, svc shared.ForgejoService, name, data string) error {
+	if err := svc.CreateUserActionSecret(forgejo_sdk.CreateSecretOption{Name: name, Data: data}); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Set user action secret %s", name))
 }
 
 func userSecretDeleteCmd() *cli.Command {
@@ -112,11 +128,19 @@ func userSecretDeleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.DeleteUserActionSecret(name); err != nil {
-		outputSvc.PrintError(err)
+	if err := doDeleteUserSecret(outputSvc, forgejoSvc, name); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintSuccess(fmt.Sprintf("Deleted user action secret %s", name))
+	return nil
+}
+
+// doDeleteUserSecret deletes a user action secret. Extracted for testing.
+func doDeleteUserSecret(out output.OutputService, svc shared.ForgejoService, name string) error {
+	if err := svc.DeleteUserActionSecret(name); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Deleted user action secret %s", name))
 }
 
 // --- variables ---
@@ -136,12 +160,20 @@ func userVariableListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	vars, err := forgejoSvc.ListUserActionVariables(forgejo_sdk.ListUserActionVariablesOption{})
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doListUserVariables(outputSvc, forgejoSvc); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.Print(vars)
+	return nil
+}
+
+// doListUserVariables lists user action variables. Extracted for testing.
+func doListUserVariables(out output.OutputService, svc shared.ForgejoService) error {
+	vars, err := svc.ListUserActionVariables(forgejo_sdk.ListUserActionVariablesOption{})
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(vars)
 }
 
 func userVariableGetCmd() *cli.Command {
@@ -163,12 +195,20 @@ func userVariableGetAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	v, err := forgejoSvc.GetUserActionVariable(name)
-	if err != nil {
-		outputSvc.PrintError(err)
+	if err := doGetUserVariable(outputSvc, forgejoSvc, name); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.Print(v)
+	return nil
+}
+
+// doGetUserVariable gets a user action variable. Extracted for testing.
+func doGetUserVariable(out output.OutputService, svc shared.ForgejoService, name string) error {
+	v, err := svc.GetUserActionVariable(name)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(v)
 }
 
 func userVariableSetCmd() *cli.Command {
@@ -190,11 +230,19 @@ func userVariableSetAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.CreateUserActionVariable(name, models.CreateVariableOption{Value: &value}); err != nil {
-		outputSvc.PrintError(err)
+	if err := doSetUserVariable(outputSvc, forgejoSvc, name, value); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintSuccess(fmt.Sprintf("Set user action variable %s", name))
+	return nil
+}
+
+// doSetUserVariable sets a user action variable. Extracted for testing.
+func doSetUserVariable(out output.OutputService, svc shared.ForgejoService, name, value string) error {
+	if err := svc.CreateUserActionVariable(name, models.CreateVariableOption{Value: &value}); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Set user action variable %s", name))
 }
 
 func userVariableDeleteCmd() *cli.Command {
@@ -215,11 +263,19 @@ func userVariableDeleteAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := forgejoSvc.DeleteUserActionVariable(name); err != nil {
-		outputSvc.PrintError(err)
+	if err := doDeleteUserVariable(outputSvc, forgejoSvc, name); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.PrintSuccess(fmt.Sprintf("Deleted user action variable %s", name))
+	return nil
+}
+
+// doDeleteUserVariable deletes a user action variable. Extracted for testing.
+func doDeleteUserVariable(out output.OutputService, svc shared.ForgejoService, name string) error {
+	if err := svc.DeleteUserActionVariable(name); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Deleted user action variable %s", name))
 }
 
 // --- jobs ---
@@ -249,16 +305,26 @@ func userJobsSearchAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
 
-	opts := forgejo_sdk.SearchUserRunnerJobsOption{}
-	if l := cmd.String("labels"); l != "" {
-		opts.Labels = splitCSV(l)
-	}
-	jobs, err := forgejoSvc.SearchUserRunnerJobs(opts)
-	if err != nil {
-		outputSvc.PrintError(err)
+	labels := cmd.String("labels")
+
+	if err := doSearchUserRunnerJobs(outputSvc, forgejoSvc, labels); err != nil {
 		return cli.Exit("", 1)
 	}
-	return outputSvc.Print(jobs)
+	return nil
+}
+
+// doSearchUserRunnerJobs searches user runner jobs. Extracted for testing.
+func doSearchUserRunnerJobs(out output.OutputService, svc shared.ForgejoService, labels string) error {
+	opts := forgejo_sdk.SearchUserRunnerJobsOption{}
+	if labels != "" {
+		opts.Labels = splitCSV(labels)
+	}
+	jobs, err := svc.SearchUserRunnerJobs(opts)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.Print(jobs)
 }
 
 // splitCSV splits a comma-separated string into trimmed, non-empty values.
