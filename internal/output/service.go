@@ -193,9 +193,9 @@ func (p *outputImpl) formatIssueLine(issue shared.IssueListItem, fields []string
 
 	for _, field := range fields {
 		switch field {
-		case "num":
+		case "num": //nolint:goconst // --fields selector shared across output mappers
 			parts = append(parts, strconv.FormatInt(issue.Num, 10))
-		case "title":
+		case "title": //nolint:goconst // --fields selector shared across output mappers
 			parts = append(parts, issue.Title)
 		case "state":
 			parts = append(parts, "("+issue.State+")")
@@ -389,9 +389,9 @@ func (p *outputImpl) formatPullRequestLine(pr shared.PRListItem, fields []string
 
 	for _, field := range fields {
 		switch field {
-		case "num":
+		case "num": //nolint:goconst // --fields selector shared across output mappers
 			parts = append(parts, strconv.FormatInt(pr.Num, 10))
-		case "title":
+		case "title": //nolint:goconst // --fields selector shared across output mappers
 			parts = append(parts, pr.Title)
 		case "state":
 			parts = append(parts, "("+pr.State+")")
