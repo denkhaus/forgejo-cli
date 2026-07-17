@@ -53,34 +53,56 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
+	var labels []string
+	if l := cmd.String("label"); l != "" {
+		labels = strings.Split(l, ",")
+	}
+
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	opts := forgejo_sdk.CreatePullRequestOption{
-		Title: cmd.String("title"),
-		Body:  cmd.String("body"),
-		Head:  cmd.String("head"),
-		Base:  cmd.String("base"),
-	}
+	return performCreate(cmdCtx.Owner, cmdCtx.Repo, cmd.String("title"), cmd.String("body"), cmd.String("head"), cmd.String("base"), labels, forgejoSvc, outputSvc)
+}
 
-	pr, err := forgejoSvc.CreatePullRequest(cmdCtx.Owner, cmdCtx.Repo, opts)
-	if err != nil {
-		outputSvc.PrintError(err)
+// performCreate creates a pull request and applies any requested labels.
+//
+// Labels are resolved to IDs client-side so an unknown name fails loudly
+// instead of being silently dropped: the previous implementation passed label
+// names and swallowed both the resolution and the AddIssueLabels error (#70).
+func performCreate(owner, repo, title, body, head, base string, labels []string, svc shared.ForgejoService, out output.OutputService) error {
+	// Resolve label names→IDs up front (a no-op when no labels are given).
+	// Resolving before create means an unknown label fails loudly here instead
+	// of being silently dropped — and without leaving an orphan PR behind. The
+	// previous implementation passed names and swallowed the error (#70).
+	labelIDs, lerr := shared.ResolveLabelIDs(owner, repo, labels, svc)
+	if lerr != nil {
+		out.PrintError(lerr)
 		return cli.Exit("", 1)
 	}
 
-	// Add labels if specified
-	if labels := cmd.String("label"); labels != "" {
-		labelList := strings.Split(labels, ",")
-		for _, label := range labelList {
-			label = strings.TrimSpace(label)
-			if label != "" {
-				_, _ = forgejoSvc.AddIssueLabels(cmdCtx.Owner, cmdCtx.Repo, pr.Index, models.IssueLabelsOption{
-					Labels: []any{label},
-				})
-			}
+	opts := forgejo_sdk.CreatePullRequestOption{
+		Title: title,
+		Body:  body,
+		Head:  head,
+		Base:  base,
+	}
+
+	pr, err := svc.CreatePullRequest(owner, repo, opts)
+	if err != nil {
+		out.PrintError(err)
+		return cli.Exit("", 1)
+	}
+
+	// CreatePullRequestOption has no Labels field, so apply labels in a second
+	// call. PRs share the issues label endpoint, so the PR index works here.
+	if len(labelIDs) > 0 {
+		if _, err := svc.AddIssueLabels(owner, repo, pr.Index, models.IssueLabelsOption{
+			Labels: shared.ToAny(labelIDs),
+		}); err != nil {
+			out.PrintError(err)
+			return cli.Exit("", 1)
 		}
 	}
 
-	return outputSvc.Print(pr)
+	return out.Print(pr)
 }

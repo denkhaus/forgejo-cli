@@ -91,7 +91,11 @@ func bulkLabelAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	addLabels := shared.ParseIDList(cmd.String("add"))
+	addIDs, aerr := resolveLabelIDs(forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.String("add"))
+	if aerr != nil {
+		outputSvc.PrintError(aerr)
+		return cli.Exit("", 1)
+	}
 	removeIDs, rerr := resolveLabelIDs(forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.String("remove"))
 	if rerr != nil {
 		outputSvc.PrintError(rerr)
@@ -102,9 +106,9 @@ func bulkLabelAction(ctx context.Context, cmd *cli.Command) error {
 		if cmd.Bool("dry-run") {
 			return nil
 		}
-		if len(addLabels) > 0 {
+		if len(addIDs) > 0 {
 			if _, err := forgejoSvc.AddIssueLabels(cmdCtx.Owner, cmdCtx.Repo, idx, models.IssueLabelsOption{
-				Labels: shared.ToAny(addLabels),
+				Labels: shared.ToAny(addIDs),
 			}); err != nil {
 				return err
 			}
@@ -137,21 +141,10 @@ func parseIssueIndices(cmd *cli.Command) ([]int64, error) {
 }
 
 // resolveLabelIDs resolves a comma-separated label list (names or IDs) to IDs.
+// It delegates to the shared canonical resolver used by every label-applying
+// path (issue create, pr create) for consistent name→ID resolution (#70).
 func resolveLabelIDs(svc shared.ForgejoService, owner, repo, csv string) ([]int64, error) {
-	names := shared.ParseIDList(csv)
-	ids := make([]int64, 0, len(names))
-	for _, n := range names {
-		if id, err := shared.ParseIndex(n); err == nil {
-			ids = append(ids, id)
-			continue
-		}
-		id, err := shared.ResolveLabelName(owner, repo, n, svc)
-		if err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, nil
+	return shared.ResolveLabelIDs(owner, repo, shared.ParseIDList(csv), svc)
 }
 
 // bulkResult builds the JSON result for a bulk operation.

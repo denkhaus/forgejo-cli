@@ -4,7 +4,9 @@ import (
 	"testing"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"go.uber.org/mock/gomock"
 )
 
 // Test pure utility functions that don't require mocks
@@ -85,3 +87,58 @@ func TestLabelUtilitiesEdgeCases(t *testing.T) {
 
 // Note: ResolveLabelName is tested indirectly via commands/issue/label_test.go
 // which has access to the central mocks package without import cycle issues
+
+// TestResolveLabelIDs covers the canonical list resolver shared by every
+// label-applying path. Numeric entries pass through; names resolve to IDs via
+// the repo's label list; whitespace/empty entries are ignored.
+func TestResolveLabelIDs(t *testing.T) {
+	t.Run("mixes numeric IDs and names, trims whitespace", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		svc.EXPECT().
+			ListRepoLabels("owner", "repo", gomock.Any()).
+			Times(2).
+			Return([]*models.Label{
+				{ID: 9, Name: "bug"},
+				{ID: 7, Name: "enhancement"},
+			}, nil)
+
+		ids, err := shared.ResolveLabelIDs("owner", "repo", []string{"5", "bug", " enhancement ", ""}, svc)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(ids) != 3 || ids[0] != 5 || ids[1] != 9 || ids[2] != 7 {
+			t.Errorf("expected [5 9 7], got: %v", ids)
+		}
+	})
+
+	t.Run("unknown name errors loudly", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		svc.EXPECT().
+			ListRepoLabels("owner", "repo", gomock.Any()).
+			Return([]*models.Label{{ID: 9, Name: "bug"}}, nil)
+
+		if _, err := shared.ResolveLabelIDs("owner", "repo", []string{"ghost"}, svc); err == nil {
+			t.Fatal("expected error for unknown label name, got nil")
+		}
+	})
+
+	t.Run("empty input returns empty slice", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		ids, err := shared.ResolveLabelIDs("owner", "repo", nil, svc)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(ids) != 0 {
+			t.Errorf("expected empty slice, got: %v", ids)
+		}
+	})
+}

@@ -88,6 +88,16 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 // performCreate creates an issue on the given repository and applies any
 // requested labels (#36: the --label flag was previously ignored).
 func performCreate(_ *cli.Command, owner, repo, title, body string, labels []string, assignee string, svc shared.ForgejoService, out output.OutputService) error {
+	// Resolve label names→IDs up front (a no-op when no labels are given).
+	// Resolving before create means an unknown label fails loudly here instead
+	// of being silently skipped by Forgejo — and without leaving an orphan
+	// issue behind (#70).
+	labelIDs, lerr := shared.ResolveLabelIDs(owner, repo, labels, svc)
+	if lerr != nil {
+		out.PrintError(lerr)
+		return cli.Exit("", 1)
+	}
+
 	opts := forgejo_sdk.CreateIssueOption{
 		Title: title,
 		Body:  body,
@@ -105,9 +115,9 @@ func performCreate(_ *cli.Command, owner, repo, title, body string, labels []str
 
 	// CreateIssueOption has no Labels field, so apply labels in a second call.
 	// Updated is intentionally left zero — the server stamps it (#37).
-	if len(labels) > 0 {
+	if len(labelIDs) > 0 {
 		issue.Labels, err = svc.AddIssueLabels(owner, repo, issue.Index, models.IssueLabelsOption{
-			Labels: shared.ToAny(labels),
+			Labels: shared.ToAny(labelIDs),
 		})
 		if err != nil {
 			out.PrintError(err)
