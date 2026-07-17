@@ -27,9 +27,11 @@ test-unit:
 mocks:
     go generate ./internal/mocks/...
 
-# Show test coverage per package
+# Show test coverage per package (excludes generated gomock code in internal/mocks,
+# which is 0% by design and would otherwise dominate the denominator)
 cover:
-    go test -short -coverprofile=coverage.out ./...
+    #!/usr/bin/env bash
+    go test -short -coverprofile=coverage.out $(go list ./... | grep -v /internal/mocks$)
     go tool cover -func=coverage.out | tail -1
 
 # Start the ephemeral Forgejo integration-test instance (docker compose)

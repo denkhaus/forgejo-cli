@@ -3,3 +3,4 @@
 
 # Claude Code local worktrees (session-isolated working copies)
 .claude/worktrees/
+/coverage.out

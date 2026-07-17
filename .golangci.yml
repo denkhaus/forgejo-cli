@@ -48,6 +48,17 @@ linters:
           - revive
         text: "avoid package names that conflict"
 
+      # Test fixtures and httptest handlers legitimately ignore return values
+      # (Write/Close/Remove/ReadFrom), and table-test closures often keep unused
+      # parameters to match a signature shape.
+      - path: _test\.go
+        linters:
+          - errcheck
+      - path: _test\.go
+        linters:
+          - revive
+        text: "unused-parameter|empty-block"
+
 formatters:
   enable:
     - gofmt
