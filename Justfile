@@ -14,6 +14,7 @@ default: build
 # Build and install CLI to GOBIN
 build:
     go install ./cmd/forgejo
+    echo "Please make sure the forgejo-cli skill is in sync with the apps command surface."
 
 # Run all tests (excluding integration tests)
 test:
