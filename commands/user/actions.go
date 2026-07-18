@@ -18,7 +18,7 @@ import (
 func ActionsCmd() *cli.Command {
 	return &cli.Command{
 		Name:  "actions",
-		Usage: "Your Actions (secrets, variables, runners, jobs)",
+		Usage: "Your Actions (variables, runners, jobs)",
 		Commands: []*cli.Command{
 			userSecretListCmd(),
 			userSecretSetCmd(),
@@ -42,29 +42,33 @@ func requireName(cmd *cli.Command) (string, error) {
 }
 
 // --- secrets ---
-// NOTE: Forgejo 15.0.3 does not expose /user/actions/secrets (404) — it has
-// user-scope variables/runners/jobs but not secrets. These commands target
-// Forgejo versions that support user-scoped action secrets.
+// Forgejo 15.0.3 does not expose /user/actions/secrets (404) — it has
+// user-scope variables/runners/jobs but not secrets (issue #67). The commands
+// below are therefore Hidden and guarded: they don't appear in --help and, if
+// invoked directly, exit with a clear "unsupported" message instead of a raw
+// 404. Revert when Forgejo registers the route: drop Hidden:true +
+// errUserActionSecretsUnsupported and restore the action bodies (tracker-driven, #67).
+// The ForgejoService methods and do*-helpers below remain as the restore scaffold.
+
+// errUserActionSecretsUnsupported is returned by the hidden user actions
+// secret-* commands. Forgejo 15.0.3 lacks /user/actions/secrets (404); see #67.
+func errUserActionSecretsUnsupported() error {
+	return cli.Exit("Forgejo 15.0.3 does not expose /user/actions/secrets; user actions secret-* is hidden until supported (see issue #67)", 1)
+}
 
 func userSecretListCmd() *cli.Command {
 	return &cli.Command{
 		Name:    "secret-list",
 		Aliases: []string{"secrets"},
 		Usage:   "List your action secrets",
+		Hidden:  true, // Forgejo 15.0.3 lacks /user/actions/secrets (#67)
 		Flags:   []cli.Flag{shared.OutputFlag},
 		Action:  userSecretListAction,
 	}
 }
 
-func userSecretListAction(ctx context.Context, cmd *cli.Command) error {
-	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
-	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
-
-	if err := doListUserSecrets(outputSvc, forgejoSvc); err != nil {
-		return cli.Exit("", 1)
-	}
-	return nil
+func userSecretListAction(_ context.Context, _ *cli.Command) error {
+	return errUserActionSecretsUnsupported()
 }
 
 // doListUserSecrets lists user action secrets. Extracted for testing.
@@ -81,24 +85,15 @@ func userSecretSetCmd() *cli.Command {
 	return &cli.Command{
 		Name:      "secret-set",
 		Usage:     "Create one of your action secrets",
+		Hidden:    true, // Forgejo 15.0.3 lacks /user/actions/secrets (#67)
 		ArgsUsage: "<name>",
-		Flags:     []cli.Flag{&cli.StringFlag{Name: "data", Usage: "Secret value", Required: true}},
+		Flags:     []cli.Flag{&cli.StringFlag{Name: "data", Usage: "Secret value"}},
 		Action:    userSecretSetAction,
 	}
 }
 
-func userSecretSetAction(ctx context.Context, cmd *cli.Command) error {
-	name, err := requireName(cmd)
-	if err != nil {
-		return err
-	}
-	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
-	outputSvc := di.MustInvoke[output.OutputService](ctx)
-
-	if err := doSetUserSecret(outputSvc, forgejoSvc, name, cmd.String("data")); err != nil {
-		return cli.Exit("", 1)
-	}
-	return nil
+func userSecretSetAction(_ context.Context, _ *cli.Command) error {
+	return errUserActionSecretsUnsupported()
 }
 
 // doSetUserSecret sets a user action secret. Extracted for testing.
@@ -115,23 +110,14 @@ func userSecretDeleteCmd() *cli.Command {
 		Name:      "secret-delete",
 		Aliases:   []string{"secret-rm"},
 		Usage:     "Delete one of your action secrets",
+		Hidden:    true, // Forgejo 15.0.3 lacks /user/actions/secrets (#67)
 		ArgsUsage: "<name>",
 		Action:    userSecretDeleteAction,
 	}
 }
 
-func userSecretDeleteAction(ctx context.Context, cmd *cli.Command) error {
-	name, err := requireName(cmd)
-	if err != nil {
-		return err
-	}
-	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
-	outputSvc := di.MustInvoke[output.OutputService](ctx)
-
-	if err := doDeleteUserSecret(outputSvc, forgejoSvc, name); err != nil {
-		return cli.Exit("", 1)
-	}
-	return nil
+func userSecretDeleteAction(_ context.Context, _ *cli.Command) error {
+	return errUserActionSecretsUnsupported()
 }
 
 // doDeleteUserSecret deletes a user action secret. Extracted for testing.
