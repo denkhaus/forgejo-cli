@@ -10,6 +10,18 @@
 - `just mocks` — regenerate gomock mocks (`go generate ./internal/mocks/...`). **Run this after every change to `internal/shared/interface.go` (ForgejoService) or `internal/output/service.go` (OutputService).**
 - `just cover` — print per-package coverage summary
 - `just lint` / `just vet` / `just check` — lint, vet, and the combined gate (lint + vet + test)
+- `just hooks-install` — install/refresh local git hooks (lefthook): pre-commit fast gate + pre-push unit tests
+
+## Local git hooks (lefthook)
+
+Local hooks give fast feedback before you push; **CI is the authoritative, non-bypassable gate** (#63 audits parity).
+
+1. Install lefthook once: `go install github.com/evilmartians/lefthook@latest`
+2. `just hooks-install` (idempotent — re-run after pulling hook changes).
+3. What runs:
+   - **pre-commit** (`just check-fast`): `go vet` + non-mutating `gofmt` check over staged Go files. Fast; never rewrites files.
+   - **pre-push** (`just test-unit`): `go test -short ./...`. Blocks the push on failure.
+4. Escape hatch: `git commit --no-verify` / `git push --no-verify`.
 
 ## Conventions
 

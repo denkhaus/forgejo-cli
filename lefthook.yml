@@ -1,0 +1,18 @@
+# lefthook.yml — local git hooks for forgejo-cli
+#
+# Activate once per clone:    just hooks-install   (requires lefthook on PATH)
+# Bypass a hook (escape hatch): git commit --no-verify  |  git push --no-verify
+#
+# CI is the authoritative, non-bypassable quality gate. These hooks exist only
+# for fast local feedback before you push (see #63).
+
+pre-commit:
+  commands:
+    fast-gate:
+      glob: "*.go"          # skip the gate entirely when no Go files are staged
+      run: just check-fast  # go vet + non-mutating gofmt check (never rewrites files)
+
+pre-push:
+  commands:
+    unit-tests:
+      run: just test-unit   # go test -short ./...
