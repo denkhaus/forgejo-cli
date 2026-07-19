@@ -7,6 +7,7 @@
 #   just clean       - Clean Go build cache
 #   just fmt-check   - Check formatting without modifying files
 #   just check-fast  - Fast non-mutating checks (vet + fmt-check)
+#   just hooks-install - Install/refresh lefthook git hooks (pre-commit + pre-push gates)
 
 # Default: build and install to GOBIN
 default: build
@@ -93,3 +94,16 @@ check: lint vet test
 
 # Run fast, non-mutating checks (vet + fmt-check) — intended for a pre-commit hook
 check-fast: vet fmt-check
+
+# Install/refresh lefthook git hooks (idempotent; safe to re-run after pulling hook changes).
+# Requires lefthook on PATH — install it once with:
+#   go install github.com/evilmartians/lefthook@latest
+hooks-install:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! command -v lefthook >/dev/null 2>&1; then
+        echo "lefthook not found on PATH." >&2
+        echo "Install it:  go install github.com/evilmartians/lefthook@latest" >&2
+        exit 1
+    fi
+    lefthook install
