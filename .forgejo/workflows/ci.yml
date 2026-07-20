@@ -4,15 +4,19 @@
 #   integration- full `just test-integration` against an ephemeral docker-compose Forgejo
 #
 # ASSUMPTIONS — verify against your runner, then adjust:
-#  * `runs-on: docker` matches a runner label with Docker available. Change to
-#    whatever your runner advertises (e.g. ubuntu-latest, or a custom label).
+#  * `runs-on: ubuntu-latest` matches the runner's `ubuntu-latest` label, backed
+#    by ghcr.io/catthehacker/ubuntu:act-24.04 (node + docker CLI + git). See
+#    docs/adr/0003-runner-job-image-catthehacker.md.
 #  * The integration job has direct Docker access, so `docker compose` and the
 #    127.0.0.1:3000 /api/healthz poll behave as they do locally. If your runner
 #    executes jobs INSIDE a container, adjust networking (host.docker.internal,
 #    a shared network, or job `services:`) accordingly.
 #  * `curl` is present on the runner image (provision.sh readiness poll).
-#  * `actions/setup-go`, `extractions/setup-just` are reachable (Forgejo proxies
-#    github.com actions by default); otherwise install `just`/Go another way.
+#  * `just` and `golangci-lint` are installed by direct binary download
+#    (JUST_VERSION / GOLANGCI_LINT_VERSION below), NOT via their GitHub Actions:
+#    those authenticate to api.github.com via the GITHUB_TOKEN env var, which in
+#    Forgejo is the (un-overridable) action token and yields "Bad credentials".
+#    Direct download needs no token and works on any runner.
 #
 # This file cannot be verified locally and needs a real-runner smoke test.
 name: ci
@@ -23,27 +27,52 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  # Pinned: see the "Install just" / "Install golangci-lint" steps. Bump to the
+  # latest stable from the respective GitHub releases when updating.
+  JUST_VERSION: "1.57.0"
+  GOLANGCI_LINT_VERSION: "2.12.2"
+
 jobs:
   checks:
-    runs-on: docker
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
-      - uses: extractions/setup-just@v2
+      - name: Install just (${{ env.JUST_VERSION }})
+        run: |
+          set -e
+          ARCH=$(uname -m)
+          curl -fsSL "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-${ARCH}-unknown-linux-musl.tar.gz" \
+            | tar xz -C /usr/local/bin just
+          just --version
+      - name: Install golangci-lint (${{ env.GOLANGCI_LINT_VERSION }})
+        run: |
+          set -e
+          case $(uname -m) in x86_64) ARCH=amd64;; aarch64|arm64) ARCH=arm64;; *) echo "unsupported arch"; exit 1;; esac
+          curl -fsSL "https://github.com/golangci/golangci-lint/releases/download/v${GOLANGCI_LINT_VERSION}/golangci-lint-${GOLANGCI_LINT_VERSION}-linux-${ARCH}.tar.gz" \
+            | tar xz --strip-components=1 -C /usr/local/bin "golangci-lint-${GOLANGCI_LINT_VERSION}-linux-${ARCH}/golangci-lint"
+          golangci-lint --version
       - run: just vet
       - run: just lint
       - run: just test
 
   integration:
-    runs-on: docker
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
           cache: true
-      - uses: extractions/setup-just@v2
+      - name: Install just (${{ env.JUST_VERSION }})
+        run: |
+          set -e
+          ARCH=$(uname -m)
+          curl -fsSL "https://github.com/casey/just/releases/download/${JUST_VERSION}/just-${JUST_VERSION}-${ARCH}-unknown-linux-musl.tar.gz" \
+            | tar xz -C /usr/local/bin just
+          just --version
       - run: just test-integration
