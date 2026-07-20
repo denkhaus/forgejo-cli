@@ -166,16 +166,39 @@ func TestDoViewActionRun(t *testing.T) {
 		wantErr   bool
 	}{
 		{
-			name: "successfully views run",
+			name: "successfully views run by run-number",
 			setupMock: func(m *mocks.MockForgejoService) {
-				m.EXPECT().GetActionRun("owner", "repo", int64(1)).Return(&models.ActionRun{ID: 1}, nil)
+				// run-number 1 resolves to the run with DB id 99
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return([]*models.ActionRun{{ID: 99, Index: 1}}, nil)
+				m.EXPECT().GetActionRun("owner", "repo", int64(99)).
+					Return(&models.ActionRun{ID: 99, Index: 1}, nil)
 			},
 			wantErr: false,
 		},
 		{
-			name: "returns error on service failure",
+			name: "returns error on list failure",
 			setupMock: func(m *mocks.MockForgejoService) {
-				m.EXPECT().GetActionRun("owner", "repo", int64(1)).Return(nil, errors.New("not found"))
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return(nil, errors.New("list failed"))
+			},
+			wantErr: true,
+		},
+		{
+			name: "returns error when run-number not found",
+			setupMock: func(m *mocks.MockForgejoService) {
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return([]*models.ActionRun{}, nil)
+			},
+			wantErr: true,
+		},
+		{
+			name: "returns error on get failure",
+			setupMock: func(m *mocks.MockForgejoService) {
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return([]*models.ActionRun{{ID: 99, Index: 1}}, nil)
+				m.EXPECT().GetActionRun("owner", "repo", int64(99)).
+					Return(nil, errors.New("not found"))
 			},
 			wantErr: true,
 		},

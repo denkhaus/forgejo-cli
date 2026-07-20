@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
@@ -106,8 +107,8 @@ func doListActionRuns(out output.OutputService, svc shared.ForgejoService, owner
 func runViewCmd() *cli.Command {
 	return &cli.Command{
 		Name:      constants.View,
-		Usage:     "Show details of a workflow run",
-		ArgsUsage: "<run-id>",
+		Usage:     "Show details of a workflow run (by run-number, the # from `runs list`)",
+		ArgsUsage: "<run-number>",
 		Flags:     []cli.Flag{shared.RepoFlag, shared.OutputFlag},
 		Action:    runViewAction,
 	}
@@ -128,9 +129,25 @@ func runViewAction(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-// doViewActionRun views a workflow run. Extracted for testing.
-func doViewActionRun(out output.OutputService, svc shared.ForgejoService, owner, repo string, index int64) error {
-	run, err := svc.GetActionRun(owner, repo, index)
+// doViewActionRun views a workflow run by run-number (the # shown by `runs list`).
+// The run-number (ActionRun.Index, repo-unique) is resolved to the run's database
+// id via ListActionRuns, then fetched in full by id — GetActionRun's API route
+// needs the id, not the run-number. See #76.
+func doViewActionRun(out output.OutputService, svc shared.ForgejoService, owner, repo string, runNumber int64) error {
+	runs, err := svc.ListActionRuns(owner, repo, forgejo_sdk.ListActionRunsOption{
+		ListOptions: forgejo_sdk.ListOptions{Page: 1, PageSize: 5},
+		RunNumber:   runNumber,
+	})
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	if len(runs) == 0 {
+		err := fmt.Errorf("no workflow run with run-number %d", runNumber)
+		out.PrintError(err)
+		return err
+	}
+	run, err := svc.GetActionRun(owner, repo, runs[0].ID)
 	if err != nil {
 		out.PrintError(err)
 		return err
