@@ -69,15 +69,15 @@ func (p *outputImpl) formatActionRunnerLine(r shared.ActionRunnerListItem, field
 		switch f {
 		case "id":
 			parts = append(parts, strconv.FormatInt(r.ID, 10))
-		case "name":
+		case FieldName:
 			parts = append(parts, r.Name)
-		case "status":
+		case FieldStatus:
 			parts = append(parts, r.Status)
-		case "labels": //nolint:goconst // --fields selector shared across output mappers
+		case FieldLabels:
 			if l := strings.Join(r.Labels, ","); l != "" {
 				parts = append(parts, l)
 			}
-		case "version":
+		case FieldVersion:
 			if r.Version != "" {
 				parts = append(parts, r.Version)
 			}
@@ -111,7 +111,7 @@ func (p *outputImpl) printActionRunnerViewTable(runner shared.ActionRunnerViewRe
 	appendRow("ID", strconv.FormatInt(runner.ID, 10))
 	appendRow("Name", runner.Name)
 	appendRow("Status", runner.Status)
-	appendRow("Labels", strings.Join(runner.Labels, ","))
+	appendRow(HeaderLabels, strings.Join(runner.Labels, ","))
 	appendRow("Version", runner.Version)
 	appendRow("Description", runner.Description)
 	appendRow("UUID", runner.UUID)
@@ -125,7 +125,7 @@ func (p *outputImpl) printActionRunnerViewPlain(runner shared.ActionRunnerViewRe
 	//nolint:forbidigo // plain text output requires fmt.Printf
 	fmt.Printf("#%d %s [%s]\n", runner.ID, runner.Name, runner.Status)
 	for _, ln := range []struct{ k, v string }{
-		{"Labels", strings.Join(runner.Labels, ",")},
+		{HeaderLabels, strings.Join(runner.Labels, ",")},
 		{"Version", runner.Version},
 		{"Description", runner.Description},
 		{"UUID", runner.UUID},

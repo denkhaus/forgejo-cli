@@ -7,6 +7,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -17,7 +18,7 @@ import (
 // organization-scoped secrets, variables, runners, and jobs.
 func ActionsCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "actions",
+		Name:  constants.Actions,
 		Usage: "Organization Actions (secrets, variables, runners, jobs)",
 		Commands: []*cli.Command{
 			orgSecretListCmd(),
@@ -41,11 +42,19 @@ func requireOrg(cmd *cli.Command) (string, error) {
 	return cmd.Args().First(), nil
 }
 
+// requireOrgAndName returns the positional <org> <name> args or exits.
+func requireOrgAndName(cmd *cli.Command) (string, string, error) {
+	if cmd.NArg() < 2 {
+		return "", "", cli.Exit("usage: "+cmd.FullName()+" <org> <name>", 1)
+	}
+	return cmd.Args().Get(0), cmd.Args().Get(1), nil
+}
+
 // --- secrets ---
 
 func orgSecretListCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "secret-list",
+		Name:      constants.SecretList,
 		Aliases:   []string{"secrets"},
 		Usage:     "List organization action secrets",
 		ArgsUsage: "<org>",
@@ -78,7 +87,7 @@ func performListOrgSecrets(outputSvc output.OutputService, forgejoSvc shared.For
 
 func orgSecretSetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "secret-set",
+		Name:      constants.SecretSet,
 		Usage:     "Create an organization action secret",
 		ArgsUsage: "<org> <name>",
 		Flags:     []cli.Flag{&cli.StringFlag{Name: "data", Usage: "Secret value", Required: true}},
@@ -87,10 +96,10 @@ func orgSecretSetCmd() *cli.Command {
 }
 
 func orgSecretSetAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() < 2 {
-		return cli.Exit("usage: org actions secret-set <org> <name>", 1)
+	org, name, err := requireOrgAndName(cmd)
+	if err != nil {
+		return err
 	}
-	org, name := cmd.Args().Get(0), cmd.Args().Get(1)
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
@@ -108,7 +117,7 @@ func performSetOrgSecret(outputSvc output.OutputService, forgejoSvc shared.Forge
 
 func orgSecretDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "secret-delete",
+		Name:      constants.SecretDelete,
 		Aliases:   []string{"secret-rm"},
 		Usage:     "Delete an organization action secret",
 		ArgsUsage: "<org> <name>",
@@ -117,10 +126,10 @@ func orgSecretDeleteCmd() *cli.Command {
 }
 
 func orgSecretDeleteAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() < 2 {
-		return cli.Exit("usage: org actions secret-delete <org> <name>", 1)
+	org, name, err := requireOrgAndName(cmd)
+	if err != nil {
+		return err
 	}
-	org, name := cmd.Args().Get(0), cmd.Args().Get(1)
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
@@ -140,7 +149,7 @@ func performDeleteOrgSecret(outputSvc output.OutputService, forgejoSvc shared.Fo
 
 func orgVariableListCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "variable-list",
+		Name:      constants.VariableList,
 		Aliases:   []string{"variables"},
 		Usage:     "List organization action variables",
 		ArgsUsage: "<org>",
@@ -173,7 +182,7 @@ func performListOrgVariables(outputSvc output.OutputService, forgejoSvc shared.F
 
 func orgVariableGetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "variable-get",
+		Name:      constants.VariableGet,
 		Usage:     "Show an organization action variable",
 		ArgsUsage: "<org> <name>",
 		Flags:     []cli.Flag{shared.OutputFlag},
@@ -182,10 +191,10 @@ func orgVariableGetCmd() *cli.Command {
 }
 
 func orgVariableGetAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() < 2 {
-		return cli.Exit("usage: org actions variable-get <org> <name>", 1)
+	org, name, err := requireOrgAndName(cmd)
+	if err != nil {
+		return err
 	}
-	org, name := cmd.Args().Get(0), cmd.Args().Get(1)
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	outputSvc.SetFormat(output.Format(cmd.String("output")))
@@ -205,7 +214,7 @@ func performGetOrgVariable(outputSvc output.OutputService, forgejoSvc shared.For
 
 func orgVariableSetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "variable-set",
+		Name:      constants.VariableSet,
 		Usage:     "Create an organization action variable",
 		ArgsUsage: "<org> <name>",
 		Flags:     []cli.Flag{&cli.StringFlag{Name: "data", Usage: "Variable value", Required: true}},
@@ -214,10 +223,10 @@ func orgVariableSetCmd() *cli.Command {
 }
 
 func orgVariableSetAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() < 2 {
-		return cli.Exit("usage: org actions variable-set <org> <name>", 1)
+	org, name, err := requireOrgAndName(cmd)
+	if err != nil {
+		return err
 	}
-	org, name := cmd.Args().Get(0), cmd.Args().Get(1)
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
@@ -235,7 +244,7 @@ func performSetOrgVariable(outputSvc output.OutputService, forgejoSvc shared.For
 
 func orgVariableDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "variable-delete",
+		Name:      constants.VariableDelete,
 		Aliases:   []string{"variable-rm"},
 		Usage:     "Delete an organization action variable",
 		ArgsUsage: "<org> <name>",
@@ -244,10 +253,10 @@ func orgVariableDeleteCmd() *cli.Command {
 }
 
 func orgVariableDeleteAction(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() < 2 {
-		return cli.Exit("usage: org actions variable-delete <org> <name>", 1)
+	org, name, err := requireOrgAndName(cmd)
+	if err != nil {
+		return err
 	}
-	org, name := cmd.Args().Get(0), cmd.Args().Get(1)
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
@@ -267,7 +276,7 @@ func performDeleteOrgVariable(outputSvc output.OutputService, forgejoSvc shared.
 
 func orgJobsCmd() *cli.Command {
 	return &cli.Command{
-		Name:     "jobs",
+		Name:     constants.Jobs,
 		Usage:    "Organization action runner jobs",
 		Commands: []*cli.Command{orgJobsSearchCmd()},
 	}
@@ -275,7 +284,7 @@ func orgJobsCmd() *cli.Command {
 
 func orgJobsSearchCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "search",
+		Name:      constants.Search,
 		Usage:     "Search organization action runner jobs",
 		ArgsUsage: "<org>",
 		Flags: []cli.Flag{

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // UnprotectCmd returns the branch unprotect command.
 func UnprotectCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "unprotect",
+		Name:      constants.Unprotect,
 		Usage:     "Remove branch protection rules",
 		ArgsUsage: "<branch-name>",
 		Flags: []cli.Flag{

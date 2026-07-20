@@ -16,7 +16,7 @@ import (
 // MergeCmd returns the pr merge command.
 func MergeCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "merge",
+		Name:      constants.Merge,
 		Usage:     "Merge a pull request",
 		ArgsUsage: "<pr-number>",
 		Flags: []cli.Flag{

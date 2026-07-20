@@ -107,7 +107,7 @@ func (p *configImpl) GetForgejoToken() string {
 // GetOutputFormat returns the default output format.
 func (p *configImpl) GetOutputFormat() string {
 	if p.env.Output.Format == "" {
-		return "text"
+		return Text
 	}
 	return p.env.Output.Format
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // DeleteCmd returns the milestone delete command.
 func DeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete a milestone",
 		ArgsUsage: "<milestone-id-or-name>",

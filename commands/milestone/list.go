@@ -5,6 +5,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // ListCmd returns the milestone list command.
 func ListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "list",
+		Name:    constants.List,
 		Aliases: []string{"ls"},
 		Usage:   "List milestones in a repository",
 		Flags: []cli.Flag{

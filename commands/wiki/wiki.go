@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // Command returns the wiki command group.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:  "wiki",
+		Name:  constants.Wiki,
 		Usage: "Manage repository wiki pages",
 		Commands: []*cli.Command{
 			ListCmd(),
@@ -29,7 +30,7 @@ func Command() *cli.Command {
 // GetCmd returns the wiki get command.
 func GetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "get",
+		Name:      constants.Get,
 		Usage:     "Get a wiki page",
 		ArgsUsage: "<page-name>",
 		Flags:     []cli.Flag{shared.RepoFlag},
@@ -40,7 +41,7 @@ func GetCmd() *cli.Command {
 // DeleteCmd returns the wiki delete command.
 func DeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete a wiki page",
 		ArgsUsage: "<page-name>",

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // MembersCmd returns the org members command.
 func MembersCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "members",
+		Name:      constants.Members,
 		Aliases:   []string{"users"},
 		Usage:     "List members of an organization",
 		ArgsUsage: "<org>",

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -16,7 +17,7 @@ import (
 // LabelCmd returns the pr label command.
 func LabelCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "label",
+		Name:      constants.Label,
 		Usage:     "Manage labels on a pull request",
 		Aliases:   []string{"labels"},
 		ArgsUsage: "<pr-numbers>",
@@ -116,7 +117,7 @@ func performSetLabels(_ *cli.Command, indexes []int64, owner, repo string, label
 		}
 
 		results = append(results, shared.LabelOperationResponse{
-			Status: "success",
+			Status: output.FieldSuccess,
 			Action: "set",
 			Num:    index,
 			Labels: shared.Labels2LabelNames(result),
@@ -225,7 +226,7 @@ func performBatchLabels(_ *cli.Command, indexes []int64, owner, repo, addLabelsS
 		}
 
 		result := shared.LabelOperationResponse{
-			Status: "success",
+			Status: output.FieldSuccess,
 			Num:    index,
 			Labels: currentLabels,
 		}

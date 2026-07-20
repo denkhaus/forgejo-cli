@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // ReposCmd returns the org repos command.
 func ReposCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "repos",
+		Name:      constants.Repos,
 		Aliases:   []string{"rs"},
 		Usage:     "List repositories owned by an organization",
 		ArgsUsage: "<org>",

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/urfave/cli/v3"
+
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 )
 
 // ParseIndex parses an issue/PR index from a string.
@@ -90,11 +92,11 @@ func ParseCommandContext(cmd *cli.Command, requiresIndex bool) (*CommandContext,
 func getResourceType(cmd *cli.Command) string {
 	// Use command name as fallback - caller can customize message
 	switch cmd.Name {
-	case "view", "close", "comment", "merge":
+	case constants.View, Close, constants.Comment, Merge:
 		return "PR"
-	case "list":
-		return "resource"
+	case constants.List:
+		return Resource
 	default:
-		return "resource"
+		return Resource
 	}
 }

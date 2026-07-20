@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // DeadlineCmd returns the issue deadline command group.
 func DeadlineCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "deadline",
+		Name:  constants.Deadline,
 		Usage: "Set or clear an issue's due date",
 		Commands: []*cli.Command{
 			deadlineSetCmd(),
@@ -25,7 +26,7 @@ func DeadlineCmd() *cli.Command {
 
 func deadlineSetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "set",
+		Name:      constants.Set,
 		Usage:     "Set an issue's due date",
 		ArgsUsage: "<issue-number>",
 		Flags: []cli.Flag{
@@ -38,7 +39,7 @@ func deadlineSetCmd() *cli.Command {
 
 func deadlineClearCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "clear",
+		Name:      constants.Clear,
 		Usage:     "Clear an issue's due date",
 		ArgsUsage: "<issue-number>",
 		Flags:     []cli.Flag{shared.RepoFlag},

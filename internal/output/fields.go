@@ -8,28 +8,71 @@ import (
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 )
 
+// JSON/API field keys and display headers shared across output mappers, list
+// builders, and --fields selectors. Centralising them as constants (ADR 0002)
+// removes the hardcoded-string duplication goconst flagged and retires the
+// prior //nolint:goconst markers on the case selectors in this package.
+const (
+	// Field* values are lowercase JSON/API field keys.
+	FieldAssignee     = "assignee"
+	FieldAuthor       = "author"
+	FieldAuto         = "auto"
+	FieldBody         = "body"
+	FieldCanMerge     = "can_merge"
+	FieldCanPush      = "can_push"
+	FieldClosedIssues = "closed_issues"
+	FieldColor        = "color"
+	FieldDescription  = "description"
+	FieldDraft        = "draft"
+	FieldFullName     = "full_name"
+	FieldLabels       = "labels"
+	FieldMergeable    = "mergeable"
+	FieldName         = "name"
+	FieldNum          = "num"
+	FieldOpenIssues   = "open_issues"
+	FieldPrerelease   = "prerelease"
+	FieldProtected    = "protected"
+	FieldPrivate      = "private"
+	FieldState        = "state"
+	FieldStatus       = "status"
+	FieldSuccess      = "success"
+	FieldStars        = "stars"
+	FieldTarget       = "target"
+	FieldTagName      = "tag_name"
+	FieldTitle        = "title"
+	FieldVersion      = "version"
+
+	// Header* values are capitalised display column headers. They double as
+	// reflect struct-field names in the field-name maps below (the field key
+	// "title" maps to the struct field "Title"); the strings are identical so
+	// both uses share the constant.
+	HeaderLabels = "Labels"
+	HeaderState  = "State"
+	HeaderTitle  = "Title"
+)
+
 // IssueFieldNames maps field aliases to struct field names.
 var IssueFieldNames = map[string]string{
-	"num":    "Num",
-	"title":  "Title",
-	"state":  "State",
-	"author": "Author",
-	"labels": "Labels",
-	"body":   "Body",
+	FieldNum:    "Num",
+	FieldTitle:  HeaderTitle,
+	FieldState:  HeaderState,
+	FieldAuthor: "Author",
+	FieldLabels: HeaderLabels,
+	FieldBody:   "Body",
 }
 
 // PRFieldNames maps PR field aliases to struct field names.
 var PRFieldNames = map[string]string{
-	"num":       "Num",
-	"title":     "Title",
-	"state":     "State",
-	"mergeable": "Mergeable",
-	"assignee":  "Assignee",
-	"milestone": "Milestone",
-	"labels":    "Labels",
-	"created":   "Created",
-	"updated":   "Updated",
-	"body":      "Body",
+	FieldNum:       "Num",
+	FieldTitle:     HeaderTitle,
+	FieldState:     HeaderState,
+	FieldMergeable: "Mergeable",
+	FieldAssignee:  "Assignee",
+	"milestone":    "Milestone",
+	FieldLabels:    HeaderLabels,
+	"created":      "Created",
+	"updated":      "Updated",
+	FieldBody:      "Body",
 }
 
 // FilterIssueFields filters issue list items to only include specified fields.
@@ -54,7 +97,7 @@ func FilterIssueFields(issues []shared.IssueListItem, fields []string) []map[str
 	return result
 }
 
-// FilterPRFields filters PR list items to only include specified fields.
+// FilterPRFields filters PR list items to only specified fields.
 func FilterPRFields(prs []shared.PRListItem, fields []string) []map[string]any {
 	result := make([]map[string]any, 0, len(prs))
 

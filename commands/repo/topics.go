@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // TopicsCmd returns the repo topics command group.
 func TopicsCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "topics",
+		Name:    constants.Topics,
 		Aliases: []string{"topic"},
 		Usage:   "Manage repository topics",
 		Commands: []*cli.Command{
@@ -28,7 +29,7 @@ func TopicsCmd() *cli.Command {
 
 func topicsListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "list",
+		Name:    constants.List,
 		Aliases: []string{"ls"},
 		Usage:   "List repository topics",
 		Flags: []cli.Flag{
@@ -41,7 +42,7 @@ func topicsListCmd() *cli.Command {
 
 func topicsAddCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "add",
+		Name:      constants.Add,
 		Usage:     "Add a topic",
 		ArgsUsage: "<topic>",
 		Flags:     []cli.Flag{shared.RepoFlag},
@@ -51,7 +52,7 @@ func topicsAddCmd() *cli.Command {
 
 func topicsRemoveCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "remove",
+		Name:      constants.Remove,
 		Aliases:   []string{"rm"},
 		Usage:     "Remove a topic",
 		ArgsUsage: "<topic>",
@@ -62,7 +63,7 @@ func topicsRemoveCmd() *cli.Command {
 
 func topicsSetCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "set",
+		Name:  constants.Set,
 		Usage: "Replace all topics",
 		Flags: []cli.Flag{
 			shared.RepoFlag,

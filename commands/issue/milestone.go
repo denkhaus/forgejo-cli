@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // MilestoneCmd returns the issue milestone command group.
 func MilestoneCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "milestone",
+		Name:    constants.Milestone,
 		Aliases: []string{"ms"},
 		Usage:   "Set or clear an issue's milestone",
 		Commands: []*cli.Command{
@@ -26,7 +27,7 @@ func MilestoneCmd() *cli.Command {
 
 func milestoneSetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "set",
+		Name:      constants.Set,
 		Usage:     "Set an issue's milestone",
 		ArgsUsage: "<issue-number>",
 		Flags: []cli.Flag{
@@ -39,7 +40,7 @@ func milestoneSetCmd() *cli.Command {
 
 func milestoneClearCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "clear",
+		Name:      constants.Clear,
 		Usage:     "Clear an issue's milestone",
 		ArgsUsage: "<issue-number>",
 		Flags:     []cli.Flag{shared.RepoFlag},

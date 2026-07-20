@@ -16,7 +16,7 @@ import (
 // BulkCmd returns the issue bulk command group.
 func BulkCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "bulk",
+		Name:  constants.Bulk,
 		Usage: "Perform bulk operations on issues",
 		Commands: []*cli.Command{
 			bulkCloseCmd(),
@@ -27,7 +27,7 @@ func BulkCmd() *cli.Command {
 
 func bulkCloseCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "close",
+		Name:      constants.Close,
 		Usage:     "Close multiple issues",
 		ArgsUsage: "<issue-number>...",
 		Flags: []cli.Flag{
@@ -40,7 +40,7 @@ func bulkCloseCmd() *cli.Command {
 
 func bulkLabelCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "label",
+		Name:      constants.Label,
 		Usage:     "Add or remove labels on multiple issues",
 		ArgsUsage: "<issue-number>...",
 		Flags: []cli.Flag{
@@ -150,7 +150,7 @@ func resolveLabelIDs(svc shared.ForgejoService, owner, repo, csv string) ([]int6
 // bulkResult builds the JSON result for a bulk operation.
 func bulkResult(action string, affected, total int, dryRun bool, errs []error) map[string]any {
 	result := map[string]any{
-		"action":   action,
+		Action:     action,
 		"affected": affected,
 		"total":    total,
 		"dry_run":  dryRun,

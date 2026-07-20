@@ -6,6 +6,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -17,7 +18,7 @@ import (
 // no interactive register this wave).
 func runnersCmd() *cli.Command {
 	return &cli.Command{
-		Name:     "runners",
+		Name:     constants.Runners,
 		Usage:    "Repository action runner operations",
 		Commands: []*cli.Command{runnerListCmd(), runnerViewCmd(), runnerDeleteCmd(), runnerRegistrationTokenCmd()},
 	}
@@ -25,7 +26,7 @@ func runnersCmd() *cli.Command {
 
 func runnerListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "list",
+		Name:    constants.List,
 		Aliases: []string{"ls"},
 		Usage:   "List repository action runners",
 		Flags: []cli.Flag{
@@ -86,7 +87,7 @@ func doListRepoRunners(out output.OutputService, svc shared.ForgejoService, owne
 
 func runnerViewCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "view",
+		Name:      constants.View,
 		Usage:     "Show details of a repository action runner",
 		ArgsUsage: "<runner-id>",
 		Flags:     []cli.Flag{shared.RepoFlag, shared.OutputFlag},
@@ -121,7 +122,7 @@ func doViewRepoRunner(out output.OutputService, svc shared.ForgejoService, owner
 
 func runnerDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete a repository action runner",
 		ArgsUsage: "<runner-id>",
@@ -155,7 +156,7 @@ func doDeleteRepoRunner(out output.OutputService, svc shared.ForgejoService, own
 
 func runnerRegistrationTokenCmd() *cli.Command {
 	return &cli.Command{
-		Name:   "registration-token",
+		Name:   constants.RegistrationToken,
 		Usage:  "Get the token used to register an external runner for this repository",
 		Flags:  []cli.Flag{shared.RepoFlag, shared.OutputFlag},
 		Action: runnerRegistrationTokenAction,

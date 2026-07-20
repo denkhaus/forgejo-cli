@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/denkhaus/forgejo-cli/internal/config"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // StatusCmd returns the status command.
 func StatusCmd() *cli.Command {
 	return &cli.Command{
-		Name:   "status",
+		Name:   constants.Status,
 		Usage:  "Show authentication and connection status",
 		Action: statusAction,
 	}

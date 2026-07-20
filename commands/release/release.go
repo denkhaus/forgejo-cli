@@ -2,6 +2,7 @@
 package release
 
 import (
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/urfave/cli/v3"
 )
@@ -9,7 +10,7 @@ import (
 // Command returns the release command group.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:    "release",
+		Name:    constants.Release,
 		Aliases: []string{"rel"},
 		Usage:   "Manage releases",
 		Commands: []*cli.Command{

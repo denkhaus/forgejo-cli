@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // UpdateCmd returns the wiki update command.
 func UpdateCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "update",
+		Name:      constants.Update,
 		Aliases:   []string{"edit"},
 		Usage:     "Update a wiki page",
 		ArgsUsage: "<page-name>",

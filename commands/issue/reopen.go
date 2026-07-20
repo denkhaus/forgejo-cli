@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,8 +14,8 @@ import (
 // ReopenCmd returns the issue reopen command.
 func ReopenCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "reopen",
-		Aliases:   []string{"open"},
+		Name:      constants.Reopen,
+		Aliases:   []string{constants.StateOpen},
 		Usage:     "Reopen a closed issue",
 		ArgsUsage: "<issue-number>",
 		Flags: []cli.Flag{
@@ -67,11 +68,11 @@ func doReopen(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, 
 	}
 
 	return outputSvc.Print(map[string]any{
-		"status":  "success",
-		"action":  "reopened",
-		"num":     issue.Index,
-		"title":   issue.Title,
-		"state":   string(issue.State),
-		"message": "Reopened issue",
+		output.FieldStatus: output.FieldSuccess,
+		Action:             "reopened",
+		output.FieldNum:    issue.Index,
+		output.FieldTitle:  issue.Title,
+		output.FieldState:  string(issue.State),
+		Message:            "Reopened issue",
 	})
 }

@@ -6,6 +6,7 @@ import (
 	"os"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +16,7 @@ import (
 // AssetsCmd returns the release assets command group.
 func AssetsCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "assets",
+		Name:  constants.Assets,
 		Usage: "Manage release assets",
 		Commands: []*cli.Command{
 			assetsListCmd(),
@@ -27,7 +28,7 @@ func AssetsCmd() *cli.Command {
 
 func assetsListCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "list",
+		Name:      constants.List,
 		Aliases:   []string{"ls"},
 		Usage:     "List assets attached to a release",
 		ArgsUsage: "<release-id>",
@@ -38,7 +39,7 @@ func assetsListCmd() *cli.Command {
 
 func assetsUploadCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "upload",
+		Name:      constants.Upload,
 		Usage:     "Upload an asset to a release",
 		ArgsUsage: "<release-id> <file>",
 		Flags:     []cli.Flag{shared.RepoFlag},
@@ -48,7 +49,7 @@ func assetsUploadCmd() *cli.Command {
 
 func assetsDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete an asset from a release",
 		ArgsUsage: "<release-id> <asset-id>",

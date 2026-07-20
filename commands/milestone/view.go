@@ -3,6 +3,7 @@ package milestone
 import (
 	"context"
 
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -12,7 +13,7 @@ import (
 // ViewCmd returns the milestone view command.
 func ViewCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "view",
+		Name:      constants.View,
 		Aliases:   []string{"v"},
 		Usage:     "View a milestone",
 		ArgsUsage: "<milestone-id-or-name>",

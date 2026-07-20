@@ -6,6 +6,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -16,7 +17,7 @@ import (
 // Runner output reuses the scope-agnostic PrintActionRunners/View/RegistrationToken.
 func userRunnersCmd() *cli.Command {
 	return &cli.Command{
-		Name:     "runners",
+		Name:     constants.Runners,
 		Usage:    "Your action runner operations",
 		Commands: []*cli.Command{userRunnerListCmd(), userRunnerViewCmd(), userRunnerDeleteCmd(), userRunnerRegistrationTokenCmd()},
 	}
@@ -24,7 +25,7 @@ func userRunnersCmd() *cli.Command {
 
 func userRunnerListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "list",
+		Name:    constants.List,
 		Aliases: []string{"ls"},
 		Usage:   "List your action runners",
 		Flags: []cli.Flag{
@@ -79,7 +80,7 @@ func doListUserRunners(out output.OutputService, svc shared.ForgejoService, page
 
 func userRunnerViewCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "view",
+		Name:      constants.View,
 		Usage:     "Show details of one of your action runners",
 		ArgsUsage: "<runner-id>",
 		Flags:     []cli.Flag{shared.OutputFlag},
@@ -114,7 +115,7 @@ func doViewUserRunner(out output.OutputService, svc shared.ForgejoService, runne
 
 func userRunnerDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete one of your action runners",
 		ArgsUsage: "<runner-id>",
@@ -147,7 +148,7 @@ func doDeleteUserRunner(out output.OutputService, svc shared.ForgejoService, run
 
 func userRunnerRegistrationTokenCmd() *cli.Command {
 	return &cli.Command{
-		Name:   "registration-token",
+		Name:   constants.RegistrationToken,
 		Usage:  "Get the token used to register an external runner for your account",
 		Flags:  []cli.Flag{shared.OutputFlag},
 		Action: userRunnerRegistrationTokenAction,

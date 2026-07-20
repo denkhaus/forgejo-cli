@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +16,7 @@ import (
 // Command returns the block command group.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:  "block",
+		Name:  constants.Block,
 		Usage: "Manage blocked users",
 		Commands: []*cli.Command{
 			blockUserCmd(),
@@ -28,7 +29,7 @@ func Command() *cli.Command {
 
 func blockUserCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "user",
+		Name:      constants.User,
 		Usage:     "Block a user",
 		ArgsUsage: "<username>",
 		Action:    blockUserAction,
@@ -37,7 +38,7 @@ func blockUserCmd() *cli.Command {
 
 func blockOrgCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "org",
+		Name:      constants.Org,
 		Usage:     "Block a user from an organization",
 		ArgsUsage: "<org> <username>",
 		Action:    blockOrgAction,
@@ -46,7 +47,7 @@ func blockOrgCmd() *cli.Command {
 
 func unblockCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "unblock",
+		Name:      constants.Unblock,
 		Usage:     "Unblock a user",
 		ArgsUsage: "<username>",
 		Flags: []cli.Flag{
@@ -58,7 +59,7 @@ func unblockCmd() *cli.Command {
 
 func listCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "list",
+		Name:    constants.List,
 		Aliases: []string{"ls"},
 		Usage:   "List blocked users",
 		Flags: []cli.Flag{

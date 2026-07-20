@@ -2,13 +2,14 @@
 package repo
 
 import (
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/urfave/cli/v3"
 )
 
 // Command returns the repo command with all subcommands.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:    "repo",
+		Name:    constants.Repo,
 		Usage:   "Manage repositories",
 		Aliases: []string{"repository"},
 		Commands: []*cli.Command{

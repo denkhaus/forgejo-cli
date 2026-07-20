@@ -5,13 +5,14 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/urfave/cli/v3"
 )
 
 // VersionCmd returns the version command.
 func VersionCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "version",
+		Name:    constants.Version,
 		Usage:   "Show the forgejo-cli version",
 		Aliases: []string{"v"},
 		Action: func(_ context.Context, cmd *cli.Command) error {

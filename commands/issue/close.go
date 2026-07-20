@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // CloseCmd returns the issue close command.
 func CloseCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "close",
+		Name:      constants.Close,
 		Aliases:   []string{"c"},
 		Usage:     "Close an issue",
 		ArgsUsage: "<issue-number>",
@@ -67,11 +68,11 @@ func doClose(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, o
 	}
 
 	return outputSvc.Print(map[string]any{
-		"status":  "success",
-		"action":  "closed",
-		"num":     issue.Index,
-		"title":   issue.Title,
-		"state":   string(issue.State),
-		"message": "Closed issue",
+		output.FieldStatus: output.FieldSuccess,
+		Action:             "closed",
+		output.FieldNum:    issue.Index,
+		output.FieldTitle:  issue.Title,
+		output.FieldState:  string(issue.State),
+		Message:            "Closed issue",
 	})
 }

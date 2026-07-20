@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // TeamsCmd returns the org teams command group.
 func TeamsCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "teams",
+		Name:  constants.Teams,
 		Usage: "Manage organization teams",
 		Commands: []*cli.Command{
 			teamsListCmd(),
@@ -26,7 +27,7 @@ func TeamsCmd() *cli.Command {
 
 func teamsListCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "list",
+		Name:      constants.List,
 		Aliases:   []string{"ls"},
 		Usage:     "List teams in an organization",
 		ArgsUsage: "<org>",
@@ -36,16 +37,16 @@ func teamsListCmd() *cli.Command {
 
 func teamsMembersCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "members",
+		Name:      constants.Members,
 		Usage:     "List members of a team",
-		ArgsUsage: "<org> <team>",
+		ArgsUsage: "<org> <name>",
 		Action:    teamsMembersAction,
 	}
 }
 
 func teamsAddRepoCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "add-repo",
+		Name:      constants.AddRepo,
 		Usage:     "Add a repository to a team",
 		ArgsUsage: "<org> <team> <owner/repo>",
 		Action:    teamsAddRepoAction,

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // CloseCmd returns the pr close command.
 func CloseCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "close",
+		Name:      constants.Close,
 		Aliases:   []string{"c"},
 		Usage:     "Close a pull request",
 		ArgsUsage: "<pr-number>",
@@ -67,11 +68,11 @@ func doClose(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, o
 	}
 
 	return outputSvc.Print(map[string]any{
-		"status":  "success",
-		"action":  "closed",
-		"num":     pr.Index,
-		"title":   pr.Title,
-		"state":   string(pr.State),
-		"message": "Closed PR",
+		output.FieldStatus: output.FieldSuccess,
+		"action":           "closed",
+		output.FieldNum:    pr.Index,
+		output.FieldTitle:  pr.Title,
+		output.FieldState:  string(pr.State),
+		"message":          "Closed PR",
 	})
 }

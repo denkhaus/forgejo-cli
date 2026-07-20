@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +16,7 @@ import (
 // Command returns the actions command group.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:  "actions",
+		Name:  constants.Actions,
 		Usage: "Manage repository Actions (secrets, runs, runners)",
 		Commands: []*cli.Command{
 			secretListCmd(),
@@ -29,7 +30,7 @@ func Command() *cli.Command {
 
 func secretListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "secret-list",
+		Name:    constants.SecretList,
 		Aliases: []string{"secrets"},
 		Usage:   "List repository action secrets",
 		Flags: []cli.Flag{
@@ -42,7 +43,7 @@ func secretListCmd() *cli.Command {
 
 func secretSetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "secret-set",
+		Name:      constants.SecretSet,
 		Usage:     "Create or update a repository action secret",
 		ArgsUsage: "<name>",
 		Flags: []cli.Flag{
@@ -55,7 +56,7 @@ func secretSetCmd() *cli.Command {
 
 func secretDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "secret-delete",
+		Name:      constants.SecretDelete,
 		Aliases:   []string{"secret-rm"},
 		Usage:     "Delete a repository action secret",
 		ArgsUsage: "<name>",

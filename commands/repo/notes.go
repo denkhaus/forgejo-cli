@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // NotesCmd returns the repo notes command group.
 func NotesCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "notes",
+		Name:  constants.Notes,
 		Usage: "Manage git notes on commits",
 		Commands: []*cli.Command{
 			notesAddCmd(),
@@ -24,7 +25,7 @@ func NotesCmd() *cli.Command {
 
 func notesAddCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "add",
+		Name:      constants.Add,
 		Usage:     "Add or replace a git note on a commit",
 		ArgsUsage: "<commit-sha>",
 		Flags: []cli.Flag{
@@ -37,7 +38,7 @@ func notesAddCmd() *cli.Command {
 
 func notesGetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "get",
+		Name:      constants.Get,
 		Aliases:   []string{"show"},
 		Usage:     "Get the git note for a commit",
 		ArgsUsage: "<commit-sha>",

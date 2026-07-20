@@ -9,20 +9,20 @@ import (
 // MinimalIssue prints minimal issue info as JSON with compact keys.
 func (s *outputImpl) MinimalIssue(issue *models.Issue) error {
 	return s.Print(map[string]any{
-		"num":    issue.Index,
-		"title":  issue.Title,
-		"state":  string(issue.State),
-		"labels": shared.Labels2LabelNames(issue.Labels),
+		FieldNum:    issue.Index,
+		FieldTitle:  issue.Title,
+		FieldState:  string(issue.State),
+		FieldLabels: shared.Labels2LabelNames(issue.Labels),
 	})
 }
 
 // MinimalPR prints minimal PR info as JSON with compact keys.
 func (s *outputImpl) MinimalPR(pr *models.PullRequest) error {
 	return s.Print(map[string]any{
-		"num":       pr.Index,
-		"title":     pr.Title,
-		"state":     string(pr.State),
-		"mergeable": pr.Mergeable,
-		"labels":    shared.Labels2LabelNames(pr.Labels),
+		FieldNum:       pr.Index,
+		FieldTitle:     pr.Title,
+		FieldState:     string(pr.State),
+		FieldMergeable: pr.Mergeable,
+		FieldLabels:    shared.Labels2LabelNames(pr.Labels),
 	})
 }

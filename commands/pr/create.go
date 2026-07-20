@@ -6,6 +6,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +16,7 @@ import (
 // CreateCmd returns the pr create command.
 func CreateCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "create",
+		Name:  constants.Create,
 		Usage: "Create a new pull request",
 		Flags: []cli.Flag{
 			shared.RepoFlag,
@@ -36,7 +37,7 @@ func CreateCmd() *cli.Command {
 			&cli.StringFlag{
 				Name:  "base",
 				Usage: "Base branch (target)",
-				Value: "main",
+				Value: constants.Main,
 			},
 			&cli.StringFlag{
 				Name:  "label",

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // UpdateCmd returns the pr update command.
 func UpdateCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "update",
+		Name:      constants.Update,
 		Aliases:   []string{"edit"},
 		Usage:     "Update a pull request",
 		ArgsUsage: "<pr-number>",
@@ -21,7 +22,7 @@ func UpdateCmd() *cli.Command {
 			shared.RepoFlag,
 			&cli.StringFlag{
 				Name:  "title",
-				Usage: "New title",
+				Usage: NewTitle,
 			},
 			&cli.StringFlag{
 				Name:  "body",

@@ -6,6 +6,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +16,7 @@ import (
 // CommentCmd returns the issue comment command group.
 func CommentCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "comment",
+		Name:  constants.Comment,
 		Usage: "Manage issue comments",
 		Commands: []*cli.Command{
 			commentAddCmd(),
@@ -27,7 +28,7 @@ func CommentCmd() *cli.Command {
 // commentAddCmd returns the comment add subcommand.
 func commentAddCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "add",
+		Name:      constants.Add,
 		Usage:     "Add a comment to an issue",
 		ArgsUsage: "<issue-number>",
 		Flags: []cli.Flag{
@@ -45,7 +46,7 @@ func commentAddCmd() *cli.Command {
 // commentDeleteCmd returns the comment delete subcommand.
 func commentDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete an issue comment",
 		ArgsUsage: "<comment-id>",

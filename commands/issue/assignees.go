@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // AssigneesCmd returns the issue assignees command.
 func AssigneesCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "assignees",
+		Name:      constants.Assignees,
 		Aliases:   []string{"assignee"},
 		Usage:     "Set or modify an issue's assignees",
 		ArgsUsage: "<issue-number>",

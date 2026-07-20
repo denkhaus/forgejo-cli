@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // UpdateCmd returns the issue update command.
 func UpdateCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "update",
+		Name:      constants.Update,
 		Usage:     "Update an issue",
 		Aliases:   []string{"edit"},
 		ArgsUsage: "<issue-number>",
@@ -73,11 +74,11 @@ func doUpdate(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, 
 	}
 
 	return outputSvc.Print(map[string]any{
-		"status":  "success",
-		"action":  "updated",
-		"num":     issue.Index,
-		"title":   issue.Title,
-		"state":   string(issue.State),
-		"message": "Issue updated",
+		output.FieldStatus: output.FieldSuccess,
+		Action:             "updated",
+		output.FieldNum:    issue.Index,
+		output.FieldTitle:  issue.Title,
+		output.FieldState:  string(issue.State),
+		Message:            "Issue updated",
 	})
 }

@@ -2,6 +2,7 @@
 package milestone
 
 import (
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/urfave/cli/v3"
@@ -10,7 +11,7 @@ import (
 // Command returns the milestone command group.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:    "milestone",
+		Name:    constants.Milestone,
 		Aliases: []string{"ms"},
 		Usage:   "Manage milestones",
 		Commands: []*cli.Command{

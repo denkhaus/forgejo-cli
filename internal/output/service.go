@@ -120,7 +120,7 @@ var _ OutputService = (*outputImpl)(nil)
 // ProvideService creates and returns an OutputService instance.
 // The default format can be overridden via the OUTPUT_FORMAT environment variable.
 func ProvideService(_ do.Injector) (OutputService, error) {
-	return &outputImpl{format: defaultFormat(), colorMode: "auto"}, nil
+	return &outputImpl{format: defaultFormat(), colorMode: FieldAuto}, nil
 }
 
 // defaultFormat resolves the initial output format from the OUTPUT_FORMAT env var.
@@ -136,7 +136,7 @@ func defaultFormat() Format {
 // SetColorMode sets the color output mode (auto, always, never).
 func (p *outputImpl) SetColorMode(mode string) {
 	if mode == "" {
-		mode = "auto"
+		mode = FieldAuto
 	}
 	p.colorMode = mode
 }
@@ -144,13 +144,13 @@ func (p *outputImpl) SetColorMode(mode string) {
 // GetColorMode returns the current color output mode.
 func (p *outputImpl) GetColorMode() string {
 	if p.colorMode == "" {
-		return "auto"
+		return FieldAuto
 	}
 	return p.colorMode
 }
 
 // colorEnabled reports whether colored output should be emitted given the mode.
-// "auto" defers to whether stdout is a terminal.
+// FieldAuto (\"auto\") defers to whether stdout is a terminal.
 func (p *outputImpl) colorEnabled() bool {
 	switch p.colorMode {
 	case "always":
@@ -193,17 +193,17 @@ func (p *outputImpl) formatIssueLine(issue shared.IssueListItem, fields []string
 
 	for _, field := range fields {
 		switch field {
-		case "num": //nolint:goconst // --fields selector shared across output mappers
+		case FieldNum:
 			parts = append(parts, strconv.FormatInt(issue.Num, 10))
-		case "title": //nolint:goconst // --fields selector shared across output mappers
+		case FieldTitle:
 			parts = append(parts, issue.Title)
-		case "state":
+		case FieldState:
 			parts = append(parts, "("+issue.State+")")
-		case "author":
+		case FieldAuthor:
 			if issue.Author != "" {
 				parts = append(parts, "@"+issue.Author)
 			}
-		case "labels":
+		case FieldLabels:
 			if len(issue.Labels) > 0 {
 				parts = append(parts, "["+joinLabels(issue.Labels)+"]")
 			}
@@ -264,8 +264,8 @@ func (p *outputImpl) PrintError(err error) error {
 // PrintSuccess outputs a success message as JSON.
 func (p *outputImpl) PrintSuccess(msg string) error {
 	successResp := map[string]string{
-		"status":  "success",
-		"message": msg,
+		FieldStatus: FieldSuccess,
+		"message":   msg,
 	}
 	encoder := json.NewEncoder(os.Stdout)
 	encoder.SetIndent("", "  ")
@@ -389,19 +389,19 @@ func (p *outputImpl) formatPullRequestLine(pr shared.PRListItem, fields []string
 
 	for _, field := range fields {
 		switch field {
-		case "num": //nolint:goconst // --fields selector shared across output mappers
+		case FieldNum:
 			parts = append(parts, strconv.FormatInt(pr.Num, 10))
-		case "title": //nolint:goconst // --fields selector shared across output mappers
+		case FieldTitle:
 			parts = append(parts, pr.Title)
-		case "state":
+		case FieldState:
 			parts = append(parts, "("+pr.State+")")
-		case "mergeable":
+		case FieldMergeable:
 			parts = append(parts, "mergeable:"+yesNo(pr.Mergeable))
-		case "assignee":
+		case FieldAssignee:
 			if pr.Assignee != "" {
 				parts = append(parts, "@"+pr.Assignee)
 			}
-		case "labels":
+		case FieldLabels:
 			if len(pr.Labels) > 0 {
 				parts = append(parts, "["+joinLabels(pr.Labels)+"]")
 			}

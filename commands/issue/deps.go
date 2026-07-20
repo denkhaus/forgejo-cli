@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // DepsCmd returns the issue dependencies command group.
 func DepsCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "deps",
+		Name:  constants.Deps,
 		Usage: "Manage issue dependencies",
 		Commands: []*cli.Command{
 			depsViewCmd(),
@@ -28,7 +29,7 @@ func DepsCmd() *cli.Command {
 // depsViewCmd returns the deps view subcommand.
 func depsViewCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "view",
+		Name:      constants.View,
 		Aliases:   []string{"v"},
 		Usage:     "View issue dependencies",
 		ArgsUsage: "<issue-number>",
@@ -43,7 +44,7 @@ func depsViewCmd() *cli.Command {
 // depsAddCmd returns the deps add subcommand.
 func depsAddCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "add",
+		Name:      constants.Add,
 		Usage:     "Add one or more dependencies to an issue",
 		ArgsUsage: "<issue-number> <dependency>...",
 		Flags: []cli.Flag{
@@ -60,7 +61,7 @@ func depsAddCmd() *cli.Command {
 // depsRemoveCmd returns the deps remove subcommand.
 func depsRemoveCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "remove",
+		Name:      constants.Remove,
 		Aliases:   []string{"rm"},
 		Usage:     "Remove one or more dependencies from an issue",
 		ArgsUsage: "<issue-number> <dependency>...",
@@ -78,7 +79,7 @@ func depsRemoveCmd() *cli.Command {
 // depsClearCmd returns the deps clear subcommand.
 func depsClearCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "clear",
+		Name:      constants.Clear,
 		Usage:     "Remove all dependencies from an issue",
 		ArgsUsage: "<issue-number>",
 		Flags: []cli.Flag{
@@ -145,9 +146,9 @@ func applyDependencyAction(ctx context.Context, cmd *cli.Command, status string,
 			return cli.Exit("", 1)
 		}
 		results = append(results, map[string]any{
-			"issue":      cmdCtx.Index,
-			"depends_on": dep,
-			"status":     status,
+			Issue:              cmdCtx.Index,
+			"depends_on":       dep,
+			output.FieldStatus: status,
 		})
 	}
 
@@ -230,7 +231,7 @@ func showSimpleDeps(outputSvc output.OutputService, forgejoSvc shared.ForgejoSer
 	}
 
 	result := map[string]any{
-		"num": index,
+		output.FieldNum: index,
 		"deps": map[string]any{
 			"blocked_by": deps.BlockedBy,
 			"blocking":   deps.Blocking,
@@ -260,23 +261,23 @@ func showDeepDeps(outputSvc output.OutputService, forgejoSvc shared.ForgejoServi
 	blockedByDeep := make([]map[string]any, 0, len(blockedBy))
 	for _, dep := range blockedBy {
 		blockedByDeep = append(blockedByDeep, map[string]any{
-			"num":   dep.Index,
-			"state": string(dep.State),
-			"title": dep.Title,
+			output.FieldNum:   dep.Index,
+			output.FieldState: string(dep.State),
+			output.FieldTitle: dep.Title,
 		})
 	}
 
 	blockingDeep := make([]map[string]any, 0, len(blocking))
 	for _, dep := range blocking {
 		blockingDeep = append(blockingDeep, map[string]any{
-			"num":   dep.Index,
-			"state": string(dep.State),
-			"title": dep.Title,
+			output.FieldNum:   dep.Index,
+			output.FieldState: string(dep.State),
+			output.FieldTitle: dep.Title,
 		})
 	}
 
 	result := map[string]any{
-		"num": index,
+		output.FieldNum: index,
 		"deps": map[string]any{
 			"blocked_by": blockedByDeep,
 			"blocking":   blockingDeep,

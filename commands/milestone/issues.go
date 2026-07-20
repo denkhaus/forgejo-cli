@@ -7,6 +7,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -17,7 +18,7 @@ import (
 // belonging to a milestone.
 func IssuesCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "issues",
+		Name:      constants.Issues,
 		Usage:     "List issues in a milestone",
 		ArgsUsage: "<milestone-id-or-name>",
 		Flags: []cli.Flag{

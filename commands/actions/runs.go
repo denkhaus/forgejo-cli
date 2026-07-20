@@ -6,6 +6,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +16,7 @@ import (
 // runsCmd returns the `actions runs` subgroup.
 func runsCmd() *cli.Command {
 	return &cli.Command{
-		Name:     "runs",
+		Name:     constants.Runs,
 		Usage:    "Workflow run operations",
 		Commands: []*cli.Command{runListCmd(), runViewCmd()},
 	}
@@ -23,7 +24,7 @@ func runsCmd() *cli.Command {
 
 func runListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "list",
+		Name:    constants.List,
 		Aliases: []string{"ls"},
 		Usage:   "List workflow runs",
 		Flags: []cli.Flag{
@@ -104,7 +105,7 @@ func doListActionRuns(out output.OutputService, svc shared.ForgejoService, owner
 
 func runViewCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "view",
+		Name:      constants.View,
 		Usage:     "Show details of a workflow run",
 		ArgsUsage: "<run-id>",
 		Flags:     []cli.Flag{shared.RepoFlag, shared.OutputFlag},

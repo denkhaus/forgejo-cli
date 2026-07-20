@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -33,7 +34,7 @@ func prListFlags() []cli.Flag {
 // CommitsCmd returns the pr commits command.
 func CommitsCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "commits",
+		Name:      constants.Commits,
 		Usage:     "List commits in a pull request",
 		ArgsUsage: "<pr-number>",
 		Flags:     prListFlags(),
@@ -44,7 +45,7 @@ func CommitsCmd() *cli.Command {
 // FilesCmd returns the pr files command.
 func FilesCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "files",
+		Name:      constants.Files,
 		Usage:     "List changed files in a pull request",
 		ArgsUsage: "<pr-number>",
 		Flags:     prListFlags(),
@@ -55,7 +56,7 @@ func FilesCmd() *cli.Command {
 // ReviewsCmd returns the pr reviews command.
 func ReviewsCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "reviews",
+		Name:      constants.Reviews,
 		Usage:     "List reviews on a pull request",
 		ArgsUsage: "<pr-number>",
 		Flags:     prListFlags(),

@@ -5,6 +5,7 @@ import (
 	"context"
 
 	"github.com/denkhaus/forgejo-cli/internal/auth"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/urfave/cli/v3"
@@ -13,7 +14,7 @@ import (
 // LogoutCmd returns the logout command.
 func LogoutCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "logout",
+		Name:  constants.Logout,
 		Usage: "Remove stored authentication credentials",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{

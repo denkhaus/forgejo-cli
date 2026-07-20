@@ -7,6 +7,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -17,7 +18,7 @@ import (
 // the authenticated user's action secrets, variables, runners, and jobs.
 func ActionsCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "actions",
+		Name:  constants.Actions,
 		Usage: "Your Actions (variables, runners, jobs)",
 		Commands: []*cli.Command{
 			userSecretListCmd(),
@@ -58,7 +59,7 @@ func errUserActionSecretsUnsupported() error {
 
 func userSecretListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "secret-list",
+		Name:    constants.SecretList,
 		Aliases: []string{"secrets"},
 		Usage:   "List your action secrets",
 		Hidden:  true, // Forgejo 15.0.3 lacks /user/actions/secrets (#67)
@@ -83,7 +84,7 @@ func doListUserSecrets(out output.OutputService, svc shared.ForgejoService) erro
 
 func userSecretSetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "secret-set",
+		Name:      constants.SecretSet,
 		Usage:     "Create one of your action secrets",
 		Hidden:    true, // Forgejo 15.0.3 lacks /user/actions/secrets (#67)
 		ArgsUsage: "<name>",
@@ -107,7 +108,7 @@ func doSetUserSecret(out output.OutputService, svc shared.ForgejoService, name, 
 
 func userSecretDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "secret-delete",
+		Name:      constants.SecretDelete,
 		Aliases:   []string{"secret-rm"},
 		Usage:     "Delete one of your action secrets",
 		Hidden:    true, // Forgejo 15.0.3 lacks /user/actions/secrets (#67)
@@ -133,7 +134,7 @@ func doDeleteUserSecret(out output.OutputService, svc shared.ForgejoService, nam
 
 func userVariableListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "variable-list",
+		Name:    constants.VariableList,
 		Aliases: []string{"variables"},
 		Usage:   "List your action variables",
 		Flags:   []cli.Flag{shared.OutputFlag},
@@ -164,7 +165,7 @@ func doListUserVariables(out output.OutputService, svc shared.ForgejoService) er
 
 func userVariableGetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "variable-get",
+		Name:      constants.VariableGet,
 		Usage:     "Show one of your action variables",
 		ArgsUsage: "<name>",
 		Flags:     []cli.Flag{shared.OutputFlag},
@@ -199,7 +200,7 @@ func doGetUserVariable(out output.OutputService, svc shared.ForgejoService, name
 
 func userVariableSetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "variable-set",
+		Name:      constants.VariableSet,
 		Usage:     "Create one of your action variables",
 		ArgsUsage: "<name>",
 		Flags:     []cli.Flag{&cli.StringFlag{Name: "data", Usage: "Variable value", Required: true}},
@@ -233,7 +234,7 @@ func doSetUserVariable(out output.OutputService, svc shared.ForgejoService, name
 
 func userVariableDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "variable-delete",
+		Name:      constants.VariableDelete,
 		Aliases:   []string{"variable-rm"},
 		Usage:     "Delete one of your action variables",
 		ArgsUsage: "<name>",
@@ -268,7 +269,7 @@ func doDeleteUserVariable(out output.OutputService, svc shared.ForgejoService, n
 
 func userJobsCmd() *cli.Command {
 	return &cli.Command{
-		Name:     "jobs",
+		Name:     constants.Jobs,
 		Usage:    "Your action runner jobs",
 		Commands: []*cli.Command{userJobsSearchCmd()},
 	}
@@ -276,7 +277,7 @@ func userJobsCmd() *cli.Command {
 
 func userJobsSearchCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "search",
+		Name:  constants.Search,
 		Usage: "Search your action runner jobs",
 		Flags: []cli.Flag{
 			shared.OutputFlag,

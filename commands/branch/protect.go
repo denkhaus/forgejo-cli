@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // ProtectCmd returns the branch protect command.
 func ProtectCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "protect",
+		Name:      constants.Protect,
 		Usage:     "Add branch protection rules",
 		ArgsUsage: "<branch-name>",
 		Flags: []cli.Flag{

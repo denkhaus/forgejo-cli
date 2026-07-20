@@ -4,6 +4,7 @@ import (
 	"context"
 
 	configsvc "github.com/denkhaus/forgejo-cli/internal/config"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/urfave/cli/v3"
@@ -12,7 +13,7 @@ import (
 // showCmd returns the config show command.
 func showCmd() *cli.Command {
 	return &cli.Command{
-		Name:   "show",
+		Name:   constants.Show,
 		Usage:  "Show effective configuration",
 		Action: showAction,
 	}

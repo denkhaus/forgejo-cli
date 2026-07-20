@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +16,7 @@ import (
 // Command returns the user command group.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:  "user",
+		Name:  constants.User,
 		Usage: "User account operations",
 		Commands: []*cli.Command{
 			heatmapCmd(),
@@ -29,7 +30,7 @@ func Command() *cli.Command {
 
 func heatmapCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "heatmap",
+		Name:      constants.Heatmap,
 		Usage:     "Show a user's activity heatmap",
 		ArgsUsage: "<username>",
 		Action:    heatmapAction,
@@ -38,7 +39,7 @@ func heatmapCmd() *cli.Command {
 
 func followingCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "following",
+		Name:    constants.Following,
 		Aliases: []string{"follows"},
 		Usage:   "List users you follow",
 		Flags: []cli.Flag{
@@ -51,7 +52,7 @@ func followingCmd() *cli.Command {
 
 func followCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "follow",
+		Name:      constants.Follow,
 		Usage:     "Follow a user",
 		ArgsUsage: "<username>",
 		Action:    followAction,
@@ -60,7 +61,7 @@ func followCmd() *cli.Command {
 
 func unfollowCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "unfollow",
+		Name:      constants.Unfollow,
 		Usage:     "Unfollow a user",
 		ArgsUsage: "<username>",
 		Action:    unfollowAction,

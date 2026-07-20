@@ -21,6 +21,7 @@ import (
 	"github.com/denkhaus/forgejo-cli/commands/repo"
 	"github.com/denkhaus/forgejo-cli/commands/user"
 	"github.com/denkhaus/forgejo-cli/commands/wiki"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/hint"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -33,7 +34,7 @@ var version = "dev"
 // Execute runs the CLI application.
 func Execute() error {
 	app := &cli.Command{
-		Name:    "forgejo",
+		Name:    constants.Forgejo,
 		Usage:   "A smart CLI for Forgejo - token-efficient for LLM applications",
 		Version: version,
 		// Enable the built-in shell completion command (forgejo completion bash|zsh|fish|powershell).

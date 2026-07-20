@@ -4,6 +4,7 @@ import (
 	"context"
 
 	configsvc "github.com/denkhaus/forgejo-cli/internal/config"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // testCmd returns the config test command.
 func testCmd() *cli.Command {
 	return &cli.Command{
-		Name:   "test",
+		Name:   constants.Test,
 		Usage:  "Test the connection to the Forgejo server",
 		Action: testAction,
 	}

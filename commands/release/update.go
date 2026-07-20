@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // UpdateCmd returns the release update command.
 func UpdateCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "update",
+		Name:      constants.Update,
 		Aliases:   []string{"edit"},
 		Usage:     "Update a release by its ID or tag",
 		ArgsUsage: "<release-id-or-tag>",
@@ -22,7 +23,7 @@ func UpdateCmd() *cli.Command {
 			shared.RepoFlag,
 			&cli.StringFlag{Name: "tag", Usage: "New tag name"},
 			&cli.StringFlag{Name: "title", Usage: "New release title"},
-			&cli.StringFlag{Name: "note", Aliases: []string{"body"}, Usage: "New release notes"},
+			&cli.StringFlag{Name: "note", Aliases: []string{output.FieldBody}, Usage: "New release notes"},
 			&cli.StringFlag{Name: "target", Usage: "New target branch or commit"},
 			&cli.BoolFlag{Name: "draft", Usage: "Mark as draft"},
 			&cli.BoolFlag{Name: "prerelease", Usage: "Mark as prerelease"},
@@ -56,18 +57,18 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	opts := forgejo_sdk.EditReleaseOption{
-		TagName: cmd.String("tag"),
-		Title:   cmd.String("title"),
-		Note:    cmd.String("note"),
-		Target:  cmd.String("target"),
+		TagName: cmd.String(Tag),
+		Title:   cmd.String(output.FieldTitle),
+		Note:    cmd.String(Note),
+		Target:  cmd.String(output.FieldTarget),
 	}
 	// Only send draft/prerelease when explicitly set (partial PATCH update).
-	if cmd.IsSet("draft") {
-		v := cmd.Bool("draft")
+	if cmd.IsSet(output.FieldDraft) {
+		v := cmd.Bool(output.FieldDraft)
 		opts.IsDraft = &v
 	}
-	if cmd.IsSet("prerelease") {
-		v := cmd.Bool("prerelease")
+	if cmd.IsSet(output.FieldPrerelease) {
+		v := cmd.Bool(output.FieldPrerelease)
 		opts.IsPrerelease = &v
 	}
 

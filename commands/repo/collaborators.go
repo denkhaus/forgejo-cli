@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // CollaboratorsCmd returns the repo collaborators command group.
 func CollaboratorsCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "collaborators",
+		Name:    constants.Collaborators,
 		Aliases: []string{"collab"},
 		Usage:   "Manage repository collaborators",
 		Commands: []*cli.Command{
@@ -27,7 +28,7 @@ func CollaboratorsCmd() *cli.Command {
 
 func collaboratorsListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "list",
+		Name:    constants.List,
 		Aliases: []string{"ls"},
 		Usage:   "List repository collaborators",
 		Flags: []cli.Flag{
@@ -40,7 +41,7 @@ func collaboratorsListCmd() *cli.Command {
 
 func collaboratorsAddCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "add",
+		Name:      constants.Add,
 		Usage:     "Add a collaborator",
 		ArgsUsage: "<username>",
 		Flags: []cli.Flag{
@@ -53,7 +54,7 @@ func collaboratorsAddCmd() *cli.Command {
 
 func collaboratorsRemoveCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "remove",
+		Name:      constants.Remove,
 		Aliases:   []string{"rm"},
 		Usage:     "Remove a collaborator",
 		ArgsUsage: "<username>",

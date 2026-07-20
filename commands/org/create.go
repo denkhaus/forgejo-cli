@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // CreateCmd returns the org create command.
 func CreateCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "create",
+		Name:  constants.Create,
 		Usage: "Create an organization",
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "name", Usage: "Organization name", Required: true},

@@ -3,6 +3,7 @@ package repo
 import (
 	"context"
 
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -12,7 +13,7 @@ import (
 // MirrorSyncCmd returns the repo mirror-sync command.
 func MirrorSyncCmd() *cli.Command {
 	return &cli.Command{
-		Name:   "mirror-sync",
+		Name:   constants.MirrorSync,
 		Usage:  "Queue a mirrored repository for synchronization",
 		Flags:  []cli.Flag{shared.RepoFlag},
 		Action: mirrorSyncAction,

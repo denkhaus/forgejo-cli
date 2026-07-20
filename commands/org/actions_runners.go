@@ -6,6 +6,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -17,7 +18,7 @@ import (
 // PrintRegistrationToken from decision #46/#54.
 func orgRunnersCmd() *cli.Command {
 	return &cli.Command{
-		Name:     "runners",
+		Name:     constants.Runners,
 		Usage:    "Organization action runner operations",
 		Commands: []*cli.Command{orgRunnerListCmd(), orgRunnerViewCmd(), orgRunnerDeleteCmd(), orgRunnerRegistrationTokenCmd()},
 	}
@@ -25,7 +26,7 @@ func orgRunnersCmd() *cli.Command {
 
 func orgRunnerListCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "list",
+		Name:      constants.List,
 		Aliases:   []string{"ls"},
 		Usage:     "List organization action runners",
 		ArgsUsage: "<org>",
@@ -81,7 +82,7 @@ func performListOrgRunners(outputSvc output.OutputService, forgejoSvc shared.For
 
 func orgRunnerViewCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "view",
+		Name:      constants.View,
 		Usage:     "Show details of an organization action runner",
 		ArgsUsage: "<org> <runner-id>",
 		Flags:     []cli.Flag{shared.OutputFlag},
@@ -113,7 +114,7 @@ func performViewOrgRunner(outputSvc output.OutputService, forgejoSvc shared.Forg
 
 func orgRunnerDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete an organization action runner",
 		ArgsUsage: "<org> <runner-id>",
@@ -143,7 +144,7 @@ func performDeleteOrgRunner(outputSvc output.OutputService, forgejoSvc shared.Fo
 
 func orgRunnerRegistrationTokenCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "registration-token",
+		Name:      constants.RegistrationToken,
 		Usage:     "Get the token used to register an external runner for this organization",
 		ArgsUsage: "<org>",
 		Flags:     []cli.Flag{shared.OutputFlag},

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // LabelsCmd returns the repo labels command group.
 func LabelsCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "labels",
+		Name:  constants.Labels,
 		Usage: "Manage repository labels",
 		Commands: []*cli.Command{
 			labelsListCmd(),
@@ -27,7 +28,7 @@ func LabelsCmd() *cli.Command {
 
 func labelsListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "list",
+		Name:    constants.List,
 		Aliases: []string{"ls"},
 		Usage:   "List repository labels",
 		Flags: []cli.Flag{
@@ -42,7 +43,7 @@ func labelsListCmd() *cli.Command {
 
 func labelsCreateCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "create",
+		Name:  constants.Create,
 		Usage: "Create a repository label",
 		Flags: []cli.Flag{
 			shared.RepoFlag,
@@ -56,7 +57,7 @@ func labelsCreateCmd() *cli.Command {
 
 func labelsUpdateCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "update",
+		Name:      constants.Update,
 		Aliases:   []string{"edit"},
 		Usage:     "Update a repository label",
 		ArgsUsage: "<label-id-or-name>",
@@ -72,7 +73,7 @@ func labelsUpdateCmd() *cli.Command {
 
 func labelsDeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete a repository label",
 		ArgsUsage: "<label-id-or-name>",

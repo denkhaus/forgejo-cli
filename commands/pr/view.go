@@ -3,6 +3,7 @@ package pr
 import (
 	"context"
 
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -12,7 +13,7 @@ import (
 // ViewCmd returns the pr view command.
 func ViewCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "view",
+		Name:      constants.View,
 		Usage:     "View a pull request",
 		Aliases:   []string{"v"},
 		ArgsUsage: "<pr-number>",

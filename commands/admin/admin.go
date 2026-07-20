@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +16,7 @@ import (
 // Command returns the admin command group. Requires an administrator token.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:  "admin",
+		Name:  constants.Admin,
 		Usage: "Administrator operations (requires an admin token)",
 		Commands: []*cli.Command{
 			cronListCmd(),
@@ -26,7 +27,7 @@ func Command() *cli.Command {
 
 func cronListCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "cron-list",
+		Name:    constants.CronList,
 		Aliases: []string{"crons"},
 		Usage:   "List scheduled cron tasks",
 		Flags: []cli.Flag{
@@ -39,7 +40,7 @@ func cronListCmd() *cli.Command {
 
 func cronRunCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "cron-run",
+		Name:      constants.CronRun,
 		Usage:     "Run a cron task by name",
 		ArgsUsage: "<task-name>",
 		Action:    cronRunAction,

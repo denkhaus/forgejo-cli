@@ -5,6 +5,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -14,7 +15,7 @@ import (
 // CreateCmd returns the milestone create command.
 func CreateCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "create",
+		Name:  constants.Create,
 		Usage: "Create a milestone",
 		Flags: []cli.Flag{
 			shared.RepoFlag,

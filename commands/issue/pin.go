@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // PinCmd returns the issue pin command group.
 func PinCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "pin",
+		Name:  constants.Pin,
 		Usage: "Pin or unpin an issue",
 		Commands: []*cli.Command{
 			pinSetCmd(),
@@ -24,7 +25,7 @@ func PinCmd() *cli.Command {
 
 func pinSetCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "set",
+		Name:      constants.Set,
 		Usage:     "Pin an issue",
 		ArgsUsage: "<issue-number>",
 		Flags:     []cli.Flag{shared.RepoFlag},
@@ -34,7 +35,7 @@ func pinSetCmd() *cli.Command {
 
 func pinClearCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "clear",
+		Name:      constants.Clear,
 		Aliases:   []string{"unpin"},
 		Usage:     "Unpin an issue",
 		ArgsUsage: "<issue-number>",

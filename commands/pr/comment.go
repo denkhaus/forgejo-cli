@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,7 +14,7 @@ import (
 // CommentCmd returns the pr comment command.
 func CommentCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "comment",
+		Name:      constants.Comment,
 		Usage:     "Add a comment to a pull request",
 		ArgsUsage: "<pr-number>",
 		Flags: []cli.Flag{

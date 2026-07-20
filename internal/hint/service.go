@@ -114,7 +114,7 @@ func (p *hintImpl) getInputHint(context HintContext) string {
 	switch context.Command {
 	case "issue view", "pr view":
 		return "Issue/PR index must be a number. Example: forgejo " + context.Command + " 123"
-	case "issue create", "pr create":
+	case IssueCreate, PrCreate:
 		return "Missing required flags. Example: forgejo " + context.Command + " --title 'Title' --body 'Description'"
 	case "issue label", "pr label":
 		return "Labels can be specified by name or ID. Example: forgejo " + context.Command + " 123 --add bug,feature"
@@ -152,7 +152,7 @@ func (p *hintImpl) getNotFoundHint(context HintContext) string {
 // getPermissionHint returns hints for permission errors.
 func (p *hintImpl) getPermissionHint(context HintContext) string {
 	switch context.Command {
-	case "issue create", "pr create", "repo create":
+	case IssueCreate, PrCreate, RepoCreate:
 		return "You don't have write access to this repository. Check your permissions."
 	case "issue update", "pr update":
 		return "You don't have permission to modify this resource. Check your permissions."

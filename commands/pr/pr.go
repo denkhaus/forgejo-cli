@@ -2,13 +2,14 @@
 package pr
 
 import (
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/urfave/cli/v3"
 )
 
 // Command returns the pr command with all subcommands.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:    "pr",
+		Name:    constants.Pr,
 		Usage:   "Manage pull requests",
 		Aliases: []string{"pull"},
 		Commands: []*cli.Command{

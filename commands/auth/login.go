@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/denkhaus/forgejo-cli/internal/auth"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/urfave/cli/v3"
@@ -14,7 +15,7 @@ import (
 // LoginCmd returns the login command.
 func LoginCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "login",
+		Name:  constants.Login,
 		Usage: "Authenticate with a Forgejo server",
 		Flags: []cli.Flag{
 			&cli.StringFlag{

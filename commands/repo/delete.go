@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/hint"
 	"github.com/denkhaus/forgejo-cli/internal/output"
@@ -17,7 +18,7 @@ import (
 // DeleteCmd returns the repo delete command.
 func DeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete a repository (irreversible)",
 		ArgsUsage: "[owner/repo]",

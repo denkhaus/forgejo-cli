@@ -21,13 +21,18 @@
       "mcp__plugin_context-mode_context-mode__ctx_search",
       "mcp__plugin_context-mode_context-mode__ctx_execute_file",
       "mcp__plugin_context-mode_context-mode__ctx_execute",
+      "mcp__plugin_context-mode_context-mode__ctx_fetch_and_index",
       "Bash(codegraph explore *)",
       "Bash(codegraph --help)",
       "Bash(codegraph status *)",
       "Bash(git checkout *)",
-      "Read(/home/denkhaus/dev/gomodules/forgejo-sdk/**)",
-      "mcp__plugin_context-mode_context-mode__ctx_fetch_and_index",
-      "mcp__tavily__tavily-search"
+      "mcp__tavily__tavily-search",
+      "Read(//home/denkhaus/.claude/skills/**)",
+      "Read(//home/denkhaus/.claude/**)",
+      "Read(//home/denkhaus/dev/gomodules/forgejo-sdk/**)",
+      "Read(//home/denkhaus/dev/gomodules/forgejo-sdk/forgejo/**)",
+      "WebSearch",
+      "Bash(golangci-lint *)"
     ]
   },
   "enabledMcpjsonServers": [

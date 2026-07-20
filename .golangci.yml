@@ -59,6 +59,28 @@ linters:
           - revive
         text: "unused-parameter|empty-block"
 
+      # goconst is not enforced in tests: test files legitimately repeat string
+      # literals (expected output, sample data, table-test names). Forcing
+      # test-local fixtures for these added 150 constants of churn without value.
+      # Production code is still fully checked. See ADR 0002 (revised).
+      - path: _test\.go
+        linters:
+          - goconst
+
+      # cobra command/flag Names and ArgsUsage hold legitimately repeated CLI
+      # vocabulary. Per ADR 0002 (revised): subcommand Names use constants,
+      # but flag Names + ArgsUsage stay as readable literals — so exempt those
+      # fields from goconst (the rest of production code is still checked).
+      - linters:
+          - goconst
+        source: 'ArgsUsage:\s*"'
+      - linters:
+          - goconst
+        source: 'Name:\s*"'
+      - linters:
+          - goconst
+        source: 'Aliases:\s*\[\]string\{"'
+
 formatters:
   enable:
     - gofmt

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -13,13 +14,13 @@ import (
 // CreateCmd returns the release create command.
 func CreateCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "create",
+		Name:  constants.Create,
 		Usage: "Create a release",
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			&cli.StringFlag{Name: "tag", Usage: "Tag name", Required: true},
 			&cli.StringFlag{Name: "title", Usage: "Release title"},
-			&cli.StringFlag{Name: "note", Aliases: []string{"body"}, Usage: "Release notes"},
+			&cli.StringFlag{Name: "note", Aliases: []string{output.FieldBody}, Usage: "Release notes"},
 			&cli.StringFlag{Name: "target", Usage: "Target branch or commit"},
 			&cli.BoolFlag{Name: "draft", Usage: "Create as draft"},
 			&cli.BoolFlag{Name: "prerelease", Usage: "Mark as prerelease"},
@@ -38,12 +39,12 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	opts := forgejo_sdk.CreateReleaseOption{
-		TagName:      cmd.String("tag"),
-		Title:        cmd.String("title"),
-		Note:         cmd.String("note"),
-		Target:       cmd.String("target"),
-		IsDraft:      cmd.Bool("draft"),
-		IsPrerelease: cmd.Bool("prerelease"),
+		TagName:      cmd.String(Tag),
+		Title:        cmd.String(output.FieldTitle),
+		Note:         cmd.String(Note),
+		Target:       cmd.String(output.FieldTarget),
+		IsDraft:      cmd.Bool(output.FieldDraft),
+		IsPrerelease: cmd.Bool(output.FieldPrerelease),
 	}
 
 	return performCreateRelease(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, opts)

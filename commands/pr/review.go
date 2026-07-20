@@ -3,9 +3,11 @@ package pr
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +17,7 @@ import (
 // ReviewCmd returns the pr review command group.
 func ReviewCmd() *cli.Command {
 	return &cli.Command{
-		Name:  "review",
+		Name:  constants.Review,
 		Usage: "Manage pull request reviews",
 		Commands: []*cli.Command{
 			reviewListCmd(),
@@ -29,7 +31,7 @@ func ReviewCmd() *cli.Command {
 
 func reviewListCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "list",
+		Name:      constants.List,
 		Aliases:   []string{"ls"},
 		Usage:     "List reviews on a pull request",
 		ArgsUsage: "<pr-number>",
@@ -40,12 +42,12 @@ func reviewListCmd() *cli.Command {
 
 func reviewCreateCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "create",
+		Name:      constants.Create,
 		Usage:     "Create a review (pending until submitted)",
 		ArgsUsage: "<pr-number>",
 		Flags: []cli.Flag{
 			shared.RepoFlag,
-			&cli.StringFlag{Name: "event", Usage: "approve, request-changes, or comment", Value: "comment"},
+			&cli.StringFlag{Name: "event", Usage: "approve, request-changes, or comment", Value: constants.Comment},
 			&cli.StringFlag{Name: "body", Usage: "Review body"},
 		},
 		Action: reviewCreateAction,
@@ -54,7 +56,7 @@ func reviewCreateCmd() *cli.Command {
 
 func reviewRequestCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "request",
+		Name:      constants.Request,
 		Usage:     "Request reviewers (use --remove to unrequest)",
 		ArgsUsage: "<pr-number>",
 		Flags: []cli.Flag{
@@ -68,7 +70,7 @@ func reviewRequestCmd() *cli.Command {
 
 func reviewDismissCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "dismiss",
+		Name:      constants.Dismiss,
 		Usage:     "Dismiss a review",
 		ArgsUsage: "<pr-number> <review-id>",
 		Flags: []cli.Flag{
@@ -81,7 +83,7 @@ func reviewDismissCmd() *cli.Command {
 
 func reviewUnDismissCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "undismiss",
+		Name:      constants.Undismiss,
 		Usage:     "Un-dismiss a review",
 		ArgsUsage: "<pr-number> <review-id>",
 		Flags:     []cli.Flag{shared.RepoFlag},
@@ -243,13 +245,15 @@ func parseReviewIDArg(cmd *cli.Command) (*shared.CommandContext, int64, error) {
 }
 
 // parseReviewState maps a friendly event name to the SDK review state.
+// Matching is case-insensitive; canonical verbs (Approve, RequestChanges,
+// constants.Comment) and their common aliases are both accepted.
 func parseReviewState(event string) (forgejo_sdk.ReviewStateType, error) {
-	switch event {
-	case "approve", "approved", "APPROVED":
+	switch strings.ToLower(event) {
+	case Approve, Approved:
 		return forgejo_sdk.ReviewStateApproved, nil
-	case "request-changes", "request_changes", "REQUEST_CHANGES":
+	case RequestChanges, RequestChangesSnake:
 		return forgejo_sdk.ReviewStateRequestChanges, nil
-	case "comment", "COMMENT":
+	case constants.Comment:
 		return forgejo_sdk.ReviewStateComment, nil
 	default:
 		return "", fmt.Errorf("unknown review event %q (use approve, request-changes, or comment)", event)

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -15,7 +16,7 @@ import (
 // Command returns the org command group.
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:    "org",
+		Name:    constants.Org,
 		Aliases: []string{"organization"},
 		Usage:   "Manage organizations",
 		Commands: []*cli.Command{
@@ -35,7 +36,7 @@ func Command() *cli.Command {
 // ShowCmd returns the org show command.
 func ShowCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "show",
+		Name:      constants.Show,
 		Usage:     "Show organization information",
 		ArgsUsage: "<org>",
 		Action:    showAction,
@@ -45,7 +46,7 @@ func ShowCmd() *cli.Command {
 // DeleteCmd returns the org delete command.
 func DeleteCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "delete",
+		Name:      constants.Delete,
 		Aliases:   []string{"rm"},
 		Usage:     "Delete an organization",
 		ArgsUsage: "<org>",
@@ -56,7 +57,7 @@ func DeleteCmd() *cli.Command {
 // RenameCmd returns the org rename command.
 func RenameCmd() *cli.Command {
 	return &cli.Command{
-		Name:      "rename",
+		Name:      constants.Rename,
 		Usage:     "Rename an organization",
 		ArgsUsage: "<org>",
 		Flags: []cli.Flag{

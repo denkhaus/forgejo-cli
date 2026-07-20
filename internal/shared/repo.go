@@ -21,7 +21,7 @@ func ParseRepoRef(ref string) (owner, repo string, err error) {
 
 // RepoFlag returns the common --repo flag definition.
 var RepoFlag = &cli.StringFlag{
-	Name:    "repo",
+	Name:    Repo,
 	Usage:   "Repository in owner/repo format",
 	Sources: cli.EnvVars("FORGEJO_REPO"),
 }

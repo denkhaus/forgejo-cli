@@ -5,6 +5,7 @@ import (
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
@@ -21,7 +22,7 @@ type issueStatus struct {
 // ReadyCmd returns the issue ready command.
 func ReadyCmd() *cli.Command {
 	return &cli.Command{
-		Name:    "ready",
+		Name:    constants.Ready,
 		Usage:   "Show issues ready to work on (no open dependencies)",
 		Aliases: []string{"rd"},
 		Flags: []cli.Flag{
