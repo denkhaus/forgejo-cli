@@ -3,18 +3,20 @@
 # Behavior:
 #   * Auto-reviews every pull request when it is opened or reopened.
 #   * Re-runs on demand when someone comments "@claude" on a PR or issue.
-#   * Can also be invoked on issues by mentioning @claude, assigning the
-#     "claude" user, or adding a "claude" label.
+#   * Can also be invoked on issues by mentioning @claude (on open/edit), by
+#     assigning the "claude" user, or by adding a "claude" label.
 #
-# Posture: review-only. The agent has no "write" tool and only contents:read,
-# so it cannot modify the repository — it reads code and posts review comments.
+# Posture: review-only. The agent has no "write" or "bash" tool and only
+# contents:read — so it can't modify the repo, run shell, or reach the network.
+# It inspects code via read/grep/ls and posts review comments; no shell means no
+# prompt-injection path from untrusted PR content to the secrets in env.
 #
 # Runner/config conventions mirror .forgejo/workflows/ci.yml:
 #   * runs-on: ubuntu-latest (catthehacker image — node + git preinstalled; no
 #     container, no apt install). See docs/adr/0003-runner-job-image-catthehacker.md.
 #
 # Secrets (repo/instance): ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, REVIEW_AGENT_TOKEN
-# (REVIEW_AGENT_TOKEN needs scope to post issue/PR comments).
+# (REVIEW_AGENT_TOKEN needs scope to read users + post issue/PR comments).
 # Action docs: https://github.com/yellowback/forgejo-claude-code-action/blob/forgejo/README-forgejo.md
 name: review-agent
 
@@ -32,30 +34,36 @@ permissions:
   pull-requests: write
   issues: write
 
-env:
-  ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
-
 jobs:
   review:
     # Auto-review PRs; @claude comment reruns; issue invocation; manual runs.
+    # The issues @claude-in-body check is gated to opened/edited so a lingering
+    # mention doesn't re-fire on every later assign/label event.
     if: |
       (github.event_name == 'pull_request') ||
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'issues' && (
-        contains(github.event.issue.body, '@claude') ||
+        ((github.event.action == 'opened' || github.event.action == 'edited') &&
+          contains(github.event.issue.body, '@claude')) ||
         (github.event.action == 'assigned' && github.event.assignee.login == 'claude') ||
         (github.event.action == 'labeled' && github.event.label.name == 'claude')
       )) ||
       (github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
+      # Shallow checkout (head SHA only): the PR diff comes from the Forgejo API
+      # (pulls/{index}/files patch), not git history — the checkout just lets the
+      # agent read full file context at the head revision.
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Run review agent
         uses: https://github.com/yellowback/forgejo-claude-code-action@v0-forgejo
+        env:
+          # Routed to a GLM endpoint, not Anthropic (scoped to this step).
+          ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
         with:
           # Forgejo configuration
           forgejo_url: ${{ env.GITHUB_API_URL }} # set automatically by Forgejo
@@ -63,13 +71,14 @@ jobs:
 
           # Claude configuration
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          model: "glm-5.2"
+          model: "glm-5.2" # not an Anthropic model name; routed via ANTHROPIC_BASE_URL above
 
           # Action behavior
-          timeout_minutes: "180"
+          timeout_minutes: "60"
 
-          # Tools — review-only: read/search/run, no "write".
-          allowed_tools: "read,bash,grep,ls"
+          # Tools — review-only: read/search only. No "write" and no "bash" (no
+          # shell => no prompt-injection path to secrets in env or to the network).
+          allowed_tools: "read,grep,ls"
           custom_instructions: |
             You are the code-review agent for `forgejo-cli` — a Go CLI for Forgejo
             (urfave/cli/v3, generated mocks, default-JSON LLM-friendly output).
@@ -92,8 +101,9 @@ jobs:
               in internal/shared. Flag duplication that belongs there.
             - Tests are named after their source file (foo.go → foo_test.go),
               preferably table-driven.
-            Also check: error wrapping, context propagation, nil handling, and that
-            `go vet ./...` / golangci-lint would be clean.
-            Verify claims against the tree (grep, `go vet`) but do NOT edit files or
-            push — you are read-only. Cite file:line. Group findings by severity
+            Also check: error wrapping, context propagation, and nil handling. Flag
+            suspected vet/lint issues for CI to confirm — you have no shell tool, so
+            do not claim you ran `go vet` or golangci-lint.
+            Verify claims against the tree (read/grep) but do NOT edit files or push
+            — you are read-only. Cite file:line. Group findings by severity
             (bugs > security > conventions > nits); skip praise and nitpick noise.
