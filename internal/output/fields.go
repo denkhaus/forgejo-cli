@@ -22,6 +22,7 @@ const (
 	FieldCanPush      = "can_push"
 	FieldClosedIssues = "closed_issues"
 	FieldColor        = "color"
+	FieldCreatedAt    = "created_at"
 	FieldDescription  = "description"
 	FieldDraft        = "draft"
 	FieldFullName     = "full_name"

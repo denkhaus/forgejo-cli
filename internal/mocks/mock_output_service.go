@@ -168,6 +168,20 @@ func (mr *MockOutputServiceMockRecorder) PrintError(err any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintError", reflect.TypeOf((*MockOutputService)(nil).PrintError), err)
 }
 
+// PrintIssueComments mocks base method.
+func (m *MockOutputService) PrintIssueComments(comments []*models.Comment) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PrintIssueComments", comments)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PrintIssueComments indicates an expected call of PrintIssueComments.
+func (mr *MockOutputServiceMockRecorder) PrintIssueComments(comments any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintIssueComments", reflect.TypeOf((*MockOutputService)(nil).PrintIssueComments), comments)
+}
+
 // PrintIssueView mocks base method.
 func (m *MockOutputService) PrintIssueView(issue shared.IssueViewResponse) error {
 	m.ctrl.T.Helper()

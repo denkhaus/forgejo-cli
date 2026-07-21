@@ -100,6 +100,9 @@ type OutputService interface {
 	// PrintLabels prints a list of labels (format-aware).
 	PrintLabels(labels []*models.Label) error
 
+	// PrintIssueComments prints a list of issue/PR comments (format-aware).
+	PrintIssueComments(comments []*models.Comment) error
+
 	// SetColorMode sets the color output mode (auto, always, never).
 	SetColorMode(mode string)
 

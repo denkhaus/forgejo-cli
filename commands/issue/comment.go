@@ -21,6 +21,7 @@ func CommentCmd() *cli.Command {
 		Commands: []*cli.Command{
 			commentAddCmd(),
 			commentDeleteCmd(),
+			commentListCmd(),
 		},
 	}
 }
@@ -111,4 +112,69 @@ func doDeleteComment(outputSvc output.OutputService, forgejoSvc shared.ForgejoSe
 
 func formatCommentID(id int64) string {
 	return fmt.Sprintf("#%d", id)
+}
+
+// commentListCmd returns the comment list subcommand.
+func commentListCmd() *cli.Command {
+	return &cli.Command{
+		Name:      constants.List,
+		Aliases:   []string{"ls"},
+		Usage:     "List comments on an issue or pull request",
+		ArgsUsage: "<issue-number>",
+		Flags: []cli.Flag{
+			shared.RepoFlag,
+			shared.OutputFlag,
+			shared.FieldsFlag,
+			shared.AllFlag,
+			&cli.IntFlag{Name: "limit", Usage: "Page size", Value: 5},
+			&cli.IntFlag{Name: "page", Usage: "Page number (1-based)", Value: 1},
+		},
+		Action: commentListAction,
+	}
+}
+
+func commentListAction(ctx context.Context, cmd *cli.Command) error {
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
+	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
+
+	page := cmd.Int("page")
+	limit := cmd.Int("limit")
+	fetchAll := cmd.Bool("all")
+
+	if err := doListIssueComments(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, page, limit, fetchAll); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doListIssueComments lists comments on an issue or pull request. Extracted for
+// testing. PRs share the issue-comments endpoint, so this works for both.
+func doListIssueComments(out output.OutputService, svc shared.ForgejoService, owner, repo string, index int64, page, limit int, fetchAll bool) error {
+	opts := forgejo_sdk.ListIssueCommentOptions{
+		ListOptions: forgejo_sdk.ListOptions{Page: page, PageSize: limit},
+	}
+
+	var comments []*models.Comment
+	var err error
+	if fetchAll {
+		comments, err = shared.PaginateAll(func(pageNum, pageSize int) ([]*models.Comment, error) {
+			opts.Page = pageNum
+			opts.PageSize = pageSize
+			return svc.ListIssueComments(owner, repo, index, opts)
+		}, 50)
+	} else {
+		comments, err = svc.ListIssueComments(owner, repo, index, opts)
+	}
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintIssueComments(comments)
 }

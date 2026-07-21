@@ -14,6 +14,7 @@ var (
 	milestoneDefaultCols = []string{"id", FieldTitle, FieldState, FieldOpenIssues, FieldClosedIssues}
 	releaseDefaultCols   = []string{FieldTagName, FieldTitle, FieldDraft, FieldPrerelease, "published_at"}
 	labelDefaultCols     = []string{"id", FieldName, FieldColor, FieldDescription}
+	commentDefaultCols   = []string{"id", FieldAuthor, FieldCreatedAt}
 )
 
 // PrintRepos prints a list of repositories (format-aware).
@@ -44,6 +45,12 @@ func (p *outputImpl) PrintReleases(rs []*models.Release) error {
 func (p *outputImpl) PrintLabels(labels []*models.Label) error {
 	items := shared.MapLabelsToListItems(labels)
 	return p.renderItems(items, labelDefaultCols, labelCells(items))
+}
+
+// PrintIssueComments prints a list of issue/PR comments (format-aware).
+func (p *outputImpl) PrintIssueComments(comments []*models.Comment) error {
+	items := shared.MapComments(comments)
+	return p.renderItems(items, commentDefaultCols, commentCells(items))
 }
 
 func repoCells(items []shared.RepoListItem) []map[string]string {
@@ -124,6 +131,19 @@ func labelCells(items []shared.LabelListItem) []map[string]string {
 			FieldColor:       l.Color,
 			FieldDescription: l.Description,
 			"exclusive":      strconv.FormatBool(l.Exclusive),
+		})
+	}
+	return cells
+}
+
+func commentCells(items []shared.CommentResponse) []map[string]string {
+	cells := make([]map[string]string, 0, len(items))
+	for _, c := range items {
+		cells = append(cells, map[string]string{
+			"id":           strconv.FormatInt(c.ID, 10),
+			FieldBody:      c.Body,
+			FieldAuthor:    c.Author,
+			FieldCreatedAt: c.CreatedAt,
 		})
 	}
 	return cells

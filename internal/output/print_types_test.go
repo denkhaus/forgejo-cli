@@ -481,3 +481,85 @@ func TestLabelCells(t *testing.T) {
 		})
 	}
 }
+
+func TestPrintIssueComments(t *testing.T) {
+	tests := []struct {
+		name     string
+		comments []*models.Comment
+		format   Format
+		wantErr  bool
+	}{
+		{
+			name: "list of comments",
+			comments: []*models.Comment{
+				{ID: 1, Body: "first", User: &models.User{UserName: "alice"}},
+				{ID: 2, Body: "second", User: &models.User{UserName: "bob"}},
+			},
+			format: FormatJSON,
+		},
+		{
+			name:     "empty list",
+			comments: []*models.Comment{},
+			format:   FormatJSON,
+		},
+		{
+			name: "comment without user",
+			comments: []*models.Comment{
+				{ID: 1, Body: "anon"},
+			},
+			format: FormatTable,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			old := os.Stdout
+			_, w, _ := os.Pipe()
+			os.Stdout = w
+
+			p := &outputImpl{format: tt.format}
+			err := p.PrintIssueComments(tt.comments)
+
+			w.Close()
+			os.Stdout = old
+
+			if tt.wantErr {
+				assert.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestCommentCells(t *testing.T) {
+	tests := []struct {
+		name  string
+		items []shared.CommentResponse
+		want  []map[string]string
+	}{
+		{
+			name: "multiple comments",
+			items: []shared.CommentResponse{
+				{ID: 1, Body: "first", Author: "alice", CreatedAt: "2026-01-01T00:00:00Z"},
+				{ID: 2, Body: "second", Author: "bob", CreatedAt: "2026-01-02T00:00:00Z"},
+			},
+			want: []map[string]string{
+				{"id": "1", "body": "first", "author": "alice", "created_at": "2026-01-01T00:00:00Z"},
+				{"id": "2", "body": "second", "author": "bob", "created_at": "2026-01-02T00:00:00Z"},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := commentCells(tt.items)
+			assert.Equal(t, len(tt.want), len(got))
+			for i := range tt.want {
+				for k, v := range tt.want[i] {
+					assert.Equal(t, v, got[i][k])
+				}
+			}
+		})
+	}
+}
