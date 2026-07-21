@@ -109,7 +109,7 @@ var ColorFlag = &cli.StringFlag{
 func LimitFlag(def int) *cli.IntFlag {
 	return &cli.IntFlag{
 		Name:  "limit",
-		Usage: "Maximum number of results to list",
+		Usage: "Maximum results per page (ignored with --all)",
 		Value: def,
 	}
 }

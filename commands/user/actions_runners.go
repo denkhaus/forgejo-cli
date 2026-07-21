@@ -30,10 +30,11 @@ func userRunnerListCmd() *cli.Command {
 		Usage:   "List your action runners",
 		Flags: []cli.Flag{
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.FieldsFlag,
 			shared.AllFlag,
-			&cli.IntFlag{Name: "limit", Usage: "Page size", Value: 5},
-			&cli.IntFlag{Name: "page", Usage: "Page number (1-based)", Value: 1},
+			shared.LimitFlag(5),
+			shared.PageFlag(),
 		},
 		Action: userRunnerListAction,
 	}
@@ -42,7 +43,7 @@ func userRunnerListCmd() *cli.Command {
 func userRunnerListAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
 
 	page := cmd.Int("page")
@@ -95,7 +96,7 @@ func userRunnerViewAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doViewUserRunner(outputSvc, forgejoSvc, runnerID); err != nil {
 		return cli.Exit("", 1)
@@ -158,7 +159,7 @@ func userRunnerRegistrationTokenCmd() *cli.Command {
 func userRunnerRegistrationTokenAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doGetUserRunnerRegistrationToken(outputSvc, forgejoSvc); err != nil {
 		return cli.Exit("", 1)

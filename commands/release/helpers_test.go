@@ -3,12 +3,8 @@ package release
 import (
 	"testing"
 
-	"github.com/denkhaus/forgejo-cli/internal/mocks"
-	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/stretchr/testify/require"
-	"github.com/urfave/cli/v3"
-	"go.uber.org/mock/gomock"
 )
 
 func TestDefaultRelease(t *testing.T) {
@@ -32,72 +28,6 @@ func TestSharedParseIndexUsed(t *testing.T) {
 		_, err := shared.ParseIndex("not-a-number")
 		require.Error(t, err)
 	})
-}
-
-func TestApplyOutput(t *testing.T) {
-	tests := []struct {
-		name      string
-		outputVal string
-		fieldsVal string
-		colorVal  string
-		setupMock func(*mocks.MockOutputService)
-		skipColor bool // skip SetColorMode expectation
-	}{
-		{
-			name:      "sets format and fields",
-			outputVal: "json",
-			fieldsVal: "id,title",
-			setupMock: func(m *mocks.MockOutputService) {
-				m.EXPECT().SetFormat(output.Format("json"))
-				m.EXPECT().SetFields([]string{"id", "title"})
-			},
-			skipColor: true,
-		},
-		{
-			name:      "sets only format with empty fields",
-			outputVal: "table",
-			fieldsVal: "",
-			setupMock: func(m *mocks.MockOutputService) {
-				m.EXPECT().SetFormat(output.Format("table"))
-				m.EXPECT().SetFields(gomock.Any()).Do(func(f []string) {
-					// Verify it's an empty or nil slice
-					require.Empty(t, f)
-				})
-			},
-			skipColor: true,
-		},
-		{
-			name:      "parses comma-separated fields",
-			outputVal: "json",
-			fieldsVal: "id,title,state,author",
-			setupMock: func(m *mocks.MockOutputService) {
-				m.EXPECT().SetFormat(output.Format("json"))
-				m.EXPECT().SetFields([]string{"id", "title", "state", "author"})
-			},
-			skipColor: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			defer ctrl.Finish()
-
-			mockOutput := mocks.NewMockOutputService(ctrl)
-			tt.setupMock(mockOutput)
-
-			// Create a command with the flags we need
-			cmd := &cli.Command{
-				Flags: []cli.Flag{
-					&cli.StringFlag{Name: "output", Value: tt.outputVal},
-					&cli.StringFlag{Name: "fields", Value: tt.fieldsVal},
-					&cli.StringFlag{Name: "color", Value: tt.colorVal},
-				},
-			}
-
-			applyOutput(cmd, mockOutput)
-		})
-	}
 }
 
 // Benchmark for defaultRelease

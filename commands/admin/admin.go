@@ -32,6 +32,7 @@ func cronListCmd() *cli.Command {
 		Usage:   "List scheduled cron tasks",
 		Flags: []cli.Flag{
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.LimitFlag(20),
 		},
 		Action: cronListAction,
@@ -50,7 +51,7 @@ func cronRunCmd() *cli.Command {
 func cronListAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := performCronList(outputSvc, forgejoSvc, cmd.Int("limit")); err != nil {
 		return cli.Exit("", 1)

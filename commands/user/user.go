@@ -44,6 +44,7 @@ func followingCmd() *cli.Command {
 		Usage:   "List users you follow",
 		Flags: []cli.Flag{
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.LimitFlag(10),
 		},
 		Action: followingAction,
@@ -95,7 +96,7 @@ func doGetUserHeatmap(out output.OutputService, svc shared.ForgejoService, usern
 func followingAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doListFollowing(outputSvc, forgejoSvc, cmd.Int("limit")); err != nil {
 		return cli.Exit("", 1)

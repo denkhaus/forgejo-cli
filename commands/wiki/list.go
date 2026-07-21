@@ -20,6 +20,7 @@ func ListCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.LimitFlag(10),
 			shared.PageFlag(),
 		},
@@ -35,7 +36,7 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doListWikiPages(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Int("page"), cmd.Int("limit")); err != nil {
 		return cli.Exit("", 1)

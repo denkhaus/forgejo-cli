@@ -19,6 +19,7 @@ func ListCmd() *cli.Command {
 		Usage:   "List organizations you are a member of",
 		Flags: []cli.Flag{
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.AllFlag,
 			shared.LimitFlag(5),
 			shared.PageFlag(),
@@ -30,7 +31,7 @@ func ListCmd() *cli.Command {
 func listAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	page := cmd.Int("page")
 	limit := cmd.Int("limit")

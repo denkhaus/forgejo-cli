@@ -42,7 +42,7 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	state := cmd.String("state")
 	return performListMilestones(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, state)

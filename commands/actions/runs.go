@@ -31,14 +31,15 @@ func runListCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.FieldsFlag,
 			shared.AllFlag,
 			&cli.StringFlag{Name: "event", Usage: "Filter by event (comma-separated: push, pull_request, workflow_dispatch, …)"},
 			&cli.StringFlag{Name: "status", Usage: "Filter by status (comma-separated: success, failure, running, …)"},
 			&cli.StringFlag{Name: "head-sha", Usage: "Filter by head commit SHA"},
 			&cli.Int64Flag{Name: "run-number", Usage: "Filter by run number"},
-			&cli.IntFlag{Name: "limit", Usage: "Page size", Value: 5},
-			&cli.IntFlag{Name: "page", Usage: "Page number (1-based)", Value: 1},
+			shared.LimitFlag(5),
+			shared.PageFlag(),
 		},
 		Action: runListAction,
 	}
@@ -51,7 +52,7 @@ func runListAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
 
 	page := cmd.Int("page")
@@ -121,7 +122,7 @@ func runViewAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doViewActionRun(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
 		return cli.Exit("", 1)

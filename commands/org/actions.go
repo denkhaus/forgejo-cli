@@ -58,7 +58,7 @@ func orgSecretListCmd() *cli.Command {
 		Aliases:   []string{"secrets"},
 		Usage:     "List organization action secrets",
 		ArgsUsage: "<org>",
-		Flags:     []cli.Flag{shared.OutputFlag},
+		Flags:     []cli.Flag{shared.OutputFlag, shared.ColorFlag},
 		Action:    orgSecretListAction,
 	}
 }
@@ -70,7 +70,7 @@ func orgSecretListAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	return performListOrgSecrets(outputSvc, forgejoSvc, org)
 }
@@ -153,7 +153,7 @@ func orgVariableListCmd() *cli.Command {
 		Aliases:   []string{"variables"},
 		Usage:     "List organization action variables",
 		ArgsUsage: "<org>",
-		Flags:     []cli.Flag{shared.OutputFlag},
+		Flags:     []cli.Flag{shared.OutputFlag, shared.ColorFlag},
 		Action:    orgVariableListAction,
 	}
 }
@@ -165,7 +165,7 @@ func orgVariableListAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	return performListOrgVariables(outputSvc, forgejoSvc, org)
 }
@@ -197,7 +197,7 @@ func orgVariableGetAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	return performGetOrgVariable(outputSvc, forgejoSvc, org, name)
 }
@@ -289,6 +289,7 @@ func orgJobsSearchCmd() *cli.Command {
 		ArgsUsage: "<org>",
 		Flags: []cli.Flag{
 			shared.OutputFlag,
+			shared.ColorFlag,
 			&cli.StringFlag{Name: "labels", Usage: "Filter by runner labels (comma-separated)"},
 		},
 		Action: orgJobsSearchAction,
@@ -302,7 +303,7 @@ func orgJobsSearchAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	labels := []string{}
 	if l := cmd.String("labels"); l != "" {

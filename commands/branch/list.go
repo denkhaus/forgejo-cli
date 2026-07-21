@@ -21,16 +21,8 @@ func ListCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			shared.AllFlag,
-			&cli.IntFlag{
-				Name:  "limit",
-				Usage: "Maximum number of branches to list",
-				Value: 5,
-			},
-			&cli.IntFlag{
-				Name:  "page",
-				Usage: "Page number (1-based)",
-				Value: 1,
-			},
+			shared.LimitFlag(5),
+			shared.PageFlag(),
 		},
 		Action: listAction,
 	}

@@ -38,7 +38,7 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	page := cmd.Int("page")
 	limit := cmd.Int("limit")

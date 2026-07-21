@@ -3,11 +3,7 @@ package repo
 import (
 	"testing"
 
-	"github.com/denkhaus/forgejo-cli/internal/mocks"
-	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/stretchr/testify/assert"
-	"github.com/urfave/cli/v3"
-	"go.uber.org/mock/gomock"
 )
 
 func TestViewCmd(t *testing.T) {
@@ -67,43 +63,4 @@ func TestCommand(t *testing.T) {
 		assert.True(t, names["notes"])
 		assert.True(t, names["mirror-sync"])
 	})
-}
-
-func TestApplyRepoOutput(t *testing.T) {
-	t.Run("sets format, fields, and color", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
-
-		cmd := &cli.Command{}
-		setFlag(cmd, "output", "table")
-		setFlag(cmd, "fields", "num,title")
-		setFlag(cmd, "color", "always")
-
-		mockOut := mocks.NewMockOutputService(ctrl)
-		mockOut.EXPECT().SetFormat(output.Format("table"))
-		mockOut.EXPECT().SetFields(gomock.Any())
-		mockOut.EXPECT().SetColorMode("always")
-
-		applyRepoOutput(cmd, mockOut)
-	})
-
-	t.Run("omits color when not specified", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
-
-		cmd := &cli.Command{}
-		setFlag(cmd, "output", "json")
-
-		mockOut := mocks.NewMockOutputService(ctrl)
-		mockOut.EXPECT().SetFormat(output.Format("json"))
-		mockOut.EXPECT().SetFields(gomock.Any())
-
-		applyRepoOutput(cmd, mockOut)
-	})
-}
-
-// setFlag registers a string flag on cmd and sets its value.
-func setFlag(cmd *cli.Command, name, value string) {
-	cmd.Flags = append(cmd.Flags, &cli.StringFlag{Name: name, Value: value})
-	_ = cmd.Set(name, value)
 }

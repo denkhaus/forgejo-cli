@@ -99,7 +99,7 @@ func reviewListAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	reviews, err := forgejoSvc.ListPRReviews(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.ListPullReviewsOptions{
 		ListOptions: pageListOptions(cmd),

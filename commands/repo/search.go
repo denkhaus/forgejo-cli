@@ -33,6 +33,7 @@ func SearchCmd() *cli.Command {
 			},
 			shared.AllFlag,
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.FieldsFlag,
 			shared.LimitFlag(5),
 			shared.PageFlag(),
@@ -44,7 +45,7 @@ func SearchCmd() *cli.Command {
 func searchAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyRepoOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	keyword := cmd.String("query")
 	topic := cmd.String("topic")

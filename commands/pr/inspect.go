@@ -17,17 +17,10 @@ func prListFlags() []cli.Flag {
 		shared.RepoFlag,
 		shared.OutputFlag,
 		shared.FieldsFlag,
+		shared.ColorFlag,
 		shared.AllFlag,
-		&cli.IntFlag{
-			Name:  "limit",
-			Usage: "Maximum number of results to list",
-			Value: 5,
-		},
-		&cli.IntFlag{
-			Name:  "page",
-			Usage: "Page number (1-based)",
-			Value: 1,
-		},
+		shared.LimitFlag(5),
+		shared.PageFlag(),
 	}
 }
 
@@ -72,7 +65,7 @@ func commitsAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	return doListCommits(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, pageListOptions(cmd))
 }
@@ -98,7 +91,7 @@ func filesAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	return doListFiles(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, pageListOptions(cmd))
 }
@@ -124,7 +117,7 @@ func reviewsAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	return doListReviews(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, pageListOptions(cmd))
 }
@@ -140,12 +133,6 @@ func doListReviews(outputSvc output.OutputService, forgejoSvc shared.ForgejoServ
 	}
 
 	return outputSvc.Print(reviews)
-}
-
-// applyOutput applies --output/--fields from the command to the output service.
-func applyOutput(cmd *cli.Command, outputSvc output.OutputService) {
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
-	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
 }
 
 // pageListOptions builds ListOptions from the standard --page/--limit flags.

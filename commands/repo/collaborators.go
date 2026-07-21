@@ -34,6 +34,7 @@ func collaboratorsListCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			shared.OutputFlag,
+			shared.ColorFlag,
 		},
 		Action: collaboratorsListAction,
 	}
@@ -71,7 +72,7 @@ func collaboratorsListAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyRepoOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	return performListCollaborators(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo)
 }

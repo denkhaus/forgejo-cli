@@ -37,6 +37,7 @@ func secretListCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			shared.OutputFlag,
+			shared.ColorFlag,
 		},
 		Action: secretListAction,
 	}
@@ -74,7 +75,7 @@ func secretListAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doListActionSecrets(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo); err != nil {
 		return cli.Exit("", 1)

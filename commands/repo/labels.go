@@ -34,6 +34,7 @@ func labelsListCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.FieldsFlag,
 			shared.AllFlag,
 		},
@@ -93,7 +94,7 @@ func labelsListAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyRepoOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	return performListLabels(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo)
 }
@@ -228,13 +229,4 @@ func resolveLabelID(svc shared.ForgejoService, owner, repo, idOrName string) (in
 		return id, nil
 	}
 	return shared.ResolveLabelName(owner, repo, idOrName, svc)
-}
-
-// applyRepoOutput applies --output/--fields/--color from the command to the output service.
-func applyRepoOutput(cmd *cli.Command, outputSvc output.OutputService) {
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
-	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
-	if cmd.IsSet("color") {
-		outputSvc.SetColorMode(cmd.String("color"))
-	}
 }

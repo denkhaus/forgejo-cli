@@ -1,7 +1,6 @@
 package pr
 
 import (
-	"context"
 	"testing"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
@@ -9,7 +8,6 @@ import (
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/urfave/cli/v3"
 	"go.uber.org/mock/gomock"
 )
 
@@ -240,30 +238,4 @@ func TestDoListReviews(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestApplyOutput(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	mockOutput := mocks.NewMockOutputService(ctrl)
-	mockOutput.EXPECT().SetFormat(gomock.Any()).Return()
-	mockOutput.EXPECT().SetFields(gomock.Any()).Return()
-
-	// Create a test command with the required flags
-	testCmd := &cli.Command{
-		Flags: []cli.Flag{
-			&cli.StringFlag{Name: "output"},
-			&cli.StringFlag{Name: "fields"},
-		},
-		Action: func(_ context.Context, cmd *cli.Command) error {
-			applyOutput(cmd, mockOutput)
-			return nil
-		},
-	}
-
-	// Set flag values via environment for testing
-	// We'll simulate this by running the command with flags
-	err := testCmd.Run(context.Background(), []string{"test", "--output=json", "--fields=title,state"})
-	require.NoError(t, err)
 }

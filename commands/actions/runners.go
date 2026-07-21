@@ -32,10 +32,11 @@ func runnerListCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.FieldsFlag,
 			shared.AllFlag,
-			&cli.IntFlag{Name: "limit", Usage: "Page size", Value: 5},
-			&cli.IntFlag{Name: "page", Usage: "Page number (1-based)", Value: 1},
+			shared.LimitFlag(5),
+			shared.PageFlag(),
 		},
 		Action: runnerListAction,
 	}
@@ -48,7 +49,7 @@ func runnerListAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
 
 	page := cmd.Int("page")
@@ -102,7 +103,7 @@ func runnerViewAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doViewRepoRunner(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
 		return cli.Exit("", 1)
@@ -170,7 +171,7 @@ func runnerRegistrationTokenAction(ctx context.Context, cmd *cli.Command) error 
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doGetRepoRunnerRegistrationToken(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo); err != nil {
 		return cli.Exit("", 1)

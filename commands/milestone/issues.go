@@ -47,7 +47,7 @@ func issuesAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	return performListMilestoneIssues(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), cmd.String("state"))
 }

@@ -63,7 +63,7 @@ func userSecretListCmd() *cli.Command {
 		Aliases: []string{"secrets"},
 		Usage:   "List your action secrets",
 		Hidden:  true, // Forgejo 15.0.3 lacks /user/actions/secrets (#67)
-		Flags:   []cli.Flag{shared.OutputFlag},
+		Flags:   []cli.Flag{shared.OutputFlag, shared.ColorFlag},
 		Action:  userSecretListAction,
 	}
 }
@@ -137,7 +137,7 @@ func userVariableListCmd() *cli.Command {
 		Name:    constants.VariableList,
 		Aliases: []string{"variables"},
 		Usage:   "List your action variables",
-		Flags:   []cli.Flag{shared.OutputFlag},
+		Flags:   []cli.Flag{shared.OutputFlag, shared.ColorFlag},
 		Action:  userVariableListAction,
 	}
 }
@@ -145,7 +145,7 @@ func userVariableListCmd() *cli.Command {
 func userVariableListAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doListUserVariables(outputSvc, forgejoSvc); err != nil {
 		return cli.Exit("", 1)
@@ -180,7 +180,7 @@ func userVariableGetAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doGetUserVariable(outputSvc, forgejoSvc, name); err != nil {
 		return cli.Exit("", 1)
@@ -281,6 +281,7 @@ func userJobsSearchCmd() *cli.Command {
 		Usage: "Search your action runner jobs",
 		Flags: []cli.Flag{
 			shared.OutputFlag,
+			shared.ColorFlag,
 			&cli.StringFlag{Name: "labels", Usage: "Filter by runner labels (comma-separated)"},
 		},
 		Action: userJobsSearchAction,
@@ -290,7 +291,7 @@ func userJobsSearchCmd() *cli.Command {
 func userJobsSearchAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	labels := cmd.String("labels")
 

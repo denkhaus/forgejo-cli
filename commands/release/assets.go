@@ -32,7 +32,7 @@ func assetsListCmd() *cli.Command {
 		Aliases:   []string{"ls"},
 		Usage:     "List assets attached to a release",
 		ArgsUsage: "<release-id>",
-		Flags:     []cli.Flag{shared.RepoFlag, shared.OutputFlag},
+		Flags:     []cli.Flag{shared.RepoFlag, shared.OutputFlag, shared.FieldsFlag, shared.ColorFlag},
 		Action:    assetsListAction,
 	}
 }
@@ -66,7 +66,7 @@ func assetsListAction(ctx context.Context, cmd *cli.Command) error {
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	applyOutput(cmd, outputSvc)
+	output.ApplyOutput(cmd, outputSvc)
 
 	return performListAssets(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, releaseID)
 }

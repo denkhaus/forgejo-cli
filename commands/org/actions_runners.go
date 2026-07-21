@@ -32,10 +32,11 @@ func orgRunnerListCmd() *cli.Command {
 		ArgsUsage: "<org>",
 		Flags: []cli.Flag{
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.FieldsFlag,
 			shared.AllFlag,
-			&cli.IntFlag{Name: "limit", Usage: "Page size", Value: 5},
-			&cli.IntFlag{Name: "page", Usage: "Page number (1-based)", Value: 1},
+			shared.LimitFlag(5),
+			shared.PageFlag(),
 		},
 		Action: orgRunnerListAction,
 	}
@@ -48,7 +49,7 @@ func orgRunnerListAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
 
 	all := cmd.Bool("all")
@@ -97,7 +98,7 @@ func orgRunnerViewAction(ctx context.Context, cmd *cli.Command) error {
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	return performViewOrgRunner(outputSvc, forgejoSvc, org, runnerID)
 }
@@ -159,7 +160,7 @@ func orgRunnerRegistrationTokenAction(ctx context.Context, cmd *cli.Command) err
 	}
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	return performGetOrgRunnerRegistrationToken(outputSvc, forgejoSvc, org)
 }

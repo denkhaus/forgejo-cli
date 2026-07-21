@@ -64,6 +64,7 @@ func listCmd() *cli.Command {
 		Usage:   "List blocked users",
 		Flags: []cli.Flag{
 			shared.OutputFlag,
+			shared.ColorFlag,
 			&cli.StringFlag{Name: "org", Usage: "Organization scope (omit for personal blocks)"},
 		},
 		Action: listAction,
@@ -150,7 +151,7 @@ func doUnblockUser(out output.OutputService, svc shared.ForgejoService, username
 func listAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
-	outputSvc.SetFormat(output.Format(cmd.String("output")))
+	output.ApplyOutput(cmd, outputSvc)
 
 	if err := doListBlockedUsers(outputSvc, forgejoSvc, cmd.String("org")); err != nil {
 		return cli.Exit("", 1)

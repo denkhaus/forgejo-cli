@@ -22,16 +22,8 @@ func ListCmd() *cli.Command {
 		Aliases: []string{"ls"},
 		Flags: []cli.Flag{
 			shared.AllFlag,
-			&cli.IntFlag{
-				Name:  "limit",
-				Usage: "Maximum number of repos to list",
-				Value: 5,
-			},
-			&cli.IntFlag{
-				Name:  "page",
-				Usage: "Page number (1-based)",
-				Value: 1,
-			},
+			shared.LimitFlag(5),
+			shared.PageFlag(),
 		},
 		Action: listAction,
 	}

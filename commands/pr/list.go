@@ -24,6 +24,7 @@ func ListCmd() *cli.Command {
 			shared.RepoFlag,
 			shared.AllFlag,
 			shared.OutputFlag,
+			shared.ColorFlag,
 			shared.FieldsFlag,
 			shared.SearchFlag,
 			shared.AuthorFlag,
@@ -32,16 +33,8 @@ func ListCmd() *cli.Command {
 				Usage: "Filter by state (open, closed, all)",
 				Value: constants.StateOpen,
 			},
-			&cli.IntFlag{
-				Name:  "limit",
-				Usage: "Maximum number of PRs to list",
-				Value: 5,
-			},
-			&cli.IntFlag{
-				Name:  "page",
-				Usage: "Page number (1-based)",
-				Value: 1,
-			},
+			shared.LimitFlag(5),
+			shared.PageFlag(),
 			&cli.BoolFlag{
 				Name:  "mergeable",
 				Usage: "Only show PRs that are mergeable",
@@ -83,12 +76,8 @@ func listAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	// Set output format
-	outputFormat := output.Format(cmd.String("output"))
-	outputSvc.SetFormat(outputFormat)
-
-	// Read fields flag (for future field filtering)
-	_ = cmd.String("fields")
+	// Output format/fields/color
+	output.ApplyOutput(cmd, outputSvc)
 
 	opts := forgejo_sdk.ListPullRequestsOptions{
 		ListOptions: forgejo_sdk.ListOptions{
