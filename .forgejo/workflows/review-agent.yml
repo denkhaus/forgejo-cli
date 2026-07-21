@@ -1,0 +1,99 @@
+# Autonomous code-review agent via forgejo-claude-code-action.
+#
+# Behavior:
+#   * Auto-reviews every pull request when it is opened or reopened.
+#   * Re-runs on demand when someone comments "@claude" on a PR or issue.
+#   * Can also be invoked on issues by mentioning @claude, assigning the
+#     "claude" user, or adding a "claude" label.
+#
+# Posture: review-only. The agent has no "write" tool and only contents:read,
+# so it cannot modify the repository — it reads code and posts review comments.
+#
+# Runner/config conventions mirror .forgejo/workflows/ci.yml:
+#   * runs-on: ubuntu-latest (catthehacker image — node + git preinstalled; no
+#     container, no apt install). See docs/adr/0003-runner-job-image-catthehacker.md.
+#
+# Secrets (repo/instance): ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, REVIEW_AGENT_TOKEN
+# (REVIEW_AGENT_TOKEN needs scope to post issue/PR comments).
+# Action docs: https://github.com/yellowback/forgejo-claude-code-action/blob/forgejo/README-forgejo.md
+name: review-agent
+
+on:
+  pull_request:
+    types: [opened, reopened]
+  issue_comment:
+    types: [created]
+  issues:
+    types: [opened, edited, assigned, labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+env:
+  ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
+
+jobs:
+  review:
+    # Auto-review PRs; @claude comment reruns; issue invocation; manual runs.
+    if: |
+      (github.event_name == 'pull_request') ||
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'issues' && (
+        contains(github.event.issue.body, '@claude') ||
+        (github.event.action == 'assigned' && github.event.assignee.login == 'claude') ||
+        (github.event.action == 'labeled' && github.event.label.name == 'claude')
+      )) ||
+      (github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run review agent
+        uses: https://github.com/yellowback/forgejo-claude-code-action@v0-forgejo
+        with:
+          # Forgejo configuration
+          forgejo_url: ${{ env.GITHUB_API_URL }} # set automatically by Forgejo
+          forgejo_token: ${{ secrets.REVIEW_AGENT_TOKEN }}
+
+          # Claude configuration
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          model: "glm-5.2"
+
+          # Action behavior
+          timeout_minutes: "180"
+
+          # Tools — review-only: read/search/run, no "write".
+          allowed_tools: "read,bash,grep,ls"
+          custom_instructions: |
+            You are the code-review agent for `forgejo-cli` — a Go CLI for Forgejo
+            (urfave/cli/v3, generated mocks, default-JSON LLM-friendly output).
+            Review the PR diff against the project's conventions and post one
+            consolidated review comment. On an @claude comment, carry out the
+            request and reply. You are on Forgejo (no GraphQL — use REST API).
+            Conventions to enforce (see CLAUDE.md):
+            - Service-interface-first loop: a feature adds a method to ForgejoService
+              (internal/shared/interface.go), implements it on forgejoImpl
+              (internal/forgejo/service.go), regenerates mocks (`just mocks`) whenever
+              internal/shared/interface.go or internal/output/service.go change, then
+              adds a thin command under commands/<group> + tests. Flag business logic
+              in commands, or an interface change with no mock regen.
+            - Mocks are all generated (go.uber.org/mock, internal/mocks). Flag
+              hand-written mocks.
+            - Output: list commands use internal/shared + internal/output helpers and
+              honor --output json|table|plain|csv|markdown|yaml|minimal with
+              --fields/--color. Flag raw fmt printing or missing format support.
+            - Commands stay thin; reusable flags/parsing/pagination/bulk/helpers live
+              in internal/shared. Flag duplication that belongs there.
+            - Tests are named after their source file (foo.go → foo_test.go),
+              preferably table-driven.
+            Also check: error wrapping, context propagation, nil handling, and that
+            `go vet ./...` / golangci-lint would be clean.
+            Verify claims against the tree (grep, `go vet`) but do NOT edit files or
+            push — you are read-only. Cite file:line. Group findings by severity
+            (bugs > security > conventions > nits); skip praise and nitpick noise.
