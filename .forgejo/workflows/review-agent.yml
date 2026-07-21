@@ -1,7 +1,8 @@
 # Autonomous code-review agent via forgejo-claude-code-action.
 #
 # Behavior:
-#   * Auto-reviews every pull request when it is opened or reopened.
+#   * Auto-reviews every pull request when opened, reopened, or updated (a new
+#     commit push triggers a fresh review).
 #   * Re-runs on demand when someone comments "@claude" on a PR or issue.
 #   * Can also be invoked on issues by mentioning @claude (on open/edit), by
 #     assigning the "claude" user, or by adding a "claude" label.
@@ -22,7 +23,7 @@ name: review-agent
 
 on:
   pull_request:
-    types: [opened, reopened]
+    types: [opened, reopened, synchronize]
   issue_comment:
     types: [created]
   issues:
