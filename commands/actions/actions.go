@@ -24,6 +24,7 @@ func Command() *cli.Command {
 			secretDeleteCmd(),
 			runsCmd(),
 			runnersCmd(),
+			dispatchCmd(),
 		},
 	}
 }

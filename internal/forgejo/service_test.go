@@ -2400,6 +2400,32 @@ func TestForgejoImpl_GetActionRun(t *testing.T) {
 	}
 }
 
+func TestForgejoImpl_DispatchWorkflow(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("expected POST, got %s", r.Method)
+		}
+		if r.URL.Path != "/api/v1/repos/owner/repo/actions/workflows/deploy.yml/dispatches" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusCreated)
+		w.Write([]byte(`{"id":7,"title":"deploy.yml","event":"workflow_dispatch","status":"waiting"}`))
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	run, err := impl.DispatchWorkflow("owner", "repo", "deploy.yml", forgejo_sdk.WorkflowDispatchOption{
+		Ref:    "main",
+		Inputs: map[string]any{"environment": "staging"},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if run.ID != 7 {
+		t.Fatalf("expected ID=7, got %d", run.ID)
+	}
+}
+
 // Repo runners tests
 
 func TestForgejoImpl_ListRepoRunners(t *testing.T) {

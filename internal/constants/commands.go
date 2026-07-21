@@ -25,6 +25,7 @@ const (
 	Delete            = "delete"
 	Deps              = "deps"
 	Dismiss           = "dismiss"
+	Dispatch          = "dispatch"
 	Files             = "files"
 	Follow            = "follow"
 	Following         = "following"

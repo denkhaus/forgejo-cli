@@ -10,8 +10,8 @@ github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davidmz/go-pageant v1.0.2 h1:bPblRCh5jGU+Uptpz6LgMZGD5hJoOt7otgT454WvHn0=
 github.com/davidmz/go-pageant v1.0.2/go.mod h1:P2EDDnMqIwG5Rrp05dTRITj9z2zpGcD9efWSkTNKLIE=
-github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.3.0-forgejo-15.0.3.0.20260707221500-f039c9b9abc5 h1:Nu8w+RCda1xH6xkHjFppiqu2yx7/yV/XB1Q+NJ212JM=
-github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.3.0-forgejo-15.0.3.0.20260707221500-f039c9b9abc5/go.mod h1:1tuJnFhpk8vnEZ724Su3V66f3hnYYBQd2Pr5GkkW3ZM=
+github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.3.0-forgejo-15.0.3.0.20260720225141-e184d5007713 h1:lD98y84gSQiGypOYoNRPZyr3NihzFo4ZoG9Rh9s4jFk=
+github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.3.0-forgejo-15.0.3.0.20260720225141-e184d5007713/go.mod h1:1tuJnFhpk8vnEZ724Su3V66f3hnYYBQd2Pr5GkkW3ZM=
 github.com/fatih/color v1.18.0 h1:S8gINlzdQ840/4pfAwic/ZE0djQEH3wM94VfqLTZcOM=
 github.com/fatih/color v1.18.0/go.mod h1:4FelSpRwEGDpQ12mAdzqdOukCy4u8WUtOY6lkT/6HfU=
 github.com/go-fed/httpsig v1.1.0 h1:9M+hb0jkEICD8/cAiNqEB66R87tTINszBRTjwjQzWcI=

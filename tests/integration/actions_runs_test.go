@@ -28,9 +28,9 @@ jobs:
 `
 
 // TestActionsRunsListAndView verifies `actions runs list` and `view` end-to-end
-// against the live Forgejo, and discovers whether GET /actions/runs/{id} keys on
-// the internal id or the run number (index) — determining what the list must
-// show so `view <shown-value>` works.
+// against the live Forgejo. `view <N>` takes the run-number (the `#` shown by
+// `runs list`, = ActionRun.Index), not the internal database id — so the test
+// views by run-number and asserts an unknown run-number is rejected (#77).
 func TestActionsRunsListAndView(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
@@ -62,16 +62,15 @@ func TestActionsRunsListAndView(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, out, fmt.Sprintf(`"num"`))
 
-	// diagnostic: does view accept the run number (index) or only the internal id?
-	for _, id := range []int64{runIndex, runID} {
-		_, e := f.Run(ctx, "actions", "runs", "view", fmt.Sprintf("%d", id), "--repo", repoRef)
-		t.Logf("view %d -> err=%v", id, e)
-	}
-
-	// view by internal id must work (SDK GetActionRun path param)
-	out, err = f.Run(ctx, "actions", "runs", "view", fmt.Sprintf("%d", runID), "--repo", repoRef)
+	// view by run-number (the # from `runs list`) must work
+	out, err = f.Run(ctx, "actions", "runs", "view", fmt.Sprintf("%d", runIndex), "--repo", repoRef)
 	require.NoError(t, err)
 	assert.Contains(t, out, "status")
+
+	// an unknown run-number is rejected — view keys on run-number, not internal id
+	_, err = f.Run(ctx, "actions", "runs", "view", fmt.Sprintf("%d", runIndex+1000), "--repo", repoRef)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no workflow run with run-number")
 }
 
 // --- raw-HTTP helpers (mirror tests/integration/fixture.go) ---

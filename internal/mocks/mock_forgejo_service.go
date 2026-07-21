@@ -757,6 +757,21 @@ func (mr *MockForgejoServiceMockRecorder) DismissPullReview(owner, repo, index, 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DismissPullReview", reflect.TypeOf((*MockForgejoService)(nil).DismissPullReview), owner, repo, index, id, opts)
 }
 
+// DispatchWorkflow mocks base method.
+func (m *MockForgejoService) DispatchWorkflow(owner, repo, workflowFilename string, opts forgejo.WorkflowDispatchOption) (*models.ActionRun, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DispatchWorkflow", owner, repo, workflowFilename, opts)
+	ret0, _ := ret[0].(*models.ActionRun)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DispatchWorkflow indicates an expected call of DispatchWorkflow.
+func (mr *MockForgejoServiceMockRecorder) DispatchWorkflow(owner, repo, workflowFilename, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DispatchWorkflow", reflect.TypeOf((*MockForgejoService)(nil).DispatchWorkflow), owner, repo, workflowFilename, opts)
+}
+
 // FollowUser mocks base method.
 func (m *MockForgejoService) FollowUser(target string) error {
 	m.ctrl.T.Helper()
