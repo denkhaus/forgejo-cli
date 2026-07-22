@@ -1,3 +1,7 @@
+---
+tags: [review-agent]
+---
+
 # Review-agent configuration branch (`ci/review-agent-workflow`)
 
 `forgejo-cli` ships a review-only code agent in

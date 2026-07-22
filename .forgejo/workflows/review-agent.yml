@@ -1,21 +1,19 @@
-# Autonomous code-review agent via forgejo-claude-code-action.
+# Autonomous code-review agent (auto-review) via the denkhaus fork of
+# forgejo-claude-code-action.
 #
-# Two jobs:
-#   * auto-review — reviews every pull request (opened/reopened/synchronize),
-#     no @claude needed. Uses `direct_prompt` so the action skips its @claude
-#     trigger check but still creates/posts its review comment.
-#   * on-demand   — @claude comments (rerun that honors the request) and issue
-#     invocation (@claude mention / claude assignee / claude label). Runs in the
-#     default tag mode, so the @claude comment / issue body is the prompt.
+# This workflow covers ONLY auto-review: it reviews every pull request
+# (opened/reopened/synchronize), no @claude needed. The on-demand paths
+# (@claude comments, issue invocation) live in on-demand-agent.yml — split so
+# each trigger path is correct (see ADR 0006).
 #
-# Why two jobs: `direct_prompt` (needed so auto-review fires without @claude)
-# would also override @claude requests and mis-prompt issue events. Splitting
-# keeps each path correct.
+# Prompts live as files under .forgejo/prompts/review/ and are fed via the
+# fork's *_file inputs; suppress_claude_md removes the repo's dev CLAUDE.md so
+# the agent is steered only by its prompt file (ADR 0006).
 #
-# Posture: review-only. The agent has no "write" or "bash" tool and only
-# contents:read — so it can't modify the repo, run shell, or reach the network.
-# It inspects code via read/grep/ls and posts review comments; no shell means no
-# prompt-injection path from untrusted PR content to the secrets in env.
+# Posture: review-only. The agent has no "write"/"bash" tool and only
+# contents:read — it can't modify the repo, run shell, or reach the network; no
+# shell means no prompt-injection path from untrusted PR content to the secrets
+# in env.
 #
 # Runner/config conventions mirror .forgejo/workflows/ci.yml:
 #   * runs-on: ubuntu-latest (catthehacker image — node + git preinstalled; no
@@ -23,42 +21,37 @@
 #
 # Secrets (repo/instance): ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, REVIEW_AGENT_TOKEN
 # (REVIEW_AGENT_TOKEN needs scope to read users + post issue/PR comments).
-# Action docs: https://github.com/yellowback/forgejo-claude-code-action/blob/forgejo/README-forgejo.md
+# Action: https://github.com/denkhaus/forgejo-claude-code-action (fork, tag v1.0.2)
 name: review-agent
 
 on:
   pull_request:
     types: [opened, reopened, synchronize]
-  issue_comment:
-    types: [created]
-  issues:
-    types: [opened, edited, assigned, labeled]
 
 permissions:
   contents: read
   pull-requests: write
-  issues: write
 
 jobs:
-  # Auto-review every PR. direct_prompt bypasses the action's @claude trigger
-  # check (so no @claude is needed) while keeping its comment/posting flow.
-  # (mode: agent also bypasses the check but skips comment creation, so the
-  #  action couldn't post — direct_prompt is the pattern from the action's own
-  #  examples/claude-auto-review.yml.)
+  # direct_prompt_file bypasses the action's @claude trigger check (so no @claude
+  # is needed) while keeping its comment/posting flow. (mode: agent also bypasses
+  # the check but skips comment creation, so the action couldn't post —
+  # direct_prompt is the pattern from the action's own examples/claude-auto-review.yml.)
   auto-review:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       # Shallow checkout (head SHA only): the PR diff comes from the Forgejo API
       # (pulls/{index}/files patch), not git history — the checkout just lets the
-      # agent read full file context at the head revision.
+      # agent read full file context at the head revision. It also makes the
+      # prompt files under .forgejo/prompts/ available for the *_file inputs.
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
       - name: Run review agent
-        uses: https://github.com/yellowback/forgejo-claude-code-action@v0-forgejo
+        uses: https://github.com/denkhaus/forgejo-claude-code-action@v1.0.2
         env:
           # Routed to a GLM endpoint, not Anthropic (scoped to this step).
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
@@ -71,101 +64,12 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           model: "glm-5.2" # not an Anthropic model name; routed via ANTHROPIC_BASE_URL above
 
-          # Action behavior
-          direct_prompt: |
-            Review this pull request. Read the diff and the full changed files, then
-            post one consolidated review comment grouped by severity
-            (bugs > security > conventions > nits), citing file:line. Do not edit
-            files or push — you are read-only.
+          # Action behavior — prompt delivered from files (ADR 0006).
+          direct_prompt_file: .forgejo/prompts/review/direct-prompt.md
+          custom_instructions_file: .forgejo/prompts/review/instructions.md
+          suppress_claude_md: "true" # remove the repo's dev CLAUDE.md; steer only via the prompt file
           timeout_minutes: "60"
 
           # Tools — review-only: read/search only. No "write" and no "bash" (no
           # shell => no prompt-injection path to secrets in env or to the network).
           allowed_tools: "read,grep,ls"
-          custom_instructions: |
-            You are the code-review agent for `forgejo-cli` — a Go CLI for Forgejo
-            (urfave/cli/v3, generated mocks, default-JSON LLM-friendly output). You are
-            on Forgejo (no GraphQL — use REST API). Enforce this repo's conventions
-            (see CLAUDE.md):
-            - Service-interface-first loop: a feature adds a method to ForgejoService
-              (internal/shared/interface.go), implements it on forgejoImpl
-              (internal/forgejo/service.go), regenerates mocks (`just mocks`) whenever
-              internal/shared/interface.go or internal/output/service.go change, then
-              adds a thin command under commands/<group> + tests. Flag business logic
-              in commands, or an interface change with no mock regen.
-            - Mocks are all generated (go.uber.org/mock, internal/mocks). Flag
-              hand-written mocks.
-            - Output: list commands use internal/shared + internal/output helpers and
-              honor --output json|table|plain|csv|markdown|yaml|minimal with
-              --fields/--color. Flag raw fmt printing or missing format support.
-            - Commands stay thin; reusable flags/parsing/pagination/bulk/helpers live
-              in internal/shared. Flag duplication that belongs there.
-            - Tests are named after their source file (foo.go → foo_test.go),
-              preferably table-driven.
-            Also check: error wrapping, context propagation, and nil handling. Flag
-            suspected vet/lint issues for CI to confirm — you have no shell tool, so
-            do not claim you ran `go vet` or golangci-lint.
-            Verify claims against the tree (read/grep) but do NOT edit files or push
-            — you are read-only. Cite file:line. Group findings by severity
-            (bugs > security > conventions > nits); skip praise and nitpick noise.
-
-  # On-demand: @claude comments (rerun that honors the request) and issue
-  # invocation (@claude mention on open/edit, claude assignee, claude label).
-  # Default tag mode (no direct_prompt) — the @claude comment / issue body is the
-  # prompt, so a rerun does what was asked. The issues @claude-in-body check is
-  # gated to opened/edited so a lingering mention doesn't re-fire on every later
-  # assign/label event.
-  on-demand:
-    if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
-      (github.event_name == 'issues' && (
-        ((github.event.action == 'opened' || github.event.action == 'edited') &&
-          contains(github.event.issue.body, '@claude')) ||
-        (github.event.action == 'assigned' && github.event.assignee.login == 'claude') ||
-        (github.event.action == 'labeled' && github.event.label.name == 'claude')
-      ))
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-
-      - name: Run review agent
-        uses: https://github.com/yellowback/forgejo-claude-code-action@v0-forgejo
-        env:
-          # Routed to a GLM endpoint, not Anthropic (scoped to this step).
-          ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
-        with:
-          forgejo_url: ${{ env.GITHUB_API_URL }} # set automatically by Forgejo
-          forgejo_token: ${{ secrets.REVIEW_AGENT_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          model: "glm-5.2" # routed via ANTHROPIC_BASE_URL above
-          timeout_minutes: "60"
-          allowed_tools: "read,grep,ls"
-          custom_instructions: |
-            You are the code-review agent for `forgejo-cli` — a Go CLI for Forgejo
-            (urfave/cli/v3, generated mocks, default-JSON LLM-friendly output). You are
-            on Forgejo (no GraphQL — use REST API). Enforce this repo's conventions
-            (see CLAUDE.md):
-            - Service-interface-first loop: a feature adds a method to ForgejoService
-              (internal/shared/interface.go), implements it on forgejoImpl
-              (internal/forgejo/service.go), regenerates mocks (`just mocks`) whenever
-              internal/shared/interface.go or internal/output/service.go change, then
-              adds a thin command under commands/<group> + tests. Flag business logic
-              in commands, or an interface change with no mock regen.
-            - Mocks are all generated (go.uber.org/mock, internal/mocks). Flag
-              hand-written mocks.
-            - Output: list commands use internal/shared + internal/output helpers and
-              honor --output json|table|plain|csv|markdown|yaml|minimal with
-              --fields/--color. Flag raw fmt printing or missing format support.
-            - Commands stay thin; reusable flags/parsing/pagination/bulk/helpers live
-              in internal/shared. Flag duplication that belongs there.
-            - Tests are named after their source file (foo.go → foo_test.go),
-              preferably table-driven.
-            Also check: error wrapping, context propagation, and nil handling. Flag
-            suspected vet/lint issues for CI to confirm — you have no shell tool, so
-            do not claim you ran `go vet` or golangci-lint.
-            Verify claims against the tree (read/grep) but do NOT edit files or push
-            — you are read-only. Cite file:line. Group findings by severity
-            (bugs > security > conventions > nits); skip praise and nitpick noise.

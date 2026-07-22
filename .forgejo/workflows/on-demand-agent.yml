@@ -1,0 +1,71 @@
+# On-demand agent via the denkhaus fork of forgejo-claude-code-action.
+#
+# This workflow covers ONLY on-demand invocation: @claude comments (a rerun that
+# honors the request) and issue invocation (@claude mention on open/edit, claude
+# assignee, claude label). Auto-review of every PR lives in review-agent.yml —
+# split so each trigger path is correct (see ADR 0006).
+#
+# Default tag mode (no direct_prompt_file) — the @claude comment / issue body is
+# the task; the persona/conventions come from the custom_instructions_file. The
+# issues @claude-in-body check is gated to opened/edited so a lingering mention
+# doesn't re-fire on every later assign/label event.
+#
+# Prompts live as files under .forgejo/prompts/on-demand/ and are fed via the
+# fork's custom_instructions_file input; suppress_claude_md removes the repo's
+# dev CLAUDE.md so the agent is steered only by its prompt file (ADR 0006).
+#
+# Posture: read-only. The agent has no "write"/"bash" tool and only
+# contents:read — it advises and reviews but cannot modify the repo, run shell,
+# or reach the network.
+#
+# Runner/config conventions mirror .forgejo/workflows/ci.yml:
+#   * runs-on: ubuntu-latest (catthehacker image). See docs/adr/0003-runner-job-image-catthehacker.md.
+#
+# Secrets (repo/instance): ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, REVIEW_AGENT_TOKEN
+# (REVIEW_AGENT_TOKEN needs scope to read users + post issue/PR comments).
+# Action: https://github.com/denkhaus/forgejo-claude-code-action (fork, tag v1.0.2)
+name: on-demand-agent
+
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [opened, edited, assigned, labeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  on-demand:
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'issues' && (
+        ((github.event.action == 'opened' || github.event.action == 'edited') &&
+          contains(github.event.issue.body, '@claude')) ||
+        (github.event.action == 'assigned' && github.event.assignee.login == 'claude') ||
+        (github.event.action == 'labeled' && github.event.label.name == 'claude')
+      ))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Run on-demand agent
+        uses: https://github.com/denkhaus/forgejo-claude-code-action@v1.0.2
+        env:
+          # Routed to a GLM endpoint, not Anthropic (scoped to this step).
+          ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
+        with:
+          forgejo_url: ${{ env.GITHUB_API_URL }} # set automatically by Forgejo
+          forgejo_token: ${{ secrets.REVIEW_AGENT_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          model: "glm-5.2" # routed via ANTHROPIC_BASE_URL above
+          # Persona/conventions from file (ADR 0006); the @claude body is the task.
+          custom_instructions_file: .forgejo/prompts/on-demand/instructions.md
+          suppress_claude_md: "true"
+          timeout_minutes: "60"
+          allowed_tools: "read,grep,ls"
