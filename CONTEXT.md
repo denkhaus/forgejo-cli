@@ -31,3 +31,33 @@ A markdown file under `.forgejo/prompts/<scope>/` that supplies the agent's
 instructions via the action's `*_file` inputs (`custom_instructions_file`,
 `direct_prompt_file`).
 _Avoid_: prompt template, instruction file
+
+**process-feedback**:
+Meta-commentary on an agent's own prompt/config/process quality — distinct from
+project-feedback (code findings) and telemetry (objective per-run metrics). The
+content signal for the feedback loop.
+_Avoid_: self-review, review feedback
+
+**feedback-loop**:
+The closed, human-gated cycle in which the review-agent's process feedback
+drives optimization of its prompts/config — via the meta-agent (proposes) and
+the prompt-reviewer-agent (reviews), each merge gated by a human. See ADR 0007.
+_Avoid_: self-improvement, auto-tuning
+
+**meta-agent**:
+The write-capable agent that reads accumulated process feedback, distills
+improvements, and opens a proposal issue + PR on `ci/review-agent-workflow`
+(scoped to prompt/config files). Scheduled weekly + on-demand. See ADR 0007.
+_Avoid_: optimizer agent, tuner
+
+**prompt-reviewer-agent**:
+The read-only agent that reviews config/prompt-change PRs (from the meta-agent)
+with a dedicated prompt. Its own prompt is human-anchored, outside the loop —
+the recursion boundary. See ADR 0007.
+_Avoid_: prompt critic, second reviewer
+
+**agent-feedback-issue**:
+The rolling issue (label `agent-feedback`) that accumulates per-run process
+feedback (reflection + telemetry) as comments — the store the meta-agent reads.
+See ADR 0007.
+_Avoid_: feedback log, telemetry issue
