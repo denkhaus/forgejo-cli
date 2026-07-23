@@ -1,14 +1,30 @@
 package issue
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
+
+// lbl and lbls are tiny constructors that keep label fixtures readable.
+func lbl(id int64, name string) *models.Label  { return &models.Label{ID: id, Name: name} }
+func lbls(ls ...*models.Label) []*models.Label { return ls }
+
+// captureReported records the error handed to PrintError and returns an accessor.
+// Label failures surface their message via PrintError, not the returned error
+// (which is cli.Exit("", 1)), so tests assert on the reported error.
+func captureReported(t *testing.T, out *mocks.MockOutputService) func() error {
+	t.Helper()
+	var reported error
+	out.EXPECT().PrintError(gomock.Any()).Do(func(e error) { reported = e }).Return(nil)
+	return func() error { return reported }
+}
 
 func TestParseIndexes(t *testing.T) {
 	tests := []struct {
@@ -17,45 +33,17 @@ func TestParseIndexes(t *testing.T) {
 		expected    []int64
 		expectError bool
 	}{
-		{
-			name:     "single issue number",
-			args:     []string{"42"},
-			expected: []int64{42},
-		},
-		{
-			name:     "multiple issue numbers",
-			args:     []string{"1", "2", "3"},
-			expected: []int64{1, 2, 3},
-		},
-		{
-			name:        "comma-separated not supported (args are pre-split)",
-			args:        []string{"1,2,3"},
-			expected:    nil,
-			expectError: true,
-		},
-		{
-			name:        "invalid issue number",
-			args:        []string{"abc"},
-			expected:    nil,
-			expectError: true,
-		},
-		{
-			name:        "empty args",
-			args:        []string{},
-			expected:    []int64{},
-			expectError: false,
-		},
-		{
-			name:     "large issue number",
-			args:     []string{"9223372036854775807"}, // Max int64
-			expected: []int64{9223372036854775807},
-		},
+		{name: "single issue number", args: []string{"42"}, expected: []int64{42}},
+		{name: "multiple issue numbers", args: []string{"1", "2", "3"}, expected: []int64{1, 2, 3}},
+		{name: "comma-separated not supported (args are pre-split)", args: []string{"1,2,3"}, expected: nil, expectError: true},
+		{name: "invalid issue number", args: []string{"abc"}, expected: nil, expectError: true},
+		{name: "empty args", args: []string{}, expected: []int64{}},
+		{name: "large issue number", args: []string{"9223372036854775807"}, expected: []int64{9223372036854775807}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result, err := parseIndexes(tt.args)
-
 			if tt.expectError {
 				assert.Error(t, err)
 			} else {
@@ -66,661 +54,319 @@ func TestParseIndexes(t *testing.T) {
 	}
 }
 
-func TestFilterLabel(t *testing.T) {
-	labels := []*models.Label{
-		{ID: 1, Name: "bug"},
-		{ID: 2, Name: "enhancement"},
-		{ID: 3, Name: "ready-to-merge"},
-	}
-
-	t.Run("filters out label by name", func(t *testing.T) {
-		result := filterLabel(labels, "bug")
-
-		assert.Equal(t, []string{"enhancement", "ready-to-merge"}, result)
-	})
-
-	t.Run("case insensitive filtering", func(t *testing.T) {
-		result := filterLabel(labels, "BUG")
-
-		assert.Equal(t, []string{"enhancement", "ready-to-merge"}, result)
-	})
-
-	t.Run("non-existent label returns all", func(t *testing.T) {
-		result := filterLabel(labels, "nonexistent")
-
-		assert.Equal(t, []string{"bug", "enhancement", "ready-to-merge"}, result)
-	})
-
-	t.Run("empty label list", func(t *testing.T) {
-		result := filterLabel([]*models.Label{}, "bug")
-
-		assert.Empty(t, result)
-	})
-}
-
-func TestFilterLabelByName(t *testing.T) {
-	labels := []string{"bug", "enhancement", "ready-to-merge"}
-
-	t.Run("filters out label by name", func(t *testing.T) {
-		result := filterLabelByName(labels, "bug")
-
-		assert.Equal(t, []string{"enhancement", "ready-to-merge"}, result)
-	})
-
-	t.Run("case insensitive filtering", func(t *testing.T) {
-		result := filterLabelByName(labels, "ENHANCEMENT")
-
-		assert.Equal(t, []string{"bug", "ready-to-merge"}, result)
-	})
-
-	t.Run("non-existent label returns all", func(t *testing.T) {
-		result := filterLabelByName(labels, "nonexistent")
-
-		assert.Equal(t, []string{"bug", "enhancement", "ready-to-merge"}, result)
-	})
-
-	t.Run("empty label list", func(t *testing.T) {
-		result := filterLabelByName([]string{}, "bug")
-
-		assert.Empty(t, result)
-	})
-}
-
-func TestContainsLabel(t *testing.T) {
-	labels := []string{"bug", "enhancement", "ready-to-merge"}
-
-	t.Run("finds existing label", func(t *testing.T) {
-		result := containsLabel(labels, "bug")
-		assert.True(t, result)
-	})
-
-	t.Run("case insensitive search", func(t *testing.T) {
-		result := containsLabel(labels, "BUG")
-		assert.True(t, result)
-	})
-
-	t.Run("non-existent label returns false", func(t *testing.T) {
-		result := containsLabel(labels, "nonexistent")
-		assert.False(t, result)
-	})
-
-	t.Run("empty label list", func(t *testing.T) {
-		result := containsLabel([]string{}, "bug")
-		assert.False(t, result)
-	})
-}
-
-func TestResolveLabelID(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	mockSvc := mocks.NewMockForgejoService(ctrl)
-
-	t.Run("resolves numeric ID directly", func(t *testing.T) {
-		id, err := resolveLabelID("owner", "repo", "123", mockSvc)
-
-		assert.NoError(t, err)
-		assert.Equal(t, int64(123), id)
-	})
-
-	t.Run("resolves label name via shared function", func(t *testing.T) {
-		expectedLabels := []*models.Label{
-			{ID: 456, Name: "bug"},
-		}
-
-		mockSvc.EXPECT().
-			ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(expectedLabels, nil)
-
-		id, err := resolveLabelID("owner", "repo", "bug", mockSvc)
-
-		assert.NoError(t, err)
-		assert.Equal(t, int64(456), id)
-	})
-
-	t.Run("returns error for invalid numeric value", func(t *testing.T) {
-		// This should try to resolve by name instead
-		expectedLabels := []*models.Label{}
-
-		mockSvc.EXPECT().
-			ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(expectedLabels, nil)
-
-		_, err := resolveLabelID("owner", "repo", "notanumber", mockSvc)
-
-		assert.Error(t, err)
-	})
-}
+// --- performSetLabels (--set) ---
 
 func TestPerformSetLabels(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
+	t.Run("resolves names to IDs and sets on each issue", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-	mockSvc := mocks.NewMockForgejoService(ctrl)
-	mockOutput := mocks.NewMockOutputService(ctrl)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return(lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil)
+		gotIDs := make([][]int64, 0)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
+				gotIDs = append(gotIDs, toInt64s(o.Labels))
+				return lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil
+			})
+		out.EXPECT().Print(gomock.Any()).Return(nil)
 
-	t.Run("sets labels on single issue", func(t *testing.T) {
-		expectedLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-			{ID: 2, Name: "enhancement"},
-		}
+		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"bug", "enhancement"}, svc, out)
+		assert.NoError(t, err)
+		require.Len(t, gotIDs, 1)
+		assert.Equal(t, []int64{1, 2}, gotIDs[0]) // names resolved to IDs, not passed as names
+	})
 
-		mockSvc.EXPECT().
-			ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(expectedLabels, nil)
+	t.Run("sets same resolved IDs on multiple issues", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			Return(nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(1), gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(2), gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		out.EXPECT().Print(gomock.Any()).Return(nil)
 
-		labels := []string{"bug", "enhancement"}
-		err := performSetLabels(nil, []int64{42}, "owner", "repo", labels, mockSvc, mockOutput)
-
+		err := performSetLabels(nil, []int64{1, 2}, "owner", "repo", []string{"bug"}, svc, out)
 		assert.NoError(t, err)
 	})
 
-	t.Run("sets labels on multiple issues", func(t *testing.T) {
-		expectedLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-		}
+	t.Run("propagates ReplaceIssueLabels error", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-		mockSvc.EXPECT().
-			ReplaceIssueLabels("owner", "repo", int64(1), gomock.Any()).
-			Return(expectedLabels, nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).Return(nil, assert.AnError)
+		out.EXPECT().PrintError(assert.AnError).Return(nil)
 
-		mockSvc.EXPECT().
-			ReplaceIssueLabels("owner", "repo", int64(2), gomock.Any()).
-			Return(expectedLabels, nil)
-
-		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			Return(nil)
-
-		labels := []string{"bug"}
-		err := performSetLabels(nil, []int64{1, 2}, "owner", "repo", labels, mockSvc, mockOutput)
-
-		assert.NoError(t, err)
-	})
-
-	t.Run("handles API error", func(t *testing.T) {
-		mockSvc.EXPECT().
-			ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(nil, assert.AnError)
-
-		mockOutput.EXPECT().
-			PrintError(assert.AnError).
-			Return(nil)
-
-		labels := []string{"bug"}
-		err := performSetLabels(nil, []int64{42}, "owner", "repo", labels, mockSvc, mockOutput)
-
-		// Function returns error on failure
+		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"bug"}, svc, out)
 		assert.Error(t, err)
+	})
+
+	t.Run("leaves Updated zero (server stamps it; #37)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
+				assert.True(t, time.Time(o.Updated).IsZero())
+				return lbls(lbl(1, "bug")), nil
+			})
+		out.EXPECT().Print(gomock.Any()).Return(nil)
+
+		assert.NoError(t, performSetLabels(nil, []int64{42}, "owner", "repo", []string{"bug"}, svc, out))
 	})
 }
 
-func TestPerformAtomicTransition(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
+// TestPerformSetLabels_Validation guards #69: unknown label names hard-fail,
+// listing every offender, BEFORE any issue is mutated (no ReplaceIssueLabels).
+func TestPerformSetLabels_Validation(t *testing.T) {
+	t.Run("unknown name hard-fails before any mutation", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-	mockSvc := mocks.NewMockForgejoService(ctrl)
-	mockOutput := mocks.NewMockOutputService(ctrl)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		// ReplaceIssueLabels is intentionally NOT expected: validation must abort first.
+		reported := captureReported(t, out)
 
-	t.Run("transitions from in-review to ready-to-merge", func(t *testing.T) {
-		currentLabels := []*models.Label{
-			{ID: 1, Name: "in-review"},
-			{ID: 2, Name: "bug"},
-		}
-
-		newLabels := []*models.Label{
-			{ID: 2, Name: "bug"},
-			{ID: 3, Name: "ready-to-merge"},
-		}
-
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(&models.Issue{Labels: currentLabels}, nil)
-
-		mockSvc.EXPECT().
-			ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(newLabels, nil)
-
-		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			Return(nil)
-
-		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "in-review", "ready-to-merge", mockSvc, mockOutput)
-
-		assert.NoError(t, err)
+		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"ghost"}, svc, out)
+		require.Error(t, err)
+		require.Error(t, reported())
+		assert.Contains(t, reported().Error(), "ghost")
 	})
 
-	t.Run("handles non-existent from label (adds to label)", func(t *testing.T) {
-		currentLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-		}
+	t.Run("reports ALL unknown names, not just the first", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-		newLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-			{ID: 2, Name: "ready-to-merge"},
-		}
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return(lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil)
+		reported := captureReported(t, out)
 
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(&models.Issue{Labels: currentLabels}, nil)
-
-		mockSvc.EXPECT().
-			ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(newLabels, nil)
-
-		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			Return(nil)
-
-		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "nonexistent", "ready-to-merge", mockSvc, mockOutput)
-
-		assert.NoError(t, err)
+		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"bug", "ghost", "phantom"}, svc, out)
+		require.Error(t, err)
+		assert.Contains(t, reported().Error(), "ghost")
+		assert.Contains(t, reported().Error(), "phantom")
 	})
 
-	t.Run("handles GetIssue error", func(t *testing.T) {
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(nil, assert.AnError)
+	t.Run("numeric refs pass through without repo lookup beyond one fetch", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-		mockOutput.EXPECT().
-			PrintError(assert.AnError).
-			Return(nil)
+		// A numeric ID is applied as-is even if absent from the repo label list.
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(), nil)
+		gotIDs := make([][]int64, 0)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
+				gotIDs = append(gotIDs, toInt64s(o.Labels))
+				return lbls(lbl(7, "x")), nil
+			})
+		out.EXPECT().Print(gomock.Any()).Return(nil)
 
-		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "in-review", "ready-to-merge", mockSvc, mockOutput)
-
-		assert.Error(t, err)
+		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"7"}, svc, out)
+		assert.NoError(t, err)
+		require.Len(t, gotIDs, 1)
+		assert.Equal(t, []int64{7}, gotIDs[0])
 	})
 }
+
+// --- performBatchLabels (--add / --remove) ---
 
 func TestPerformBatchLabels(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
+	t.Run("add resolves names to IDs", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-	mockSvc := mocks.NewMockForgejoService(ctrl)
-	mockOutput := mocks.NewMockOutputService(ctrl)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return(lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).
+			Return(&models.Issue{Labels: lbls(lbl(1, "bug"))}, nil)
+		gotIDs := make([][]int64, 0)
+		svc.EXPECT().AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
+				gotIDs = append(gotIDs, toInt64s(o.Labels))
+				return lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil
+			})
+		out.EXPECT().Print(gomock.Any()).Return(nil)
 
-	t.Run("adds labels", func(t *testing.T) {
-		currentLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-		}
-
-		updatedLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-			{ID: 2, Name: "enhancement"},
-		}
-
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(&models.Issue{Labels: currentLabels}, nil)
-
-		mockSvc.EXPECT().
-			AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(updatedLabels, nil)
-
-		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			Return(nil)
-
-		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "enhancement", "", mockSvc, mockOutput)
-
+		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "enhancement", "", svc, out)
 		assert.NoError(t, err)
+		require.Len(t, gotIDs, 1)
+		assert.Equal(t, []int64{2}, gotIDs[0]) // only the new ID is sent (AddIssueLabels unions)
 	})
 
-	t.Run("removes labels", func(t *testing.T) {
-		currentLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-			{ID: 2, Name: "wontfix"},
-		}
+	t.Run("remove resolves from current labels via shared resolver", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(&models.Issue{Labels: currentLabels}, nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).
+			Return(&models.Issue{Labels: lbls(lbl(1, "bug"), lbl(2, "wontfix"))}, nil)
+		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(42), int64(2)).Return(nil)
+		out.EXPECT().Print(gomock.Any()).Return(nil)
 
-		// Label ID is now resolved from issue's current labels (no ListRepoLabels call needed)
-		mockSvc.EXPECT().
-			RemoveIssueLabel("owner", "repo", int64(42), int64(2)).
-			Return(nil)
-
-		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			Return(nil)
-
-		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "", "wontfix", mockSvc, mockOutput)
-
+		// No add → no ListRepoLabels validation call.
+		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "", "wontfix", svc, out)
 		assert.NoError(t, err)
 	})
 
 	t.Run("batch add and remove", func(t *testing.T) {
-		currentLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-			{ID: 2, Name: "wontfix"},
-		}
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-		afterAddLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-			{ID: 2, Name: "wontfix"},
-			{ID: 3, Name: "enhancement"},
-		}
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return(lbls(lbl(1, "bug"), lbl(2, "wontfix"), lbl(3, "enhancement")), nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).
+			Return(&models.Issue{Labels: lbls(lbl(1, "bug"), lbl(2, "wontfix"))}, nil)
+		svc.EXPECT().AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			Return(lbls(lbl(1, "bug"), lbl(2, "wontfix"), lbl(3, "enhancement")), nil)
+		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(42), int64(2)).Return(nil)
+		out.EXPECT().Print(gomock.Any()).Return(nil)
 
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(&models.Issue{Labels: currentLabels}, nil)
-
-		mockSvc.EXPECT().
-			AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(afterAddLabels, nil)
-
-		// Label ID is now resolved from issue's current labels (no ListRepoLabels call needed)
-		mockSvc.EXPECT().
-			RemoveIssueLabel("owner", "repo", int64(42), int64(2)).
-			Return(nil)
-
-		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			Return(nil)
-
-		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "enhancement", "wontfix", mockSvc, mockOutput)
-
+		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "enhancement", "wontfix", svc, out)
 		assert.NoError(t, err)
 	})
 
-	t.Run("prevents duplicate label addition", func(t *testing.T) {
-		currentLabels := []*models.Label{
-			{ID: 1, Name: "bug"},
-		}
+	t.Run("add leaves Updated zero (#37)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
 
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(&models.Issue{Labels: currentLabels}, nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).
+			Return(&models.Issue{Labels: lbls(lbl(1, "bug"))}, nil)
+		svc.EXPECT().AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
+				assert.True(t, time.Time(o.Updated).IsZero())
+				return lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil
+			})
+		out.EXPECT().Print(gomock.Any()).Return(nil)
 
-		mockSvc.EXPECT().
-			AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(currentLabels, nil)
-
-		mockOutput.EXPECT().
-			Print(gomock.Any()).
-			Return(nil)
-
-		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "bug", "", mockSvc, mockOutput)
-
-		assert.NoError(t, err)
+		assert.NoError(t, performBatchLabels(nil, []int64{42}, "owner", "repo", "enhancement", "", svc, out))
 	})
 }
 
-// Test LabelCmd structure
+// TestPerformBatchLabels_Validation guards #69: unknown add-labels hard-fail,
+// listing every offender, BEFORE any issue is fetched or mutated.
+func TestPerformBatchLabels_Validation(t *testing.T) {
+	t.Run("unknown add-label hard-fails before any mutation", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		// GetIssue and AddIssueLabels intentionally NOT expected: validation aborts first.
+		reported := captureReported(t, out)
+
+		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "ghost", "", svc, out)
+		require.Error(t, err)
+		require.Error(t, reported())
+		assert.Contains(t, reported().Error(), "ghost")
+	})
+
+	t.Run("reports ALL unknown add-labels at once", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		reported := captureReported(t, out)
+
+		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "ghost,phantom", "", svc, out)
+		require.Error(t, err)
+		msg := reported().Error()
+		assert.True(t, strings.Contains(msg, "ghost") && strings.Contains(msg, "phantom"),
+			"expected both unknown labels listed, got: %s", msg)
+	})
+}
+
+// --- performAtomicTransition (--from X --to Y) ---
+
+func TestPerformAtomicTransition(t *testing.T) {
+	t.Run("resolves --to and transitions from in-review to ready-to-merge", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return(lbls(lbl(1, "in-review"), lbl(2, "bug"), lbl(3, "ready-to-merge")), nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).
+			Return(&models.Issue{Labels: lbls(lbl(1, "in-review"), lbl(2, "bug"))}, nil)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			Return(lbls(lbl(2, "bug"), lbl(3, "ready-to-merge")), nil)
+		out.EXPECT().Print(gomock.Any()).Return(nil)
+
+		assert.NoError(t, performAtomicTransition(nil, []int64{42}, "owner", "repo", "in-review", "ready-to-merge", svc, out))
+	})
+
+	t.Run("propagates GetIssue error (--to resolves first)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(9, "b")), nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).Return(nil, assert.AnError)
+		out.EXPECT().PrintError(assert.AnError).Return(nil)
+
+		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "a", "b", svc, out)
+		assert.Error(t, err)
+	})
+
+	t.Run("unknown --to hard-fails before any mutation (#69)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		// GetIssue and ReplaceIssueLabels intentionally NOT expected.
+		reported := captureReported(t, out)
+
+		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "bug", "ghost", svc, out)
+		require.Error(t, err)
+		assert.Contains(t, reported().Error(), "ghost")
+	})
+}
+
+func TestPerformAtomicTransition_WhitespaceTo(t *testing.T) {
+	// A whitespace-only --to must error (not panic on toIDs[0]); labelAction
+	// trim-checks it, and performAtomicTransition guards len(toIDs)==0 as defense.
+	ctrl := gomock.NewController(t)
+	svc := mocks.NewMockForgejoService(ctrl)
+	out := mocks.NewMockOutputService(ctrl)
+
+	// ResolveLabelIDs early-returns on all-empty input → no ListRepoLabels call;
+	// GetIssue/ReplaceIssueLabels must not be called.
+	reported := captureReported(t, out)
+
+	err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "bug", "   ", svc, out)
+	require.Error(t, err)
+	require.Error(t, reported())
+}
+
 func TestLabelCmd(t *testing.T) {
 	cmd := LabelCmd()
-
 	assert.Equal(t, "label", cmd.Name)
 	assert.Equal(t, "Manage labels on an issue", cmd.Usage)
 	assert.Equal(t, []string{"labels"}, cmd.Aliases)
-
-	// Verify flags
-	flags := cmd.Flags
-	assert.GreaterOrEqual(t, len(flags), 5) // repo, add, remove, set, from, to
+	assert.GreaterOrEqual(t, len(cmd.Flags), 5) // repo, add, remove, set, from, to
 }
 
-// Edge case tests
-func TestLabelEdgeCases(t *testing.T) {
-	t.Run("parseIndexes handles negative numbers", func(t *testing.T) {
-		_, err := parseIndexes([]string{"-1"})
-		assert.NoError(t, err)
-	})
-
-	t.Run("parseIndexes handles zero", func(t *testing.T) {
-		result, err := parseIndexes([]string{"0"})
-
-		assert.NoError(t, err)
-		assert.Equal(t, []int64{0}, result)
-	})
-
-	t.Run("filterLabel handles nil slice", func(t *testing.T) {
-		result := filterLabel(nil, "bug")
-		assert.Empty(t, result)
-	})
-
-	t.Run("filterLabelByName handles nil slice", func(t *testing.T) {
-		result := filterLabelByName(nil, "bug")
-		assert.Empty(t, result)
-	})
-
-	t.Run("containsLabel with mixed case labels", func(t *testing.T) {
-		labels := []string{"Bug", "Enhancement", "Ready-to-Merge"}
-
-		assert.True(t, containsLabel(labels, "bug"))
-		assert.True(t, containsLabel(labels, "ENHANCEMENT"))
-		assert.True(t, containsLabel(labels, "ready-to-merge"))
-	})
-}
-
-// Test error propagation
-func TestLabelErrorPropagation(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-	mockSvc := mocks.NewMockForgejoService(ctrl)
-	mockOutput := mocks.NewMockOutputService(ctrl)
-
-	t.Run("performSetLabels propagates ReplaceIssueLabels error", func(t *testing.T) {
-		mockSvc.EXPECT().
-			ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(nil, assert.AnError)
-
-		mockOutput.EXPECT().
-			PrintError(assert.AnError).
-			Return(nil)
-
-		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"bug"}, mockSvc, mockOutput)
-
-		assert.Error(t, err)
-	})
-
-	t.Run("performAtomicTransition propagates GetIssue error", func(t *testing.T) {
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(nil, assert.AnError)
-
-		mockOutput.EXPECT().
-			PrintError(assert.AnError).
-			Return(nil)
-
-		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "a", "b", mockSvc, mockOutput)
-
-		assert.Error(t, err)
-	})
-
-	t.Run("performBatchLabels propagates GetIssue error", func(t *testing.T) {
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(nil, assert.AnError)
-
-		mockOutput.EXPECT().
-			PrintError(assert.AnError).
-			Return(nil)
-
-		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "bug", "", mockSvc, mockOutput)
-
-		assert.Error(t, err)
-	})
-}
-
-// Test label name resolution edge cases
-func TestLabelResolutionEdgeCases(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-	mockSvc := mocks.NewMockForgejoService(ctrl)
-
-	t.Run("resolveLabelID with very large number", func(t *testing.T) {
-		id, err := resolveLabelID("owner", "repo", "9223372036854775807", mockSvc)
-
-		assert.NoError(t, err)
-		assert.Equal(t, int64(9223372036854775807), id)
-	})
-
-	t.Run("resolveLabelID with negative number (parsed as ID)", func(t *testing.T) {
-		// strconv.ParseInt parses negative numbers as valid int64
-		id, err := resolveLabelID("owner", "repo", "-1", mockSvc)
-
-		assert.NoError(t, err)
-		assert.Equal(t, int64(-1), id)
-	})
-
-	t.Run("resolveLabelID with zero", func(t *testing.T) {
-		id, err := resolveLabelID("owner", "repo", "0", mockSvc)
-
-		assert.NoError(t, err)
-		assert.Equal(t, int64(0), id)
-	})
-}
-
-// TestResolveLabelIDFromIssueOrRepo tests the new function that resolves labels
-// from the issue's current labels first (works for org labels too)
-func TestResolveLabelIDFromIssueOrRepo(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-	mockSvc := mocks.NewMockForgejoService(ctrl)
-
-	t.Run("resolves from issue labels (org label case)", func(t *testing.T) {
-		issueLabels := []*models.Label{
-			{ID: 100, Name: "ready-to-review"}, // This could be an org label
-			{ID: 101, Name: "bug"},
+// toInt64s pulls the []any from IssueLabelsOption.Labels back to []int64 for assertions.
+func toInt64s(vals []any) []int64 {
+	out := make([]int64, 0, len(vals))
+	for _, a := range vals {
+		if id, ok := a.(int64); ok {
+			out = append(out, id)
 		}
-
-		// Should find the label in issue labels - no API call needed
-		id, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "ready-to-review", issueLabels, mockSvc)
-
-		assert.NoError(t, err)
-		assert.Equal(t, int64(100), id)
-	})
-
-	t.Run("resolves from issue labels case insensitive", func(t *testing.T) {
-		issueLabels := []*models.Label{
-			{ID: 100, Name: "Ready-To-Review"},
-		}
-
-		id, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "ready-to-review", issueLabels, mockSvc)
-
-		assert.NoError(t, err)
-		assert.Equal(t, int64(100), id)
-	})
-
-	t.Run("falls back to repo labels when not in issue labels", func(t *testing.T) {
-		issueLabels := []*models.Label{
-			{ID: 100, Name: "bug"},
-		}
-
-		repoLabels := []*models.Label{
-			{ID: 200, Name: "enhancement"},
-		}
-
-		mockSvc.EXPECT().
-			ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(repoLabels, nil)
-
-		id, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "enhancement", issueLabels, mockSvc)
-
-		assert.NoError(t, err)
-		assert.Equal(t, int64(200), id)
-	})
-
-	t.Run("returns error when label not found anywhere", func(t *testing.T) {
-		issueLabels := []*models.Label{
-			{ID: 100, Name: "bug"},
-		}
-
-		repoLabels := []*models.Label{
-			{ID: 200, Name: "enhancement"},
-		}
-
-		mockSvc.EXPECT().
-			ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(repoLabels, nil)
-
-		_, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "nonexistent", issueLabels, mockSvc)
-
-		assert.Error(t, err)
-		assert.Contains(t, err.Error(), "not found")
-	})
-
-	t.Run("resolves numeric ID directly", func(t *testing.T) {
-		issueLabels := []*models.Label{}
-
-		id, err := resolveLabelIDFromIssueOrRepo("owner", "repo", "123", issueLabels, mockSvc)
-
-		assert.NoError(t, err)
-		assert.Equal(t, int64(123), id)
-	})
-}
-
-// TestLabelOpsDoNotSendUpdatedTimestamp guards #37: label operations must leave
-// IssueLabelsOption.Updated zero so the server stamps it. Sending time.Now() is
-// rejected by Forgejo as "unallowed update date" under even ~1s of clock skew.
-func TestLabelOpsDoNotSendUpdatedTimestamp(t *testing.T) {
-	assertUpdatedZero := func(t *testing.T, opts models.IssueLabelsOption) {
-		t.Helper()
-		assert.True(t, time.Time(opts.Updated).IsZero(), "IssueLabelsOption.Updated must be zero (server stamps it); see #37")
 	}
-
-	t.Run("performSetLabels leaves Updated zero", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
-		mockSvc := mocks.NewMockForgejoService(ctrl)
-		mockOutput := mocks.NewMockOutputService(ctrl)
-
-		mockSvc.EXPECT().
-			ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			DoAndReturn(func(_, _ string, _ int64, opts models.IssueLabelsOption) ([]*models.Label, error) {
-				assertUpdatedZero(t, opts)
-				return []*models.Label{{ID: 1, Name: "bug"}}, nil
-			})
-		mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
-
-		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"bug"}, mockSvc, mockOutput)
-		assert.NoError(t, err)
-	})
-
-	t.Run("performBatchLabels add leaves Updated zero", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
-		mockSvc := mocks.NewMockForgejoService(ctrl)
-		mockOutput := mocks.NewMockOutputService(ctrl)
-
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "bug"}}}, nil)
-		mockSvc.EXPECT().
-			AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			DoAndReturn(func(_, _ string, _ int64, opts models.IssueLabelsOption) ([]*models.Label, error) {
-				assertUpdatedZero(t, opts)
-				return []*models.Label{{ID: 1, Name: "bug"}, {ID: 2, Name: "enhancement"}}, nil
-			})
-		mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
-
-		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "enhancement", "", mockSvc, mockOutput)
-		assert.NoError(t, err)
-	})
-
-	t.Run("performAtomicTransition leaves Updated zero", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
-		mockSvc := mocks.NewMockForgejoService(ctrl)
-		mockOutput := mocks.NewMockOutputService(ctrl)
-
-		mockSvc.EXPECT().
-			GetIssue("owner", "repo", int64(42)).
-			Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "in-review"}}}, nil)
-		mockSvc.EXPECT().
-			ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			DoAndReturn(func(_, _ string, _ int64, opts models.IssueLabelsOption) ([]*models.Label, error) {
-				assertUpdatedZero(t, opts)
-				return []*models.Label{{ID: 2, Name: "ready-to-merge"}}, nil
-			})
-		mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
-
-		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "in-review", "ready-to-merge", mockSvc, mockOutput)
-		assert.NoError(t, err)
-	})
+	return out
 }

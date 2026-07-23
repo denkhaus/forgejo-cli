@@ -1,11 +1,13 @@
 package shared_test
 
 import (
+	"strings"
 	"testing"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 )
 
@@ -99,7 +101,7 @@ func TestResolveLabelIDs(t *testing.T) {
 
 		svc.EXPECT().
 			ListRepoLabels("owner", "repo", gomock.Any()).
-			Times(2).
+			Times(1).
 			Return([]*models.Label{
 				{ID: 9, Name: "bug"},
 				{ID: 7, Name: "enhancement"},
@@ -128,6 +130,25 @@ func TestResolveLabelIDs(t *testing.T) {
 		}
 	})
 
+	t.Run("reports ALL unknown names, not just the first (#69)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		svc.EXPECT().
+			ListRepoLabels("owner", "repo", gomock.Any()).
+			Return([]*models.Label{{ID: 9, Name: "bug"}}, nil)
+
+		_, err := shared.ResolveLabelIDs("owner", "repo", []string{"bug", "ghost", "phantom"}, svc)
+		if err == nil {
+			t.Fatal("expected error listing unknown labels, got nil")
+		}
+		// "bug" resolves; both "ghost" and "phantom" must appear in one message.
+		if !strings.Contains(err.Error(), "ghost") || !strings.Contains(err.Error(), "phantom") {
+			t.Errorf("expected error to list both unknown labels (ghost, phantom), got: %v", err)
+		}
+	})
+
 	t.Run("empty input returns empty slice", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
@@ -141,4 +162,63 @@ func TestResolveLabelIDs(t *testing.T) {
 			t.Errorf("expected empty slice, got: %v", ids)
 		}
 	})
+}
+
+// TestResolveLabelRefFromLabelsOrRepo covers the shared --remove resolver: a
+// numeric ref passes through; a name is matched against the resource's current
+// labels first (incl. org labels), then the repo's labels.
+func TestResolveLabelRefFromLabelsOrRepo(t *testing.T) {
+	t.Run("numeric ID passes through", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+		id, err := shared.ResolveLabelRefFromLabelsOrRepo("owner", "repo", "123", nil, svc)
+		assert.NoError(t, err)
+		assert.Equal(t, int64(123), id)
+	})
+	t.Run("resolves from current labels (org label case), no API call", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+		current := []*models.Label{{ID: 100, Name: "ready-to-review"}}
+		id, err := shared.ResolveLabelRefFromLabelsOrRepo("owner", "repo", "ready-to-review", current, svc)
+		assert.NoError(t, err)
+		assert.Equal(t, int64(100), id)
+	})
+	t.Run("resolves from current labels case insensitive", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+		current := []*models.Label{{ID: 100, Name: "Ready-To-Review"}}
+		id, err := shared.ResolveLabelRefFromLabelsOrRepo("owner", "repo", "ready-to-review", current, svc)
+		assert.NoError(t, err)
+		assert.Equal(t, int64(100), id)
+	})
+	t.Run("falls back to repo labels when not in current", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return([]*models.Label{{ID: 200, Name: "enhancement"}}, nil)
+		id, err := shared.ResolveLabelRefFromLabelsOrRepo("owner", "repo", "enhancement", []*models.Label{{ID: 100, Name: "bug"}}, svc)
+		assert.NoError(t, err)
+		assert.Equal(t, int64(200), id)
+	})
+	t.Run("errors when not found anywhere", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return([]*models.Label{{ID: 200, Name: "enhancement"}}, nil)
+		_, err := shared.ResolveLabelRefFromLabelsOrRepo("owner", "repo", "nonexistent", []*models.Label{{ID: 100, Name: "bug"}}, svc)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "not found")
+	})
+}
+
+// TestFilterNames covers the shared --remove name filter.
+func TestFilterNames(t *testing.T) {
+	labels := []string{"bug", "enhancement", "ready-to-merge"}
+	assert.Equal(t, []string{"enhancement", "ready-to-merge"}, shared.FilterNames(labels, "bug"))
+	assert.Equal(t, []string{"bug", "ready-to-merge"}, shared.FilterNames(labels, "ENHANCEMENT")) // case-insensitive
+	assert.Equal(t, []string{"bug", "enhancement", "ready-to-merge"}, shared.FilterNames(labels, "nonexistent"))
+	assert.Empty(t, shared.FilterNames(nil, "bug"))
 }
