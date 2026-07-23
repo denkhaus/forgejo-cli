@@ -377,6 +377,20 @@ func (mr *MockForgejoServiceMockRecorder) CreateRepoActionSecret(owner, repo, op
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateRepoActionSecret", reflect.TypeOf((*MockForgejoService)(nil).CreateRepoActionSecret), owner, repo, opts)
 }
 
+// CreateRepoActionVariable mocks base method.
+func (m *MockForgejoService) CreateRepoActionVariable(owner, repo, name string, opts models.CreateVariableOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateRepoActionVariable", owner, repo, name, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateRepoActionVariable indicates an expected call of CreateRepoActionVariable.
+func (mr *MockForgejoServiceMockRecorder) CreateRepoActionVariable(owner, repo, name, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateRepoActionVariable", reflect.TypeOf((*MockForgejoService)(nil).CreateRepoActionVariable), owner, repo, name, opts)
+}
+
 // CreateRepoLabel mocks base method.
 func (m *MockForgejoService) CreateRepoLabel(owner, repo string, opts forgejo.CreateLabelOption) (*models.Label, error) {
 	m.ctrl.T.Helper()
@@ -629,6 +643,20 @@ func (m *MockForgejoService) DeleteRepoActionSecret(owner, repo, name string) er
 func (mr *MockForgejoServiceMockRecorder) DeleteRepoActionSecret(owner, repo, name any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepoActionSecret", reflect.TypeOf((*MockForgejoService)(nil).DeleteRepoActionSecret), owner, repo, name)
+}
+
+// DeleteRepoActionVariable mocks base method.
+func (m *MockForgejoService) DeleteRepoActionVariable(owner, repo, name string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteRepoActionVariable", owner, repo, name)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteRepoActionVariable indicates an expected call of DeleteRepoActionVariable.
+func (mr *MockForgejoServiceMockRecorder) DeleteRepoActionVariable(owner, repo, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteRepoActionVariable", reflect.TypeOf((*MockForgejoService)(nil).DeleteRepoActionVariable), owner, repo, name)
 }
 
 // DeleteRepoLabel mocks base method.
@@ -1069,6 +1097,21 @@ func (m *MockForgejoService) GetRepo(owner, repo string) (*models.Repository, er
 func (mr *MockForgejoServiceMockRecorder) GetRepo(owner, repo any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepo", reflect.TypeOf((*MockForgejoService)(nil).GetRepo), owner, repo)
+}
+
+// GetRepoActionVariable mocks base method.
+func (m *MockForgejoService) GetRepoActionVariable(owner, repo, name string) (*models.ActionVariable, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetRepoActionVariable", owner, repo, name)
+	ret0, _ := ret[0].(*models.ActionVariable)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetRepoActionVariable indicates an expected call of GetRepoActionVariable.
+func (mr *MockForgejoServiceMockRecorder) GetRepoActionVariable(owner, repo, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetRepoActionVariable", reflect.TypeOf((*MockForgejoService)(nil).GetRepoActionVariable), owner, repo, name)
 }
 
 // GetRepoLabel mocks base method.
@@ -1596,6 +1639,21 @@ func (mr *MockForgejoServiceMockRecorder) ListRepoActionSecrets(owner, repo, opt
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRepoActionSecrets", reflect.TypeOf((*MockForgejoService)(nil).ListRepoActionSecrets), owner, repo, opts)
 }
 
+// ListRepoActionVariables mocks base method.
+func (m *MockForgejoService) ListRepoActionVariables(owner, repo string, opts forgejo.ListRepoActionVariablesOption) ([]*models.ActionVariable, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListRepoActionVariables", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.ActionVariable)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListRepoActionVariables indicates an expected call of ListRepoActionVariables.
+func (mr *MockForgejoServiceMockRecorder) ListRepoActionVariables(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListRepoActionVariables", reflect.TypeOf((*MockForgejoService)(nil).ListRepoActionVariables), owner, repo, opts)
+}
+
 // ListRepoLabels mocks base method.
 func (m *MockForgejoService) ListRepoLabels(owner, repo string, opts forgejo.ListLabelsOptions) ([]*models.Label, error) {
 	m.ctrl.T.Helper()
@@ -2062,6 +2120,34 @@ func (m *MockForgejoService) UpdateRelease(owner, repo string, id int64, opts fo
 func (mr *MockForgejoServiceMockRecorder) UpdateRelease(owner, repo, id, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateRelease", reflect.TypeOf((*MockForgejoService)(nil).UpdateRelease), owner, repo, id, opts)
+}
+
+// UpdateRepoActionSecret mocks base method.
+func (m *MockForgejoService) UpdateRepoActionSecret(owner, repo, name string, opts forgejo.UpdateRepoActionSecretOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateRepoActionSecret", owner, repo, name, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateRepoActionSecret indicates an expected call of UpdateRepoActionSecret.
+func (mr *MockForgejoServiceMockRecorder) UpdateRepoActionSecret(owner, repo, name, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateRepoActionSecret", reflect.TypeOf((*MockForgejoService)(nil).UpdateRepoActionSecret), owner, repo, name, opts)
+}
+
+// UpdateRepoActionVariable mocks base method.
+func (m *MockForgejoService) UpdateRepoActionVariable(owner, repo, name string, opts models.UpdateVariableOption) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateRepoActionVariable", owner, repo, name, opts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UpdateRepoActionVariable indicates an expected call of UpdateRepoActionVariable.
+func (mr *MockForgejoServiceMockRecorder) UpdateRepoActionVariable(owner, repo, name, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateRepoActionVariable", reflect.TypeOf((*MockForgejoService)(nil).UpdateRepoActionVariable), owner, repo, name, opts)
 }
 
 // UpdateRepoLabel mocks base method.

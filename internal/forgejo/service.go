@@ -593,6 +593,38 @@ func (p *forgejoImpl) DeleteRepoActionSecret(owner, repo, name string) error {
 	return err
 }
 
+func (p *forgejoImpl) UpdateRepoActionSecret(owner, repo, name string, opts forgejo_sdk.UpdateRepoActionSecretOption) error {
+	_, err := p.client.UpdateRepoActionSecret(owner, repo, name, opts)
+	return err
+}
+
+// Actions (repo variables)
+
+func (p *forgejoImpl) ListRepoActionVariables(owner, repo string, opts forgejo_sdk.ListRepoActionVariablesOption) ([]*models.ActionVariable, error) {
+	variables, _, err := p.client.ListRepoActionVariables(owner, repo, opts)
+	return variables, err
+}
+
+func (p *forgejoImpl) GetRepoActionVariable(owner, repo, name string) (*models.ActionVariable, error) {
+	variable, _, err := p.client.GetRepoActionVariable(owner, repo, name)
+	return variable, err
+}
+
+func (p *forgejoImpl) CreateRepoActionVariable(owner, repo, name string, opts models.CreateVariableOption) error {
+	_, err := p.client.CreateRepoActionVariable(owner, repo, name, opts)
+	return err
+}
+
+func (p *forgejoImpl) UpdateRepoActionVariable(owner, repo, name string, opts models.UpdateVariableOption) error {
+	_, err := p.client.UpdateRepoActionVariable(owner, repo, name, opts)
+	return err
+}
+
+func (p *forgejoImpl) DeleteRepoActionVariable(owner, repo, name string) error {
+	_, err := p.client.DeleteRepoActionVariable(owner, repo, name)
+	return err
+}
+
 // Actions (runs)
 
 func (p *forgejoImpl) ListActionRuns(owner, repo string, opts forgejo_sdk.ListActionRunsOption) ([]*models.ActionRun, error) {

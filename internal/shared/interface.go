@@ -167,7 +167,15 @@ type ForgejoService interface {
 	// Actions (repo secrets)
 	ListRepoActionSecrets(owner, repo string, opts forgejo_sdk.ListRepoActionSecretOption) ([]*models.Secret, error)
 	CreateRepoActionSecret(owner, repo string, opts forgejo_sdk.CreateSecretOption) error
+	UpdateRepoActionSecret(owner, repo, name string, opts forgejo_sdk.UpdateRepoActionSecretOption) error
 	DeleteRepoActionSecret(owner, repo, name string) error
+
+	// Actions (repo variables)
+	ListRepoActionVariables(owner, repo string, opts forgejo_sdk.ListRepoActionVariablesOption) ([]*models.ActionVariable, error)
+	GetRepoActionVariable(owner, repo, name string) (*models.ActionVariable, error)
+	CreateRepoActionVariable(owner, repo, name string, opts models.CreateVariableOption) error
+	UpdateRepoActionVariable(owner, repo, name string, opts models.UpdateVariableOption) error
+	DeleteRepoActionVariable(owner, repo, name string) error
 
 	// Actions (runs)
 	ListActionRuns(owner, repo string, opts forgejo_sdk.ListActionRunsOption) ([]*models.ActionRun, error)

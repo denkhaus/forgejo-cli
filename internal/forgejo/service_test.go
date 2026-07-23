@@ -2364,6 +2364,103 @@ func TestForgejoImpl_DeleteRepoActionSecret(t *testing.T) {
 	}
 }
 
+func TestForgejoImpl_UpdateRepoActionSecret(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	err := impl.UpdateRepoActionSecret("owner", "repo", "OLD_SECRET", forgejo_sdk.UpdateRepoActionSecretOption{
+		Name:  "OLD_SECRET",
+		Value: "newvalue",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+// Actions/variables tests
+
+func TestForgejoImpl_ListRepoActionVariables(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`[{"name":"VAR1","data":"v1"},{"name":"VAR2","data":"v2"}]`))
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	variables, err := impl.ListRepoActionVariables("owner", "repo", forgejo_sdk.ListRepoActionVariablesOption{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(variables) != 2 {
+		t.Fatalf("expected 2 variables, got %d", len(variables))
+	}
+}
+
+func TestForgejoImpl_GetRepoActionVariable(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"name":"VAR1","data":"v1"}`))
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	variable, err := impl.GetRepoActionVariable("owner", "repo", "VAR1")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if variable.Name != "VAR1" {
+		t.Fatalf("expected name VAR1, got %s", variable.Name)
+	}
+}
+
+func TestForgejoImpl_CreateRepoActionVariable(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusCreated)
+	})
+	defer server.Close()
+
+	value := "varvalue"
+	impl := newTestImpl(client)
+	err := impl.CreateRepoActionVariable("owner", "repo", "NEW_VAR", models.CreateVariableOption{
+		Value: &value,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestForgejoImpl_UpdateRepoActionVariable(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	defer server.Close()
+
+	value := "newvalue"
+	impl := newTestImpl(client)
+	err := impl.UpdateRepoActionVariable("owner", "repo", "EXISTING_VAR", models.UpdateVariableOption{
+		Value: &value,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestForgejoImpl_DeleteRepoActionVariable(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	err := impl.DeleteRepoActionVariable("owner", "repo", "OLD_VAR")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
 // Actions/runs tests
 
 func TestForgejoImpl_ListActionRuns(t *testing.T) {

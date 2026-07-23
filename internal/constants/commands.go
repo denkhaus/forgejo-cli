@@ -65,6 +65,7 @@ const (
 	SecretDelete      = "secret-delete"
 	SecretList        = "secret-list"
 	SecretSet         = "secret-set"
+	SecretUpdate      = "secret-update"
 	Set               = "set"
 	Show              = "show"
 	Status            = "status"
@@ -82,6 +83,7 @@ const (
 	VariableGet       = "variable-get"
 	VariableList      = "variable-list"
 	VariableSet       = "variable-set"
+	VariableUpdate    = "variable-update"
 	Version           = "version"
 	Wiki              = "wiki"
 )

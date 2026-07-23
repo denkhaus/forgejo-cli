@@ -21,7 +21,13 @@ func Command() *cli.Command {
 		Commands: []*cli.Command{
 			secretListCmd(),
 			secretSetCmd(),
+			secretUpdateCmd(),
 			secretDeleteCmd(),
+			variableListCmd(),
+			variableGetCmd(),
+			variableSetCmd(),
+			variableUpdateCmd(),
+			variableDeleteCmd(),
 			runsCmd(),
 			runnersCmd(),
 			dispatchCmd(),
@@ -37,6 +43,7 @@ func secretListCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			shared.OutputFlag,
+			shared.FieldsFlag,
 			shared.ColorFlag,
 		},
 		Action: secretListAction,
@@ -50,7 +57,7 @@ func secretSetCmd() *cli.Command {
 		ArgsUsage: "<name>",
 		Flags: []cli.Flag{
 			shared.RepoFlag,
-			&cli.StringFlag{Name: "data", Usage: "Secret value", Required: true},
+			shared.DataFlag,
 		},
 		Action: secretSetAction,
 	}
@@ -64,6 +71,19 @@ func secretDeleteCmd() *cli.Command {
 		ArgsUsage: "<name>",
 		Flags:     []cli.Flag{shared.RepoFlag},
 		Action:    secretDeleteAction,
+	}
+}
+
+func secretUpdateCmd() *cli.Command {
+	return &cli.Command{
+		Name:      constants.SecretUpdate,
+		Usage:     "Update a repository action secret (fails if it does not exist)",
+		ArgsUsage: "<name>",
+		Flags: []cli.Flag{
+			shared.RepoFlag,
+			shared.DataFlag,
+		},
+		Action: secretUpdateAction,
 	}
 }
 
@@ -148,4 +168,34 @@ func doDeleteActionSecret(out output.OutputService, svc shared.ForgejoService, o
 		return err
 	}
 	return out.PrintSuccess(fmt.Sprintf("Deleted action secret %s", name))
+}
+
+func secretUpdateAction(ctx context.Context, cmd *cli.Command) error {
+	cmdCtx, err := shared.ParseCommandContext(cmd, false)
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+	if cmd.NArg() == 0 {
+		return cli.Exit("secret name is required", 1)
+	}
+
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	if err := doUpdateActionSecret(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), cmd.String("data")); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doUpdateActionSecret updates an action secret. Extracted for testing.
+func doUpdateActionSecret(out output.OutputService, svc shared.ForgejoService, owner, repo, name, data string) error {
+	if err := svc.UpdateRepoActionSecret(owner, repo, name, forgejo_sdk.UpdateRepoActionSecretOption{
+		Name:  name,
+		Value: data,
+	}); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Updated action secret %s", name))
 }

@@ -13,7 +13,7 @@ import (
 func TestActionsCommand(t *testing.T) {
 	cmd := Command()
 	require.Equal(t, "actions", cmd.Name)
-	require.Len(t, cmd.Commands, 6)
+	require.Len(t, cmd.Commands, 12)
 
 	names := map[string]bool{}
 	for _, sub := range cmd.Commands {
@@ -21,7 +21,13 @@ func TestActionsCommand(t *testing.T) {
 	}
 	require.True(t, names["secret-list"])
 	require.True(t, names["secret-set"])
+	require.True(t, names["secret-update"])
 	require.True(t, names["secret-delete"])
+	require.True(t, names["variable-list"])
+	require.True(t, names["variable-get"])
+	require.True(t, names["variable-set"])
+	require.True(t, names["variable-update"])
+	require.True(t, names["variable-delete"])
 	require.True(t, names["runs"])
 	require.True(t, names["runners"])
 	require.True(t, names["dispatch"])
@@ -162,6 +168,54 @@ func TestDoDeleteActionSecret(t *testing.T) {
 			}
 
 			err := doDeleteActionSecret(mockOut, mockSvc, "owner", "repo", "secret-name")
+			if tt.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestDoUpdateActionSecret(t *testing.T) {
+	tests := []struct {
+		name      string
+		setupMock func(*mocks.MockForgejoService)
+		wantErr   bool
+	}{
+		{
+			name: "successfully updates secret",
+			setupMock: func(m *mocks.MockForgejoService) {
+				m.EXPECT().UpdateRepoActionSecret("owner", "repo", "secret-name", gomock.Any()).Return(nil)
+			},
+			wantErr: false,
+		},
+		{
+			name: "returns error on service failure",
+			setupMock: func(m *mocks.MockForgejoService) {
+				m.EXPECT().UpdateRepoActionSecret("owner", "repo", "secret-name", gomock.Any()).Return(errors.New("update failed"))
+			},
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			mockSvc := mocks.NewMockForgejoService(ctrl)
+			mockOut := mocks.NewMockOutputService(ctrl)
+
+			tt.setupMock(mockSvc)
+
+			if !tt.wantErr {
+				mockOut.EXPECT().PrintSuccess(gomock.Any()).Return(nil)
+			} else {
+				mockOut.EXPECT().PrintError(gomock.Any()).Return(nil)
+			}
+
+			err := doUpdateActionSecret(mockOut, mockSvc, "owner", "repo", "secret-name", "secret-value")
 			if tt.wantErr {
 				require.Error(t, err)
 			} else {

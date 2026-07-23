@@ -105,6 +105,13 @@ var ColorFlag = &cli.StringFlag{
 	Value: "auto",
 }
 
+// DataFlag is the value to set for a secret or variable (write commands).
+var DataFlag = &cli.StringFlag{
+	Name:     "data",
+	Usage:    "Value to set",
+	Required: true,
+}
+
 // LimitFlag returns the standard --limit flag with the given default value.
 func LimitFlag(def int) *cli.IntFlag {
 	return &cli.IntFlag{
