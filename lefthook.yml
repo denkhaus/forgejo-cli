@@ -11,6 +11,8 @@ pre-commit:
     fast-gate:
       glob: "*.go"          # skip the gate entirely when no Go files are staged
       run: just check-fast  # go vet + non-mutating gofmt check (never rewrites files)
+    secrets:
+      run: just leaks-staged  # betterleaks git --staged --validation=false --redact --verbose --no-banner (no network)
 
 pre-push:
   commands:
