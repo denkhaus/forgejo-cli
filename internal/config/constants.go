@@ -4,6 +4,8 @@ package config
 // These are unexported to avoid leaking implementation details outside the package.
 
 const (
-	// Text is the default output format name.
-	Text = "text"
+	// DefaultOutputFormat is the default output format when OUTPUT_FORMAT is unset.
+	// "json" matches the output package's FormatJSON — the effective default the
+	// output service renders (ADR 0008).
+	DefaultOutputFormat = "json"
 )

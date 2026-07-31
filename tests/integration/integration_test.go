@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -56,6 +57,23 @@ func TestLoginCommand(t *testing.T) {
 		output, err := cli.RunWithEnv(ctx, env, "login", "--url", forgejoURL, "--token", forgejoToken)
 		require.NoError(t, err, "Login should succeed with valid credentials")
 		require.Contains(t, output, "success", "Output should indicate success")
+	})
+
+	// Hard fact for the urfave/cli v3 root-flag question: --config is honored in
+	// either position and routes login to the override path (ADR 0008).
+	t.Run("login honors --config before subcommand", func(t *testing.T) {
+		cfg := filepath.Join(t.TempDir(), "before.yaml")
+		env := map[string]string{"FORGEJO_URL": forgejoURL, "FORGEJO_TOKEN": forgejoToken}
+		_, err := cli.RunWithEnv(ctx, env, "--config", cfg, "login", "--url", forgejoURL, "--token", forgejoToken)
+		require.NoError(t, err)
+		require.FileExists(t, cfg, "--config before subcommand must route login to the override")
+	})
+	t.Run("login honors --config after subcommand", func(t *testing.T) {
+		cfg := filepath.Join(t.TempDir(), "after.yaml")
+		env := map[string]string{"FORGEJO_URL": forgejoURL, "FORGEJO_TOKEN": forgejoToken}
+		_, err := cli.RunWithEnv(ctx, env, "login", "--config", cfg, "--url", forgejoURL, "--token", forgejoToken)
+		require.NoError(t, err)
+		require.FileExists(t, cfg, "--config after subcommand must route login to the override")
 	})
 
 	t.Run("logout_cleanup", func(t *testing.T) {

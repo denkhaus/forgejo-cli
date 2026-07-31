@@ -89,3 +89,25 @@ func provideServiceWithConfigPath(injector do.Injector) (AuthService, error) {
 	}
 	return &authImpl{configPath: configPath}, nil
 }
+
+func TestProvideServiceUsesDIConfigPath(t *testing.T) {
+	// auth.ProvideService (the real entry, not the test helper) must resolve the
+	// config path via config.ResolveConfigPath so login/logout honor the DI
+	// override (--config / FORGEJO_CONFIG registered by the bootstrap) — ADR 0008.
+	injector := do.New()
+	customPath := filepath.Join(t.TempDir(), "auth-config.yaml")
+	do.ProvideValue(injector, customPath)
+	do.Provide(injector, ProvideService)
+
+	svc, err := do.Invoke[AuthService](injector)
+	if err != nil {
+		t.Fatalf("ProvideService() error = %v", err)
+	}
+	impl, ok := svc.(*authImpl)
+	if !ok {
+		t.Fatalf("expected *authImpl, got %T", svc)
+	}
+	if impl.configPath != customPath {
+		t.Errorf("configPath = %v, want override %v", impl.configPath, customPath)
+	}
+}

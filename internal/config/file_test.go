@@ -112,34 +112,20 @@ func TestSaveFileConfig(t *testing.T) {
 }
 
 func TestGetConfigPath(t *testing.T) {
-	t.Run("FORGEJO_CONFIG override wins", func(t *testing.T) {
-		want := filepath.Join(t.TempDir(), "alt-config.yaml")
-		t.Setenv("FORGEJO_CONFIG", want)
-
-		got, err := getConfigPath()
-		if err != nil {
-			t.Fatalf("getConfigPath() error = %v", err)
-		}
-		if got != want {
-			t.Errorf("getConfigPath() = %v, want override %v", got, want)
-		}
-	})
-
-	t.Run("default path when FORGEJO_CONFIG unset", func(t *testing.T) {
-		t.Setenv("FORGEJO_CONFIG", "") // ensure the override is not set
-
-		path, err := getConfigPath()
-		if err != nil {
-			t.Fatalf("getConfigPath() error = %v", err)
-		}
-		if path == "" {
-			t.Error("getConfigPath() returned empty path")
-		}
-		if !filepath.IsAbs(path) {
-			t.Errorf("getConfigPath() should return absolute path, got %v", path)
-		}
-		if !strings.HasSuffix(path, filepath.Join("forgejo-cli", "config.yaml")) {
-			t.Errorf("getConfigPath() default path = %v, want suffix forgejo-cli/config.yaml", path)
-		}
-	})
+	// getConfigPath no longer reads FORGEJO_CONFIG directly — the override arrives
+	// via DI (ResolveConfigPath; see TestProvideServiceUsesDIConfigPath). Here we
+	// only assert the default UserConfigDir path (ADR 0008).
+	path, err := getConfigPath()
+	if err != nil {
+		t.Fatalf("getConfigPath() error = %v", err)
+	}
+	if path == "" {
+		t.Error("getConfigPath() returned empty path")
+	}
+	if !filepath.IsAbs(path) {
+		t.Errorf("getConfigPath() should return absolute path, got %v", path)
+	}
+	if !strings.HasSuffix(path, filepath.Join("forgejo-cli", "config.yaml")) {
+		t.Errorf("getConfigPath() default path = %v, want suffix forgejo-cli/config.yaml", path)
+	}
 }

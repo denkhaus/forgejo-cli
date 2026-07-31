@@ -25,6 +25,7 @@ import (
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/hint"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"github.com/samber/do/v2"
 	"github.com/urfave/cli/v3"
 )
 
@@ -55,6 +56,11 @@ func Execute() error {
 					return nil
 				},
 			},
+			&cli.StringFlag{
+				Name:    "config",
+				Usage:   "Path to the config file (overrides the default; also $FORGEJO_CONFIG)",
+				Sources: cli.EnvVars("FORGEJO_CONFIG"),
+			},
 		},
 		Commands: []*cli.Command{
 			auth.LoginCmd(),
@@ -75,9 +81,15 @@ func Execute() error {
 			branch.Command(),
 			VersionCmd(),
 		},
-		Before: func(ctx context.Context, _ *cli.Command) (context.Context, error) {
-			// Initialize DI container
-			_ = di.GetOrCreateInjector(ctx)
+		Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
+			// Initialize DI container.
+			injector := di.GetOrCreateInjector(ctx)
+			// --config / FORGEJO_CONFIG: register the config-file path override so
+			// ConfigService loads (and login/logout writes) the requested file
+			// instead of the global default (ADR 0008; no os.Getenv in config).
+			if configPath := cmd.String("config"); configPath != "" {
+				do.ProvideValue(injector, configPath)
+			}
 			return ctx, nil
 		},
 		After: func(_ context.Context, _ *cli.Command) error {

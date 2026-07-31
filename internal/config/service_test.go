@@ -39,7 +39,7 @@ func TestProvideService(t *testing.T) {
 			configPath: nonexistentConfig,
 			wantURL:    "https://forgejo.example.com",
 			wantToken:  "test-token",
-			wantFormat: "text",
+			wantFormat: "json",
 			wantHints:  true,
 			wantErr:    false,
 		},
@@ -63,7 +63,7 @@ func TestProvideService(t *testing.T) {
 			configPath: nonexistentConfig,
 			wantURL:    "https://forgejo.example.com",
 			wantToken:  "test-token",
-			wantFormat: "text",
+			wantFormat: "json",
 			wantHints:  false,
 			wantErr:    false,
 		},
@@ -253,5 +253,33 @@ func TestMissingBothSources(t *testing.T) {
 	}
 	if !errors.Is(err, ErrNoConfig) {
 		t.Errorf("expected ErrNoConfig, got: %v", err)
+	}
+}
+
+func TestProvideServiceUsesDIConfigPath(t *testing.T) {
+	// ProvideService (the exported production entry) must pass the injector through
+	// so the bootstrap's config-path override (do.ProvideValue, sourced from the
+	// --config flag / FORGEJO_CONFIG env) is honored (ADR 0008).
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+	content := `url: https://di.example.com
+token: di-token
+`
+	if err := os.WriteFile(configPath, []byte(content), 0600); err != nil {
+		t.Fatalf("failed to write test config: %v", err)
+	}
+	t.Setenv("FORGEJO_URL", "")
+	t.Setenv("FORGEJO_TOKEN", "")
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, ProvideService) // exported entry — must thread the injector
+
+	cfg, err := do.Invoke[ConfigService](injector)
+	if err != nil {
+		t.Fatalf("ProvideService() error = %v", err)
+	}
+	if got := cfg.GetForgejoURL(); got != "https://di.example.com" {
+		t.Errorf("GetForgejoURL() = %v, want the DI-overridden path's url", got)
 	}
 }

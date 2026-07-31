@@ -43,27 +43,36 @@ type configImpl struct {
 // Ensure configImpl implements ConfigService at compile time
 var _ ConfigService = (*configImpl)(nil)
 
-// ProvideService creates and returns a ConfigService instance.
-func ProvideService(_ do.Injector) (ConfigService, error) {
-	return provideServiceWithPath(nil)
+// ProvideService creates and returns a ConfigService instance. The injector is
+// passed through so provideServiceWithPath can pick up a config-path override
+// registered by the bootstrap (the --config flag / FORGEJO_CONFIG env) — ADR 0008.
+func ProvideService(injector do.Injector) (ConfigService, error) {
+	return provideServiceWithPath(injector)
 }
 
-// provideServiceWithPath creates a ConfigService with a custom config path (for testing).
+// ResolveConfigPath returns the config-file path, honoring a DI-registered override
+// (the --config flag / FORGEJO_CONFIG env, provided by the bootstrap) before
+// falling back to the default UserConfigDir location. Shared by ConfigService
+// (reads) and auth (login/logout writes) so both target the same file (ADR 0008).
+func ResolveConfigPath(injector do.Injector) (string, error) {
+	if injector != nil {
+		if customPath, err := do.Invoke[string](injector); err == nil && customPath != "" {
+			return customPath, nil
+		}
+	}
+	return getConfigPath()
+}
+
+// provideServiceWithPath creates a ConfigService, resolving its config path via
+// ResolveConfigPath (DI override else default).
 func provideServiceWithPath(injector do.Injector) (ConfigService, error) {
 	cfg := &configImpl{
 		file: &fileConfig{},
 	}
 
-	configPath, err := getConfigPath()
+	configPath, err := ResolveConfigPath(injector)
 	if err != nil {
 		return nil, fmt.Errorf("getting config path: %w", err)
-	}
-
-	// Check if a custom path was provided via DI
-	if injector != nil {
-		if customPath, err := do.Invoke[string](injector); err == nil && customPath != "" {
-			configPath = customPath
-		}
 	}
 
 	// 1. Load file config (if exists)
@@ -107,7 +116,7 @@ func (p *configImpl) GetForgejoToken() string {
 // GetOutputFormat returns the default output format.
 func (p *configImpl) GetOutputFormat() string {
 	if p.env.Output.Format == "" {
-		return Text
+		return DefaultOutputFormat
 	}
 	return p.env.Output.Format
 }

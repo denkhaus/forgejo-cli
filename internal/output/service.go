@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/config"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/olekukonko/tablewriter"
 	"github.com/samber/do/v2"
@@ -120,17 +121,30 @@ type outputImpl struct {
 // Ensure outputImpl implements OutputService at compile time
 var _ OutputService = (*outputImpl)(nil)
 
-// ProvideService creates and returns an OutputService instance.
-// The default format can be overridden via the OUTPUT_FORMAT environment variable.
-func ProvideService(_ do.Injector) (OutputService, error) {
-	return &outputImpl{format: defaultFormat(), colorMode: FieldAuto}, nil
+// ProvideService creates and returns an OutputService instance. The default format
+// is sourced from ConfigService (OUTPUT_FORMAT via envconfig) when one is
+// registered, else it falls back to JSON — no os.Getenv here (guide.golang.config.md,
+// ADR 0008). The format default is optional, so a missing ConfigService is a safe
+// fallback, not an error (unlike the creds service). Consequence: on the login/logout
+// path ConfigService cannot construct (no creds yet), so OUTPUT_FORMAT is ignored
+// there and those commands render JSON.
+func ProvideService(injector do.Injector) (OutputService, error) {
+	format := FormatJSON
+	if injector != nil {
+		if cfgSvc, err := do.Invoke[config.ConfigService](injector); err == nil {
+			format = resolveFormat(cfgSvc.GetOutputFormat())
+		}
+	}
+	return &outputImpl{format: format, colorMode: FieldAuto}, nil
 }
 
-// defaultFormat resolves the initial output format from the OUTPUT_FORMAT env var.
-func defaultFormat() Format {
-	switch Format(os.Getenv("OUTPUT_FORMAT")) {
-	case FormatTable, FormatPlain, FormatCSV, FormatMarkdown, FormatYAML, FormatMinimal:
-		return Format(os.Getenv("OUTPUT_FORMAT"))
+// resolveFormat maps the configured output format to a valid Format, defaulting to
+// JSON when unset or invalid. The value is sourced from ConfigService (which reads
+// OUTPUT_FORMAT via envconfig) — no os.Getenv here (guide.golang.config.md).
+func resolveFormat(s string) Format {
+	switch Format(s) {
+	case FormatJSON, FormatTable, FormatPlain, FormatCSV, FormatMarkdown, FormatYAML, FormatMinimal:
+		return Format(s)
 	default:
 		return FormatJSON
 	}

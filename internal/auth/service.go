@@ -27,9 +27,11 @@ type authImpl struct {
 // Ensure authImpl implements AuthService at compile time
 var _ AuthService = (*authImpl)(nil)
 
-// ProvideService creates and returns an AuthService instance.
-func ProvideService(_ do.Injector) (AuthService, error) {
-	configPath, err := config.GetConfigPath()
+// ProvideService creates and returns an AuthService instance. The config path is
+// resolved via config.ResolveConfigPath so login/logout honor the --config flag /
+// FORGEJO_CONFIG env override (same path ConfigService reads) — ADR 0008.
+func ProvideService(injector do.Injector) (AuthService, error) {
+	configPath, err := config.ResolveConfigPath(injector)
 	if err != nil {
 		return nil, fmt.Errorf("getting config path: %w", err)
 	}

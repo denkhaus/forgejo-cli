@@ -20,18 +20,13 @@ type fileConfig struct {
 	Token string `yaml:"token"`
 }
 
-// GetConfigPath returns the path to the config file.
-func GetConfigPath() (string, error) {
-	return getConfigPath()
-}
-
-// getConfigPath returns the path to the config file. The FORGEJO_CONFIG env var,
-// if set, overrides the default UserConfigDir location — used by CI, automation,
-// multi-profile setups, and the integration tests to isolate login/logout (#40).
+// getConfigPath returns the path to the config file. A path override is supplied
+// out-of-band via DI (see ResolveConfigPath): the bootstrap resolves the
+// --config flag / FORGEJO_CONFIG env (urfave/cli ValueSources) and registers it
+// before ConfigService is constructed. getConfigPath itself must not read the env
+// directly — guide.golang.config.md forbids os.Getenv in production (#40/#95,
+// ADR 0008).
 func getConfigPath() (string, error) {
-	if override := os.Getenv("FORGEJO_CONFIG"); override != "" {
-		return override, nil
-	}
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("getting user config dir: %w", err)
