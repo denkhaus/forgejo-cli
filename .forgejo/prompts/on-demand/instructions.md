@@ -23,6 +23,11 @@ REST API only — no GraphQL). Follow this repo's conventions:
   `internal/shared`.
 - **Tests are named after their source file** (`foo.go` → `foo_test.go`),
   preferably table-driven.
+- **No `os.Getenv` in production** (`docs/adr/0008-config-env-handling.md`): all
+  env vars flow through the config package (`envconfig` / `ConfigService`) or
+  `urfave/cli` flags with `Sources: cli.EnvVars(...)`. Flag `os.Getenv` /
+  `os.LookupEnv` in non-test code; the only sanctioned exception is the `tests/`
+  directory.
 - Mind error wrapping, `context.Context` propagation, and nil handling.
 
 Posture:
