@@ -143,3 +143,9 @@ review-show pr:
 # Readiness = a comment (id > base) whose body exceeds REVIEW_MINLEN bytes; prints the review (exit 0) or times out (exit 1).
 review-wait pr base="" run="":
     @nu scripts/review_wait.nu '{{pr}}' '{{base}}' '{{run}}'
+
+# Wait for the CI pipeline (ci.yml) on a PR to finish — exit 0 on success, 1 on failure/timeout.
+# Finds the latest ci.yml run on the PR and waits for a terminal status (no baseline/race).
+# Optional env: CI_POLL=20 (seconds), CI_TIMEOUT=900 (max wait).
+ci-wait pr:
+    @nu scripts/ci_wait.nu '{{pr}}'

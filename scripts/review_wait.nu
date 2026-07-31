@@ -72,6 +72,13 @@ def main [
 
     let baseline = if $base_i == 0 {
         let now = (newest-comment $pr_i)
+        # Race fix: if the newest comment at start is ALREADY a filled review,
+        # report it immediately (the review-agent posted before we started waiting).
+        if $now.id > 0 and $now.len >= $minlen {
+            print --stderr $"review already present: PR #($pr_i) comment id=($now.id) len=($now.len)"
+            print $now.body
+            exit 0
+        }
         print --stderr $"watching PR #($pr_i) — waiting for the next comment after id=($now.id)"
         $now.id
     } else {
