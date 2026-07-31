@@ -1,0 +1,1 @@
+{"type":"reference","name":"Actions CLI dogfooding gaps","description":"Known gaps in the forgejo-cli actions commands (dogfooded): no run logs (upstream-blocked by the Forgejo API) and no rerun. Done: workflow dispatch (#50 / PR #78) and runs view (#77).","tags":["actions","features"],"classification":"observational","recorded_at":"2026-07-31T07:29:52.150Z","id":"mx-b6ab1b"}
