@@ -289,6 +289,33 @@ func TestPerformBatchLabels_Validation(t *testing.T) {
 	})
 }
 
+// TestPerformBatchLabels_MultiIndex guards #89: an unknown --remove ref on one
+// issue aborts the WHOLE batch with zero mutations on every issue (no partial
+// state). Both issues are fetched during the resolve phase, but no label is
+// added or removed on either.
+func TestPerformBatchLabels_MultiIndex(t *testing.T) {
+	t.Run("unknown remove on 2nd issue aborts with zero mutations on all (#89)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		// "ghost" is not a repo label and not on either issue.
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return(lbls(lbl(1, "bug")), nil).AnyTimes()
+		// Both issues are fetched during the resolve phase...
+		svc.EXPECT().GetIssue("owner", "repo", int64(41)).Return(&models.Issue{Labels: lbls(lbl(1, "bug"))}, nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).Return(&models.Issue{Labels: lbls(lbl(1, "bug"))}, nil)
+		// ...but AddIssueLabels / RemoveIssueLabel are intentionally NOT expected:
+		// gomock fails if either is called (proves no partial state).
+		reported := captureReported(t, out)
+
+		err := performBatchLabels(nil, []int64{41, 42}, "owner", "repo", "", "ghost", svc, out)
+		require.Error(t, err)
+		require.Error(t, reported())
+		assert.Contains(t, reported().Error(), "ghost")
+	})
+}
+
 // --- performAtomicTransition (--from X --to Y) ---
 
 func TestPerformAtomicTransition(t *testing.T) {

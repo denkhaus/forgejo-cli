@@ -29,7 +29,7 @@ func LabelCmd() *cli.Command {
 			},
 			&cli.StringFlag{
 				Name:  "remove",
-				Usage: "Labels to remove (comma-separated, by name or ID)",
+				Usage: "Labels to remove (comma-separated, by name or ID); a label in both --add and --remove ends up removed",
 			},
 			&cli.StringFlag{
 				Name:  "set",
@@ -187,95 +187,33 @@ func performAtomicTransition(_ *cli.Command, indexes []int64, owner, repo, fromL
 	return outputSvc.Print(results)
 }
 
-// performBatchLabels performs batch add/remove label operations.
-// Add-labels are validated+resolved to IDs once up front, so every unknown name
-// is reported in a single hard-fail BEFORE any PR is touched (#69). Removal
-// resolves per PR (checking the PR's current labels first, which also covers
-// org-scoped labels).
+// performBatchLabels performs batch add/remove label operations across one or
+// more PRs. All add labels and all remove refs are resolved against every PR's
+// current labels BEFORE any mutation; if any is unknown the whole batch aborts
+// with no partial state (#89). Delegates to shared.PerformBatchLabels.
 func performBatchLabels(_ *cli.Command, indexes []int64, owner, repo, addLabelsStr, removeLabelsStr string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
-	// Validate + resolve add-labels once, up front.
-	var addIDs []int64
-	if addLabelsStr != "" {
-		ids, err := shared.ResolveLabelIDs(owner, repo, strings.Split(addLabelsStr, ","), forgejoSvc)
-		if err != nil {
-			outputSvc.PrintError(err)
-			return cli.Exit("", 1)
-		}
-		addIDs = ids
-	}
-
-	results := make([]shared.LabelOperationResponse, 0, len(indexes))
-
-	for _, index := range indexes {
-		// Get current labels first
-		pr, err := forgejoSvc.GetPullRequest(owner, repo, index)
-		if err != nil {
-			outputSvc.PrintError(err)
-			return cli.Exit("", 1)
-		}
-
-		currentLabels := shared.Labels2LabelNames(pr.Labels)
-
-		// Add labels (AddIssueLabels unions with existing; server dedups)
-		if len(addIDs) > 0 {
-			pr.Labels, err = forgejoSvc.AddIssueLabels(owner, repo, index, models.IssueLabelsOption{
-				Labels: shared.ToAny(addIDs),
-			})
-			if err != nil {
-				outputSvc.PrintError(err)
-				return cli.Exit("", 1)
+	responses, err := shared.PerformBatchLabels(
+		indexes, owner, repo,
+		shared.ParseIDList(addLabelsStr), shared.ParseIDList(removeLabelsStr),
+		func(index int64) ([]*models.Label, error) {
+			pr, ferr := forgejoSvc.GetPullRequest(owner, repo, index)
+			if ferr != nil {
+				return nil, ferr
 			}
-			currentLabels = shared.Labels2LabelNames(pr.Labels)
-		}
-
-		// Remove labels
-		if removeLabelsStr != "" {
-			for _, labelToRemove := range strings.Split(removeLabelsStr, ",") {
-				if labelToRemove = strings.TrimSpace(labelToRemove); labelToRemove == "" {
-					continue
-				}
-
-				// Resolve label name to ID
-				// First try to find it in the PR's current labels (works for org labels too)
-				// Then fall back to repository lookup
-				labelID, err := shared.ResolveLabelRefFromLabelsOrRepo(owner, repo, labelToRemove, pr.Labels, forgejoSvc)
-				if err != nil {
-					outputSvc.PrintError(err)
-					return cli.Exit("", 1)
-				}
-
-				if err := forgejoSvc.RemoveIssueLabel(owner, repo, index, labelID); err != nil {
-					outputSvc.PrintError(err)
-					return cli.Exit("", 1)
-				}
-				currentLabels = shared.FilterNames(currentLabels, labelToRemove)
-			}
-		}
-
-		result := shared.LabelOperationResponse{
-			Status: output.FieldSuccess,
-			Num:    index,
-			Labels: currentLabels,
-		}
-
-		if addLabelsStr != "" && removeLabelsStr != "" { //nolint:gocritic
-			result.Action = "batch"
-			result.Message = "Labels added and removed"
-		} else if addLabelsStr != "" {
-			result.Action = "add"
-			result.Message = "Labels added to PR"
-		} else {
-			result.Action = "remove"
-			result.Message = "Labels removed from PR"
-		}
-
-		results = append(results, result)
+			return pr.Labels, nil
+		},
+		forgejoSvc,
+		output.FieldSuccess,
+		"PR",
+	)
+	if err != nil {
+		outputSvc.PrintError(err)
+		return cli.Exit("", 1)
 	}
-
-	return outputSvc.Print(results)
+	return outputSvc.Print(responses)
 }
 
-// filterLabelByName and the resolveLabelID/resolveLabelIDFromPROrRepo helpers
-// were removed: filterLabelByName is now shared.FilterNames, the single-form
-// resolver was dead, and the from-current-labels resolver is shared as
-// ResolveLabelRefFromLabelsOrRepo (shared with the issue path).
+// filterLabelByName and the single-form resolveLabelID helper were removed: the
+// from-current-labels resolver is shared as ResolveLabelRefFromLabelsOrRepo
+// (shared with the issue path), and remove-side filtering is now inline by
+// resolved ID in shared.PerformBatchLabels.

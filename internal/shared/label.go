@@ -91,6 +91,11 @@ func Labels2LabelNames(labels []*models.Label) []string {
 // ID, checking the resource's current labels first (which includes org-scoped
 // labels) and falling back to the repo's labels. Shared by the issue/pr label
 // --remove paths, which resolve a label that is already on the issue/PR.
+//
+// A numeric ref is returned as-is with no existence check, mirroring the add-side
+// resolver (ResolveLabelIDs): use a numeric ID to target an org-scoped label that
+// isn't in the repo's label list, at the cost of sending a nonexistent ID straight
+// to the server.
 func ResolveLabelRefFromLabelsOrRepo(owner, repo, ref string, current []*models.Label, svc ForgejoService) (int64, error) {
 	if id, err := ParseIndex(ref); err == nil {
 		return id, nil
@@ -103,14 +108,138 @@ func ResolveLabelRefFromLabelsOrRepo(owner, repo, ref string, current []*models.
 	return ResolveLabelName(owner, repo, ref, svc)
 }
 
-// FilterNames drops entries equal to excludeName (case-insensitive) from a slice
-// of label names. Shared by the issue/pr label --remove paths.
-func FilterNames(names []string, excludeName string) []string {
-	out := make([]string, 0, len(names))
-	for _, n := range names {
-		if !strings.EqualFold(n, excludeName) {
-			out = append(out, n)
+// PerformBatchLabels applies add/remove labels across multiple resources
+// atomically with respect to unknown labels (#89). It resolves every add label
+// (ResolveLabelIDs) and every remove ref against EACH resource's current labels
+// (ResolveLabelRefFromLabelsOrRepo) BEFORE mutating anything; if any add label
+// or remove ref is unknown on any resource, it returns one error naming all
+// unknowns and mutates nothing — so a partial state across resources is
+// impossible. (Server errors mid-apply are still possible; Forgejo offers no
+// multi-resource label transaction.)
+//
+// fetchLabels returns a resource's current labels by index (issue wraps
+// GetIssue().Labels; pr wraps GetPullRequest().Labels). successStatus is the
+// value placed in each response's Status — the caller passes output.FieldSuccess
+// rather than importing output here, because internal/output already imports
+// internal/shared (an import cycle otherwise). noun ("issue"/"PR") is used only
+// in result messages.
+func PerformBatchLabels(
+	indexes []int64, owner, repo string,
+	addLabels, removeLabels []string,
+	fetchLabels func(int64) ([]*models.Label, error),
+	svc ForgejoService,
+	successStatus, noun string,
+) ([]LabelOperationResponse, error) {
+	// Phase 0: resolve add labels once, up front (all unknowns reported together).
+	addIDs, err := ResolveLabelIDs(owner, repo, addLabels, svc)
+	if err != nil {
+		return nil, err
+	}
+
+	// Trim remove refs once.
+	removeRefs := make([]string, 0, len(removeLabels))
+	for _, r := range removeLabels {
+		if r = strings.TrimSpace(r); r != "" {
+			removeRefs = append(removeRefs, r)
 		}
 	}
-	return out
+	hasAdd := len(addIDs) > 0
+	hasRemove := len(removeRefs) > 0
+
+	type resolved struct {
+		current   []*models.Label
+		removeIDs []int64
+	}
+	plan := make([]resolved, len(indexes))
+
+	// Phase 1: resolve — fetch every resource's current labels and resolve all
+	// remove refs. Collect every DISTINCT unknown remove ref across the whole
+	// batch. No mutation happens in this phase.
+	var unknown []string
+	seenUnknown := make(map[string]bool)
+	for i, index := range indexes {
+		current, ferr := fetchLabels(index)
+		if ferr != nil {
+			return nil, ferr
+		}
+		plan[i].current = current
+
+		rids := make([]int64, 0, len(removeRefs))
+		seenID := make(map[int64]bool, len(removeRefs))
+		for _, ref := range removeRefs {
+			id, rerr := ResolveLabelRefFromLabelsOrRepo(owner, repo, ref, current, svc)
+			if rerr != nil {
+				if !seenUnknown[ref] {
+					seenUnknown[ref] = true
+					unknown = append(unknown, ref)
+				}
+				continue
+			}
+			// Dedup resolved IDs per resource: equivalent refs ("wontfix" and its
+			// numeric ID "2", or a name repeated) must not call RemoveIssueLabel
+			// twice — a non-idempotent DELETE would error mid-apply and break the
+			// batch's atomicity (#91).
+			if seenID[id] {
+				continue
+			}
+			seenID[id] = true
+			rids = append(rids, id)
+		}
+		plan[i].removeIDs = rids
+	}
+	if len(unknown) > 0 {
+		return nil, fmt.Errorf("label(s) not found: %s", strings.Join(unknown, ", "))
+	}
+
+	// Phase 2: apply — reached only if every add label and remove ref resolved.
+	results := make([]LabelOperationResponse, 0, len(indexes))
+	for i, index := range indexes {
+		// Track the label view with IDs so removed labels are dropped by their
+		// resolved ID. A numeric --remove ref (e.g. "5") never equals a label name,
+		// so filtering by ref string would leave the removed label in the response
+		// Labels (#91); matching by ID is correct for both name and numeric refs.
+		current := plan[i].current
+		if hasAdd {
+			updated, aerr := svc.AddIssueLabels(owner, repo, index, models.IssueLabelsOption{
+				Labels: ToAny(addIDs),
+			})
+			if aerr != nil {
+				return nil, aerr
+			}
+			current = updated
+		}
+
+		removed := make(map[int64]bool, len(plan[i].removeIDs))
+		for _, rid := range plan[i].removeIDs {
+			if rerr := svc.RemoveIssueLabel(owner, repo, index, rid); rerr != nil {
+				return nil, rerr
+			}
+			removed[rid] = true
+		}
+		currentNames := make([]string, 0, len(current))
+		for _, l := range current {
+			if !removed[l.ID] {
+				currentNames = append(currentNames, l.Name)
+			}
+		}
+
+		result := LabelOperationResponse{
+			Status: successStatus,
+			Num:    index,
+			Labels: currentNames,
+		}
+		switch {
+		case hasAdd && hasRemove:
+			result.Action = "batch"
+			result.Message = "Labels added and removed"
+		case hasAdd:
+			result.Action = "add"
+			result.Message = fmt.Sprintf("Labels added to %s", noun)
+		default:
+			result.Action = "remove"
+			result.Message = fmt.Sprintf("Labels removed from %s", noun)
+		}
+		results = append(results, result)
+	}
+	return results, nil
 }

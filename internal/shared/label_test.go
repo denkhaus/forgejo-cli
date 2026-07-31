@@ -214,11 +214,208 @@ func TestResolveLabelRefFromLabelsOrRepo(t *testing.T) {
 	})
 }
 
-// TestFilterNames covers the shared --remove name filter.
-func TestFilterNames(t *testing.T) {
-	labels := []string{"bug", "enhancement", "ready-to-merge"}
-	assert.Equal(t, []string{"enhancement", "ready-to-merge"}, shared.FilterNames(labels, "bug"))
-	assert.Equal(t, []string{"bug", "ready-to-merge"}, shared.FilterNames(labels, "ENHANCEMENT")) // case-insensitive
-	assert.Equal(t, []string{"bug", "enhancement", "ready-to-merge"}, shared.FilterNames(labels, "nonexistent"))
-	assert.Empty(t, shared.FilterNames(nil, "bug"))
+// TestPerformBatchLabels covers the two-phase all-or-nothing batch (#89): adds
+// and removes are resolved against every resource's current labels BEFORE any
+// mutation, so an unknown remove ref aborts the whole batch with zero changes.
+func TestPerformBatchLabels(t *testing.T) {
+	// fetchIssues wraps svc.GetIssue so the helper's fetchLabels closure maps to
+	// an expected GetIssue call per index.
+	fetchIssues := func(svc *mocks.MockForgejoService) func(int64) ([]*models.Label, error) {
+		return func(index int64) ([]*models.Label, error) {
+			iss, err := svc.GetIssue("owner", "repo", index)
+			if err != nil {
+				return nil, err
+			}
+			return iss.Labels, nil
+		}
+	}
+
+	t.Run("multi-index add+remove happy path", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		repoLabels := []*models.Label{{ID: 1, Name: "bug"}, {ID: 2, Name: "wontfix"}, {ID: 3, Name: "enhancement"}}
+		issueLabels := []*models.Label{{ID: 1, Name: "bug"}, {ID: 2, Name: "wontfix"}}
+
+		// Phase 0: resolve add label "enhancement".
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(repoLabels, nil)
+		// Phase 1: fetch each issue (remove ref "wontfix" resolves from current labels).
+		svc.EXPECT().GetIssue("owner", "repo", int64(41)).Return(&models.Issue{Labels: issueLabels}, nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).Return(&models.Issue{Labels: issueLabels}, nil)
+		// Phase 2: add then remove, per issue.
+		afterAdd := []*models.Label{{ID: 1, Name: "bug"}, {ID: 2, Name: "wontfix"}, {ID: 3, Name: "enhancement"}}
+		svc.EXPECT().AddIssueLabels("owner", "repo", int64(41), gomock.Any()).Return(afterAdd, nil)
+		svc.EXPECT().AddIssueLabels("owner", "repo", int64(42), gomock.Any()).Return(afterAdd, nil)
+		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(41), int64(2)).Return(nil)
+		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(42), int64(2)).Return(nil)
+
+		results, err := shared.PerformBatchLabels(
+			[]int64{41, 42}, "owner", "repo",
+			[]string{"enhancement"}, []string{"wontfix"},
+			fetchIssues(svc), svc, "success", "issue",
+		)
+		if !assert.NoError(t, err) {
+			return
+		}
+		assert.Len(t, results, 2)
+		for _, r := range results {
+			assert.Equal(t, "batch", r.Action)
+			assert.Equal(t, "success", r.Status)
+			assert.Equal(t, []string{"bug", "enhancement"}, r.Labels)
+		}
+	})
+
+	t.Run("unknown remove ref aborts with zero mutations on ALL (#89)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		// "ghost" is on neither issue and is not a repo label.
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return([]*models.Label{{ID: 1, Name: "bug"}}, nil).AnyTimes()
+		// Phase 1 fetches BOTH issues before aborting.
+		svc.EXPECT().GetIssue("owner", "repo", int64(41)).Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "bug"}}}, nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "bug"}}}, nil)
+		// No AddIssueLabels / RemoveIssueLabel EXPECTs: gomock fails the test if
+		// either is called (proves no partial state was applied).
+
+		_, err := shared.PerformBatchLabels(
+			[]int64{41, 42}, "owner", "repo",
+			nil, []string{"ghost"},
+			fetchIssues(svc), svc, "success", "issue",
+		)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "ghost")
+	})
+
+	t.Run("all unknown remove refs reported together, deduped across issues", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return([]*models.Label{{ID: 1, Name: "bug"}}, nil).AnyTimes()
+		svc.EXPECT().GetIssue("owner", "repo", int64(41)).Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "bug"}}}, nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "bug"}}}, nil)
+
+		_, err := shared.PerformBatchLabels(
+			[]int64{41, 42}, "owner", "repo",
+			nil, []string{"ghost", "phantom"},
+			fetchIssues(svc), svc, "success", "issue",
+		)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "ghost")
+		assert.Contains(t, err.Error(), "phantom")
+		// Each unknown appears once despite failing on two issues.
+		assert.Equal(t, 1, strings.Count(err.Error(), "ghost"))
+		assert.Equal(t, 1, strings.Count(err.Error(), "phantom"))
+	})
+
+	t.Run("add-only across multiple issues", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return([]*models.Label{{ID: 3, Name: "enhancement"}}, nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(41)).Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "bug"}}}, nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).Return(&models.Issue{Labels: []*models.Label{{ID: 1, Name: "bug"}}}, nil)
+		afterAdd := []*models.Label{{ID: 1, Name: "bug"}, {ID: 3, Name: "enhancement"}}
+		svc.EXPECT().AddIssueLabels("owner", "repo", int64(41), gomock.Any()).Return(afterAdd, nil)
+		svc.EXPECT().AddIssueLabels("owner", "repo", int64(42), gomock.Any()).Return(afterAdd, nil)
+
+		results, err := shared.PerformBatchLabels(
+			[]int64{41, 42}, "owner", "repo",
+			[]string{"enhancement"}, nil,
+			fetchIssues(svc), svc, "success", "issue",
+		)
+		if !assert.NoError(t, err) {
+			return
+		}
+		assert.Len(t, results, 2)
+		for _, r := range results {
+			assert.Equal(t, "add", r.Action)
+			assert.Equal(t, []string{"bug", "enhancement"}, r.Labels)
+		}
+	})
+
+	t.Run("remove-only across multiple issues (hasAdd==false apply branch)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		// No adds. "wontfix" is present on both issues, so it resolves from
+		// current labels with no ListRepoLabels call.
+		both := []*models.Label{{ID: 1, Name: "bug"}, {ID: 2, Name: "wontfix"}}
+		svc.EXPECT().GetIssue("owner", "repo", int64(41)).Return(&models.Issue{Labels: both}, nil)
+		svc.EXPECT().GetIssue("owner", "repo", int64(42)).Return(&models.Issue{Labels: both}, nil)
+		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(41), int64(2)).Return(nil)
+		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(42), int64(2)).Return(nil)
+
+		results, err := shared.PerformBatchLabels(
+			[]int64{41, 42}, "owner", "repo",
+			nil, []string{"wontfix"},
+			fetchIssues(svc), svc, "success", "issue",
+		)
+		if !assert.NoError(t, err) {
+			return
+		}
+		assert.Len(t, results, 2)
+		for _, r := range results {
+			assert.Equal(t, "remove", r.Action)
+			assert.Equal(t, []string{"bug"}, r.Labels)
+		}
+	})
+
+	t.Run("numeric remove ref drops the label from the response (#91)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		// "wontfix" is on the issue as ID 2 and is removed by the numeric ref "2".
+		// A name-based filter on the ref "2" would be a no-op and leave "wontfix"
+		// in the response; filtering by the resolved ID drops it correctly.
+		both := []*models.Label{{ID: 1, Name: "bug"}, {ID: 2, Name: "wontfix"}}
+		// Numeric refs resolve with no ListRepoLabels call (addLabels is empty, so
+		// Phase 0 doesn't look up repo labels either).
+		svc.EXPECT().GetIssue("owner", "repo", int64(41)).Return(&models.Issue{Labels: both}, nil)
+		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(41), int64(2)).Return(nil)
+
+		results, err := shared.PerformBatchLabels(
+			[]int64{41}, "owner", "repo",
+			nil, []string{"2"},
+			fetchIssues(svc), svc, "success", "issue",
+		)
+		if !assert.NoError(t, err) {
+			return
+		}
+		assert.Len(t, results, 1)
+		assert.Equal(t, "remove", results[0].Action)
+		assert.Equal(t, []string{"bug"}, results[0].Labels)
+	})
+
+	t.Run("duplicate remove refs collapse to one RemoveIssueLabel (#91)", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		svc := mocks.NewMockForgejoService(ctrl)
+
+		// "wontfix" is ID 2; "--remove wontfix,2" resolves both refs to ID 2 and
+		// must call RemoveIssueLabel once, not twice — a non-idempotent DELETE
+		// would otherwise error mid-apply and break the batch's atomicity.
+		both := []*models.Label{{ID: 1, Name: "bug"}, {ID: 2, Name: "wontfix"}}
+		svc.EXPECT().GetIssue("owner", "repo", int64(41)).Return(&models.Issue{Labels: both}, nil)
+		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(41), int64(2)).Return(nil).Times(1)
+
+		results, err := shared.PerformBatchLabels(
+			[]int64{41}, "owner", "repo",
+			nil, []string{"wontfix", "2"},
+			fetchIssues(svc), svc, "success", "issue",
+		)
+		if !assert.NoError(t, err) {
+			return
+		}
+		assert.Len(t, results, 1)
+		assert.Equal(t, []string{"bug"}, results[0].Labels)
+	})
 }
