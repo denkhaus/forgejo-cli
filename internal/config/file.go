@@ -25,8 +25,13 @@ func GetConfigPath() (string, error) {
 	return getConfigPath()
 }
 
-// getConfigPath returns the path to the config file.
+// getConfigPath returns the path to the config file. The FORGEJO_CONFIG env var,
+// if set, overrides the default UserConfigDir location — used by CI, automation,
+// multi-profile setups, and the integration tests to isolate login/logout (#40).
 func getConfigPath() (string, error) {
+	if override := os.Getenv("FORGEJO_CONFIG"); override != "" {
+		return override, nil
+	}
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("getting user config dir: %w", err)
