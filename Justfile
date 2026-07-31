@@ -8,6 +8,7 @@
 #   just fmt-check   - Check formatting without modifying files
 #   just check-fast  - Fast non-mutating checks (vet + fmt-check)
 #   just hooks-install - Install/refresh lefthook git hooks (pre-commit + pre-push gates)
+#   just review-wait <pr> - Block until the review-agent posts its full review on a PR
 
 # Default: build and install to GOBIN
 default: build
@@ -107,3 +108,38 @@ hooks-install:
         exit 1
     fi
     lefthook install
+
+# Print the body of the newest comment on a PR/issue (e.g. the latest review-agent post).
+review-show pr:
+    @forgejo --no-hints issue comment list {{pr}} -o json 2>/dev/null | jq -r '([.[].id|tonumber]|max) as $m | .[] | select((.id|tonumber)==$m) | (.body // "")'
+
+# Wait for the review-agent to finish and post its full review on a PR, then print it.
+#
+# The review-agent (review-agent.yml) fires on every PR push. It posts a comment
+# immediately as a scaffold (~700-800 bytes: title + an unchecked plan) and EDITS
+# that same comment id to the full review (~3-4 KB: verdict + bugs/security/
+# conventions/nits) once its Actions run reaches `success` (~2-3 min). This target
+# blocks until the newest comment on the PR is "filled in" past REVIEW_MINLEN bytes,
+# then prints it to stdout.
+#
+# Usage:
+#   just review-wait 91            # wait for the next review posted after now
+#   just review-wait 91 4160       # wait for the first comment after id 4160
+#   just review-wait 91 4160 159   # ...and report Actions run #159's status
+#
+# Params:
+#   pr    PR (or issue) number whose comments to watch            [required]
+#   base  ignore comments with id <= base; default = newest id at start,
+#         so the target waits for the *next* comment posted after invocation
+#   run   optional Actions run number to report status for (find it via
+#         `forgejo actions runs list --all`). Readiness still keys off the
+#         filled-in comment, which coincides with the run reaching `success`.
+#
+# Optional env:
+#   REVIEW_MINLEN=1500   body length at which a comment counts as a full review
+#   REVIEW_POLL=20       seconds between polls
+#   REVIEW_TIMEOUT=900   give up after this many seconds (exit 1)
+#
+# Readiness = a comment (id > base) whose body exceeds REVIEW_MINLEN bytes; prints the review (exit 0) or times out (exit 1).
+review-wait pr base="" run="":
+    @nu scripts/review_wait.nu '{{pr}}' '{{base}}' '{{run}}'
