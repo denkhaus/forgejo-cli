@@ -16,5 +16,7 @@ pre-commit:
 
 pre-push:
   commands:
+    lint:
+      run: just lint         # golangci-lint run — same lint CI runs; catch revive/linter failures before push
     unit-tests:
       run: just test-unit   # go test -short ./...

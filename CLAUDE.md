@@ -10,13 +10,15 @@
 - `just mocks` — regenerate gomock mocks (`go generate ./internal/mocks/...`). **Run this after every change to `internal/shared/interface.go` (ForgejoService) or `internal/output/service.go` (OutputService).**
 - `just cover` — print per-package coverage summary
 - `just lint` / `just vet` / `just check` — lint, vet, and the combined gate (lint + vet + test)
-- `just hooks-install` — install/refresh local git hooks (lefthook): pre-commit fast gate + pre-push unit tests
+- `just hooks-install` — install/refresh local git hooks (lefthook): pre-commit fast gate + pre-push lint and unit tests
 
 ## Local git hooks (lefthook)
 
 Local hooks give fast feedback before you push; **CI is the authoritative, non-bypassable gate** (#63 audits parity).
 
 1. Install lefthook once: `go install github.com/evilmartians/lefthook@latest`
+   Also install golangci-lint (the pre-push `lint` gate needs it; pin to CI's version):
+   `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2`
    (betterleaks needs no separate install — it is a pinned `go.mod` tool dependency, resolved
    automatically by `go tool` via `just leaks-staged`; bump it with
    `go get -tool github.com/betterleaks/betterleaks@<version>`.)
@@ -25,7 +27,10 @@ Local hooks give fast feedback before you push; **CI is the authoritative, non-b
    - **pre-commit** runs two independent gates:
      - `fast-gate` (`just check-fast`): `go vet` + non-mutating `gofmt` check over staged Go files. Fast; never rewrites files.
      - `secrets` (`just leaks-staged`): the pinned betterleaks tool (version fixed in `go.mod`) scans staged changes of any file type and blocks the commit on a finding (redacted).
-   - **pre-push** (`just test-unit`): `go test -short ./...`. Blocks the push on failure.
+   - **pre-push** runs two independent gates:
+     - `lint` (`just lint`): `golangci-lint run` — the same lint CI runs, so revive / golangci-lint failures surface locally before push (CI remains the authoritative gate).
+     - `unit-tests` (`just test-unit`): `go test -short ./...`.
+     Both block the push on failure.
 4. Escape hatch: `git commit --no-verify` / `git push --no-verify`.
 
 ## Conventions
