@@ -2,6 +2,7 @@
 #
 # Usage:
 #   just build       - Build and install CLI to GOBIN
+#   just tools       - Provision the pinned toolset (go/just/golangci-lint/lefthook) via mise
 #   just test        - Run all tests
 #   just lint        - Run linter
 #   just clean       - Clean Go build cache
@@ -17,6 +18,11 @@ default: build
 build:
     @go install ./cmd/forgejo
     @echo "Request to the agent: Please make sure the forgejo-cli skill is in sync with the apps command surface."
+
+# Provision the pinned toolset (go, just, golangci-lint, lefthook) via mise.
+# Versions are pinned in mise.toml — the single source of truth shared with CI.
+tools:
+    mise install
 
 # Run all tests (excluding integration tests)
 test:
@@ -108,14 +114,13 @@ leaks-staged:
     go tool github.com/betterleaks/betterleaks git --staged --validation=false --redact --verbose --no-banner
 
 # Install/refresh lefthook git hooks (idempotent; safe to re-run after pulling hook changes).
-# Requires lefthook on PATH — install it once with:
-#   go install github.com/evilmartians/lefthook@latest
+# Requires lefthook on PATH — provided by mise (run `just tools` / `mise install`).
 hooks-install:
     #!/usr/bin/env bash
     set -euo pipefail
     if ! command -v lefthook >/dev/null 2>&1; then
         echo "lefthook not found on PATH." >&2
-        echo "Install it:  go install github.com/evilmartians/lefthook@latest" >&2
+        echo "Provision the toolset:  mise install   (or: just tools)" >&2
         exit 1
     fi
     lefthook install

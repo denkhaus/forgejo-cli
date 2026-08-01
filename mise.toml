@@ -1,0 +1,12 @@
+# Workspace toolset — `mise install` provisions a consistent local + CI toolchain.
+# mise is auto-activated via ~/.zshrc; in CI, shims are put on PATH (see .forgejo/workflows/ci.yml).
+# Not managed here: betterleaks (go.mod `tool`, invoked via `go tool`),
+# and mulch (@os-eco/mulch-cli, a bun/npm package).
+[tools]
+go = "1.25.0"          # keep aligned with the go.mod `go` directive
+just = "1.57.0"        # was drifting (local 1.51.0 vs CI 1.57.0)
+# ubi backend (direct GitHub releases) for these two: the default aqua backend's
+# sigstore artifact-attestation misfires (cert identity "dotcom.releases.github.com"
+# ≠ expected …/release.yml workflow), so aqua rejects them.
+"ubi:golangci/golangci-lint" = "2.12.2"
+"ubi:evilmartians/lefthook" = "2.1.10"   # bump from local 1.13.6 (was unpinned @latest)
