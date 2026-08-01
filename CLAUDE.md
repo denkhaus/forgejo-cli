@@ -16,11 +16,12 @@
 
 Local hooks give fast feedback before you push; **CI is the authoritative, non-bypassable gate** (#63 audits parity).
 
-1. Install mise (https://mise.jdx.dev) and provision the pinned toolset
-   (go, just, golangci-lint, lefthook — versions in `mise.toml`): `mise install`
-   (also available as `just tools`). betterleaks needs no separate install — it is a
-   pinned `go.mod` tool dependency, resolved automatically by `go tool` via
-   `just leaks-staged`; bump it with `go get -tool github.com/betterleaks/betterleaks@<version>`.
+1. Provision the toolchain with one command — `just bootstrap` installs mise
+   (if missing) and the pinned toolset (go, just, golangci-lint, lefthook —
+   versions in `mise.toml`). (Equivalently: install mise, then `mise install` /
+   `just tools`.) betterleaks needs no separate install — it is a pinned `go.mod`
+   tool dependency, resolved automatically by `go tool` via `just leaks-staged`;
+   bump it with `go get -tool github.com/betterleaks/betterleaks@<version>`.
 2. `just hooks-install` (idempotent — re-run after pulling hook changes).
 3. What runs:
    - **pre-commit** runs two independent gates:

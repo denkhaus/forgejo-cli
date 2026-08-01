@@ -2,6 +2,7 @@
 #
 # Usage:
 #   just build       - Build and install CLI to GOBIN
+#   just bootstrap   - Install mise (if missing) + provision the pinned toolset (one-shot onboarding)
 #   just tools       - Provision the pinned toolset (go/just/golangci-lint/lefthook) via mise
 #   just test        - Run all tests
 #   just lint        - Run linter
@@ -19,10 +20,33 @@ build:
     @go install ./cmd/forgejo
     @echo "Request to the agent: Please make sure the forgejo-cli skill is in sync with the apps command surface."
 
-# Provision the pinned toolset (go, just, golangci-lint, lefthook) via mise.
 # Versions are pinned in mise.toml — the single source of truth shared with CI.
+# Provision the pinned toolset (go/just/golangci-lint/lefthook) via mise.
 tools:
     mise install
+
+# Installs mise via mise.run if it isn't on PATH, then provisions the pinned
+# toolset (go/just/golangci-lint/lefthook) from mise.toml.
+# Prerequisite: `just` itself + `curl`. CI can't use this (chicken-and-egg: it
+# needs mise to get just; CI bootstraps mise inline in .forgejo/workflows/ci.yml).
+# After running: activate mise in your shell (one-time), then `just hooks-install`.
+# Bootstrap the dev toolchain — install mise (if missing) + provision the toolset.
+bootstrap:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! command -v mise >/dev/null 2>&1; then
+        echo "mise not found on PATH — installing via mise.run..."
+        curl -L https://mise.run | sh
+        echo
+        echo "mise installed to ~/.local/bin/mise."
+        echo 'Activate it once: add   eval "$(mise activate zsh)"   to ~/.zshrc (or bash/fish), then restart the shell.'
+        mise_bin="$HOME/.local/bin/mise"
+    else
+        mise_bin=mise
+    fi
+    "$mise_bin" install
+    echo
+    echo "Toolset provisioned. Next: just hooks-install"
 
 # Run all tests (excluding integration tests)
 test:
@@ -36,8 +60,8 @@ test-unit:
 mocks:
     go generate ./internal/mocks/...
 
-# Show test coverage per package (excludes generated gomock code in internal/mocks,
-# which is 0% by design and would otherwise dominate the denominator)
+# Excludes generated gomock code in internal/mocks (0% by design, would dominate the denominator).
+# Show test coverage per package.
 cover:
     #!/usr/bin/env bash
     go test -short -coverprofile=coverage.out $(go list ./... | grep -v /internal/mocks$)
@@ -102,10 +126,10 @@ check: lint vet test
 # Run fast, non-mutating checks (vet + fmt-check) — intended for a pre-commit hook
 check-fast: vet fmt-check
 
-# Scan staged changes for secrets (intended for the pre-commit hook).
 # betterleaks is a pinned go.mod tool dependency (no PATH install). First run fetches/builds
 # the pinned version into the module cache; subsequent runs are offline.
 # Bump with:  go get -tool github.com/betterleaks/betterleaks@<version>
+# Scan staged changes for secrets (intended for the pre-commit hook).
 leaks-staged:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -159,11 +183,12 @@ review-show pr:
 #
 # Readiness = a comment newer than `base` (or the same comment grown — the review-agent edits
 # its scaffold in place) whose body exceeds REVIEW_MINLEN bytes; prints the review (exit 0) or times out (exit 1).
+# Wait for the review-agent's full review on a PR (blocks until posted, then prints it).
 review-wait pr base="" run="":
     @nu scripts/review_wait.nu '{{pr}}' '{{base}}' '{{run}}'
 
-# Wait for the CI pipeline (ci.yml) on a PR to finish — exit 0 on success, 1 on failure/timeout.
 # Finds the latest ci.yml run on the PR and waits for a terminal status (no baseline/race).
 # Optional env: CI_POLL=20 (seconds), CI_TIMEOUT=900 (max wait).
+# Wait for the CI pipeline (ci.yml) on a PR — exit 0 on success, 1 on failure/timeout.
 ci-wait pr:
     @nu scripts/ci_wait.nu '{{pr}}'

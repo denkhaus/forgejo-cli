@@ -1,4 +1,4 @@
-# Workspace toolset — `mise install` provisions a consistent local + CI toolchain.
+# Workspace toolset — `just bootstrap` provisions a consistent local + CI toolchain.
 # mise is auto-activated via ~/.zshrc; in CI, shims are put on PATH (see .forgejo/workflows/ci.yml).
 # Not managed here: betterleaks (go.mod `tool`, invoked via `go tool`),
 # and mulch (@os-eco/mulch-cli, a bun/npm package).
