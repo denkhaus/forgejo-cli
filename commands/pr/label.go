@@ -54,10 +54,12 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	// Parse PR numbers (support multi-PR: N,M,O)
+	// Parse PR numbers (support multi-PR: N,M,O). parseIndexes errors on empty
+	// args (#93): a label action with no positional number used to silently no-op
+	// (print "[]", exit 0). Surface the parser's message verbatim.
 	indexes, err := parseIndexes(cmd.Args().Slice())
 	if err != nil {
-		return cli.Exit("invalid PR number(s)", 1)
+		return cli.Exit(err.Error(), 1)
 	}
 
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
@@ -89,8 +91,13 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 	return performBatchLabels(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, addLabels, removeLabels, forgejoSvc, outputSvc)
 }
 
-// parseIndexes parses multiple PR numbers from arguments.
+// parseIndexes parses multiple PR numbers from arguments. It errors on empty args
+// (#93) so a label action with no positional number fails loudly instead of
+// silently no-opping (print "[]", exit 0).
 func parseIndexes(args []string) ([]int64, error) {
+	if len(args) == 0 {
+		return nil, fmt.Errorf("at least one PR number is required")
+	}
 	indexes := make([]int64, 0, len(args))
 	for _, arg := range args {
 		idx, err := strconv.ParseInt(arg, 10, 64)
