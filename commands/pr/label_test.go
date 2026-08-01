@@ -7,24 +7,11 @@ import (
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	"github.com/denkhaus/forgejo-cli/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
-
-// lbl and lbls are tiny constructors that keep label fixtures readable.
-func lbl(id int64, name string) *models.Label  { return &models.Label{ID: id, Name: name} }
-func lbls(ls ...*models.Label) []*models.Label { return ls }
-
-// captureReported records the error handed to PrintError and returns an accessor.
-// Label failures surface their message via PrintError, not the returned error
-// (which is cli.Exit("", 1)), so tests assert on the reported error.
-func captureReported(t *testing.T, out *mocks.MockOutputService) func() error {
-	t.Helper()
-	var reported error
-	out.EXPECT().PrintError(gomock.Any()).Do(func(e error) { reported = e }).Return(nil)
-	return func() error { return reported }
-}
 
 func TestParseIndexes(t *testing.T) {
 	tests := []struct {
@@ -67,12 +54,12 @@ func TestPerformSetLabels(t *testing.T) {
 		out := mocks.NewMockOutputService(ctrl)
 
 		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil)
+			Return(testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "enhancement")), nil)
 		gotIDs := make([][]int64, 0)
 		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
 			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
-				gotIDs = append(gotIDs, toInt64s(o.Labels))
-				return lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil
+				gotIDs = append(gotIDs, testutil.ToInt64s(o.Labels))
+				return testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "enhancement")), nil
 			})
 		out.EXPECT().Print(gomock.Any()).Return(nil)
 
@@ -87,9 +74,9 @@ func TestPerformSetLabels(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
-		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(1), gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
-		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(2), gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(1), gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(2), gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
 		out.EXPECT().Print(gomock.Any()).Return(nil)
 
 		err := performSetLabels(nil, []int64{1, 2}, "owner", "repo", []string{"bug"}, svc, out)
@@ -101,7 +88,7 @@ func TestPerformSetLabels(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
 		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).Return(nil, assert.AnError)
 		out.EXPECT().PrintError(assert.AnError).Return(nil)
 
@@ -114,11 +101,11 @@ func TestPerformSetLabels(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
 		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
 			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
 				assert.True(t, time.Time(o.Updated).IsZero())
-				return lbls(lbl(1, "bug")), nil
+				return testutil.Lbls(testutil.Lbl(1, "bug")), nil
 			})
 		out.EXPECT().Print(gomock.Any()).Return(nil)
 
@@ -134,8 +121,8 @@ func TestPerformSetLabels_Validation(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
-		reported := captureReported(t, out)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
+		reported := testutil.CaptureReported(t, out)
 
 		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"ghost"}, svc, out)
 		require.Error(t, err)
@@ -149,8 +136,8 @@ func TestPerformSetLabels_Validation(t *testing.T) {
 		out := mocks.NewMockOutputService(ctrl)
 
 		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil)
-		reported := captureReported(t, out)
+			Return(testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "enhancement")), nil)
+		reported := testutil.CaptureReported(t, out)
 
 		err := performSetLabels(nil, []int64{42}, "owner", "repo", []string{"bug", "ghost", "phantom"}, svc, out)
 		require.Error(t, err)
@@ -163,12 +150,12 @@ func TestPerformSetLabels_Validation(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(), nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(), nil)
 		gotIDs := make([][]int64, 0)
 		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
 			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
-				gotIDs = append(gotIDs, toInt64s(o.Labels))
-				return lbls(lbl(7, "x")), nil
+				gotIDs = append(gotIDs, testutil.ToInt64s(o.Labels))
+				return testutil.Lbls(testutil.Lbl(7, "x")), nil
 			})
 		out.EXPECT().Print(gomock.Any()).Return(nil)
 
@@ -188,14 +175,14 @@ func TestPerformBatchLabels(t *testing.T) {
 		out := mocks.NewMockOutputService(ctrl)
 
 		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil)
+			Return(testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "enhancement")), nil)
 		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).
-			Return(&models.PullRequest{Labels: lbls(lbl(1, "bug"))}, nil)
+			Return(&models.PullRequest{Labels: testutil.Lbls(testutil.Lbl(1, "bug"))}, nil)
 		gotIDs := make([][]int64, 0)
 		svc.EXPECT().AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
 			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
-				gotIDs = append(gotIDs, toInt64s(o.Labels))
-				return lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil
+				gotIDs = append(gotIDs, testutil.ToInt64s(o.Labels))
+				return testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "enhancement")), nil
 			})
 		out.EXPECT().Print(gomock.Any()).Return(nil)
 
@@ -211,7 +198,7 @@ func TestPerformBatchLabels(t *testing.T) {
 		out := mocks.NewMockOutputService(ctrl)
 
 		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).
-			Return(&models.PullRequest{Labels: lbls(lbl(1, "bug"), lbl(2, "wontfix"))}, nil)
+			Return(&models.PullRequest{Labels: testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "wontfix"))}, nil)
 		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(42), int64(2)).Return(nil)
 		out.EXPECT().Print(gomock.Any()).Return(nil)
 
@@ -225,11 +212,11 @@ func TestPerformBatchLabels(t *testing.T) {
 		out := mocks.NewMockOutputService(ctrl)
 
 		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(lbls(lbl(1, "bug"), lbl(2, "wontfix"), lbl(3, "enhancement")), nil)
+			Return(testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "wontfix"), testutil.Lbl(3, "enhancement")), nil)
 		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).
-			Return(&models.PullRequest{Labels: lbls(lbl(1, "bug"), lbl(2, "wontfix"))}, nil)
+			Return(&models.PullRequest{Labels: testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "wontfix"))}, nil)
 		svc.EXPECT().AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(lbls(lbl(1, "bug"), lbl(2, "wontfix"), lbl(3, "enhancement")), nil)
+			Return(testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "wontfix"), testutil.Lbl(3, "enhancement")), nil)
 		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(42), int64(2)).Return(nil)
 		out.EXPECT().Print(gomock.Any()).Return(nil)
 
@@ -242,13 +229,13 @@ func TestPerformBatchLabels(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "enhancement")), nil)
 		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).
-			Return(&models.PullRequest{Labels: lbls(lbl(1, "bug"))}, nil)
+			Return(&models.PullRequest{Labels: testutil.Lbls(testutil.Lbl(1, "bug"))}, nil)
 		svc.EXPECT().AddIssueLabels("owner", "repo", int64(42), gomock.Any()).
 			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
 				assert.True(t, time.Time(o.Updated).IsZero())
-				return lbls(lbl(1, "bug"), lbl(2, "enhancement")), nil
+				return testutil.Lbls(testutil.Lbl(1, "bug"), testutil.Lbl(2, "enhancement")), nil
 			})
 		out.EXPECT().Print(gomock.Any()).Return(nil)
 
@@ -264,9 +251,9 @@ func TestPerformBatchLabels_Validation(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
 		// GetPullRequest and AddIssueLabels intentionally NOT expected: validation aborts first.
-		reported := captureReported(t, out)
+		reported := testutil.CaptureReported(t, out)
 
 		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "ghost", "", svc, out)
 		require.Error(t, err)
@@ -279,8 +266,8 @@ func TestPerformBatchLabels_Validation(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
-		reported := captureReported(t, out)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
+		reported := testutil.CaptureReported(t, out)
 
 		err := performBatchLabels(nil, []int64{42}, "owner", "repo", "ghost,phantom", "", svc, out)
 		require.Error(t, err)
@@ -302,13 +289,13 @@ func TestPerformBatchLabels_MultiIndex(t *testing.T) {
 
 		// "ghost" is not a repo label and not on either PR.
 		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(lbls(lbl(1, "bug")), nil).AnyTimes()
+			Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil).AnyTimes()
 		// Both PRs are fetched during the resolve phase...
-		svc.EXPECT().GetPullRequest("owner", "repo", int64(41)).Return(&models.PullRequest{Labels: lbls(lbl(1, "bug"))}, nil)
-		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(&models.PullRequest{Labels: lbls(lbl(1, "bug"))}, nil)
+		svc.EXPECT().GetPullRequest("owner", "repo", int64(41)).Return(&models.PullRequest{Labels: testutil.Lbls(testutil.Lbl(1, "bug"))}, nil)
+		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(&models.PullRequest{Labels: testutil.Lbls(testutil.Lbl(1, "bug"))}, nil)
 		// ...but AddIssueLabels / RemoveIssueLabel are intentionally NOT expected:
 		// gomock fails if either is called (proves no partial state).
-		reported := captureReported(t, out)
+		reported := testutil.CaptureReported(t, out)
 
 		err := performBatchLabels(nil, []int64{41, 42}, "owner", "repo", "", "ghost", svc, out)
 		require.Error(t, err)
@@ -326,11 +313,11 @@ func TestPerformAtomicTransition(t *testing.T) {
 		out := mocks.NewMockOutputService(ctrl)
 
 		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
-			Return(lbls(lbl(1, "in-review"), lbl(2, "bug"), lbl(3, "ready-to-merge")), nil)
+			Return(testutil.Lbls(testutil.Lbl(1, "in-review"), testutil.Lbl(2, "bug"), testutil.Lbl(3, "ready-to-merge")), nil)
 		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).
-			Return(&models.PullRequest{Labels: lbls(lbl(1, "in-review"), lbl(2, "bug"))}, nil)
+			Return(&models.PullRequest{Labels: testutil.Lbls(testutil.Lbl(1, "in-review"), testutil.Lbl(2, "bug"))}, nil)
 		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
-			Return(lbls(lbl(2, "bug"), lbl(3, "ready-to-merge")), nil)
+			Return(testutil.Lbls(testutil.Lbl(2, "bug"), testutil.Lbl(3, "ready-to-merge")), nil)
 		out.EXPECT().Print(gomock.Any()).Return(nil)
 
 		assert.NoError(t, performAtomicTransition(nil, []int64{42}, "owner", "repo", "in-review", "ready-to-merge", svc, out))
@@ -341,7 +328,7 @@ func TestPerformAtomicTransition(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(9, "b")), nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(9, "b")), nil)
 		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(nil, assert.AnError)
 		out.EXPECT().PrintError(assert.AnError).Return(nil)
 
@@ -354,9 +341,9 @@ func TestPerformAtomicTransition(t *testing.T) {
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(lbls(lbl(1, "bug")), nil)
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
 		// GetPullRequest and ReplaceIssueLabels intentionally NOT expected.
-		reported := captureReported(t, out)
+		reported := testutil.CaptureReported(t, out)
 
 		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "bug", "ghost", svc, out)
 		require.Error(t, err)
@@ -371,7 +358,7 @@ func TestPerformAtomicTransition_WhitespaceTo(t *testing.T) {
 	svc := mocks.NewMockForgejoService(ctrl)
 	out := mocks.NewMockOutputService(ctrl)
 
-	reported := captureReported(t, out)
+	reported := testutil.CaptureReported(t, out)
 
 	err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "bug", "   ", svc, out)
 	require.Error(t, err)
@@ -384,15 +371,4 @@ func TestLabelCmd(t *testing.T) {
 	assert.Equal(t, "Manage labels on a pull request", cmd.Usage)
 	assert.Equal(t, []string{"labels"}, cmd.Aliases)
 	assert.GreaterOrEqual(t, len(cmd.Flags), 5) // repo, add, remove, set, from, to
-}
-
-// toInt64s pulls the []any from IssueLabelsOption.Labels back to []int64 for assertions.
-func toInt64s(vals []any) []int64 {
-	out := make([]int64, 0, len(vals))
-	for _, a := range vals {
-		if id, ok := a.(int64); ok {
-			out = append(out, id)
-		}
-	}
-	return out
 }
