@@ -37,15 +37,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install mise + tools (versions pinned in mise.toml)
+        env:
+          # ACTIONS_STEP_PROXY_TOKEN is a real GitHub token (Forgejo secret). Pass it
+          # under a name the runner won't clobber: Forgejo injects its own GITHUB_TOKEN
+          # (the action token) and a step `env: GITHUB_TOKEN:` may be silently overridden
+          # (ADR-0004). Export at runtime so the override lands AFTER the runner injects.
+          GH_TOOL_TOKEN: ${{ secrets.ACTIONS_STEP_PROXY_TOKEN }}
         run: |
           curl -L https://mise.run | sh
-          # Forgejo injects GITHUB_TOKEN (its action token); api.github.com rejects
-          # it with 401 "Bad credentials", and mise sends it when resolving GitHub
-          # release tags. For the `just` core backend this is warn+fallback, but the
-          # `ubi` backend (golangci-lint, lefthook) hard-fails and aborts the install.
-          # Drop it so mise uses the unauthenticated GitHub API — the same path it
-          # takes locally, where no token is set. Scoped to this step only.
-          unset GITHUB_TOKEN
+          export GITHUB_TOKEN="$GH_TOOL_TOKEN"
           "$HOME/.local/bin/mise" install
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
       - run: just vet
@@ -63,15 +63,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install mise + tools (versions pinned in mise.toml)
+        env:
+          # ACTIONS_STEP_PROXY_TOKEN is a real GitHub token (Forgejo secret). Pass it
+          # under a name the runner won't clobber: Forgejo injects its own GITHUB_TOKEN
+          # (the action token) and a step `env: GITHUB_TOKEN:` may be silently overridden
+          # (ADR-0004). Export at runtime so the override lands AFTER the runner injects.
+          GH_TOOL_TOKEN: ${{ secrets.ACTIONS_STEP_PROXY_TOKEN }}
         run: |
           curl -L https://mise.run | sh
-          # Forgejo injects GITHUB_TOKEN (its action token); api.github.com rejects
-          # it with 401 "Bad credentials", and mise sends it when resolving GitHub
-          # release tags. For the `just` core backend this is warn+fallback, but the
-          # `ubi` backend (golangci-lint, lefthook) hard-fails and aborts the install.
-          # Drop it so mise uses the unauthenticated GitHub API — the same path it
-          # takes locally, where no token is set. Scoped to this step only.
-          unset GITHUB_TOKEN
+          export GITHUB_TOKEN="$GH_TOOL_TOKEN"
           "$HOME/.local/bin/mise" install
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
       - run: just test-integration
