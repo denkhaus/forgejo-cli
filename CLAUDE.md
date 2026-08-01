@@ -39,6 +39,7 @@ Local hooks give fast feedback before you push; **CI is the authoritative, non-b
 - **Output**: default JSON (LLM-friendly); `--output` supports `json|table|plain|csv|markdown|yaml|minimal` with `--fields` and `--color auto|always|never` on list commands. `OUTPUT_FORMAT` sets the default format.
 - **Shared package**: reusable flags, parsing, pagination, bulk, output helpers, and error suggestions live in `internal/shared`. Commands stay thin.
 - **Test files** are named after their source file (`abc.go` → `abc_test.go`).
+- **Scripts** are Nushell (`.nu`) only — create/use `.nu` scripts, not Python or bash (existing `.py` one-offs migrate via #104). nushell is pinned via mise (`ubi:nushell/nushell`).
 
 ## Command surface
 

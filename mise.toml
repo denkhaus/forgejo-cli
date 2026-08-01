@@ -10,3 +10,4 @@ just = "1.57.0"        # was drifting (local 1.51.0 vs CI 1.57.0)
 # ≠ expected …/release.yml workflow), so aqua rejects them.
 "ubi:golangci/golangci-lint" = "2.12.2"
 "ubi:evilmartians/lefthook" = "2.1.10"   # bump from local 1.13.6 (was unpinned @latest)
+"ubi:nushell/nushell" = { version = "0.113.1", exe = "nu" }  # binary is "nu" not "nushell"; exe tells ubi what to extract (for the .nu review/ci scripts)
