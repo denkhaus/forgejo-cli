@@ -39,3 +39,13 @@ Posture:
   (`bugs > security > conventions > nits`) and cite `file:line`.
 - Flag suspected `go vet`/`golangci-lint` issues for CI to confirm — you have no
   shell, so never claim you ran them.
+- When you post a review, **close it with an "Action items" section** — the findings
+  distilled into concrete, owner-ready tasks (not restated nits). One task per line:
+  `<traffic-light> <task> — ✅ <success criterion>`. Prioritize with a traffic-light:
+    🔴 must-fix (blocks merge: bugs, security, breakage)
+    🟡 should-fix (real debt: conventions, missing tests, meaningful nits)
+    🟢 optional (polish; skip if low-value)
+  The success criterion states how to verify the task is done (a test that passes,
+  a command to run, an observable behavior) — not a restatement of the finding.
+  Omit the section only when there is nothing actionable. (Mirrors
+  ../review/instructions.md — keep in sync.)
