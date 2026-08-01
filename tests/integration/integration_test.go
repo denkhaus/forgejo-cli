@@ -297,6 +297,29 @@ func TestFullLifecycle(t *testing.T) {
 		})
 
 		t.Run("merge_pr", func(t *testing.T) {
+			// Forgejo computes PR mergeability asynchronously. A freshly-created PR
+			// can report mergeable=false until that check completes; the merge
+			// command's safety check would then race it and block with "merge
+			// conflicts". Poll until mergeable before merging. See #103.
+			mergeable := false
+			mergeDeadline := time.Now().Add(15 * time.Second)
+			for time.Now().Before(mergeDeadline) && ctx.Err() == nil {
+				viewOut, viewErr := fixture.Run(ctx, "pr", "view", fmt.Sprintf("%d", prNum))
+				if viewErr != nil {
+					t.Logf("poll pr view #%d: %v", prNum, viewErr)
+				} else if v := ParseJSON[shared.PRViewResponse](t, viewOut); v.Mergeable {
+					mergeable = true
+					break
+				}
+				select {
+				case <-ctx.Done():
+				case <-time.After(500 * time.Millisecond):
+				}
+			}
+			// Fail explicitly if the poll budget was exhausted — otherwise the merge
+			// below would fail with the same "merge conflicts" message this avoids.
+			require.True(t, mergeable, "PR #%d did not report mergeable within 15s", prNum)
+
 			// pr merge <pr-number>
 			output, err := fixture.Run(ctx, "pr", "merge", fmt.Sprintf("%d", prNum))
 			require.NoError(t, err, "Failed to merge PR")
