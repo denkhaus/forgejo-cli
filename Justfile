@@ -140,8 +140,9 @@ review-show pr:
 #
 # Params:
 #   pr    PR (or issue) number whose comments to watch            [required]
-#   base  ignore comments with id <= base; default = newest id at start,
-#         so the target waits for the *next* comment posted after invocation
+#   base  capture point: "" = newest comment at start (id + len); a number = ignore
+#         comments with id <= it. Readiness fires on a newer comment OR the same
+#         comment grown (the review-agent edits its scaffold in place).
 #   run   optional Actions run number to report status for (find it via
 #         `forgejo actions runs list --all`). Readiness still keys off the
 #         filled-in comment, which coincides with the run reaching `success`.
@@ -151,7 +152,8 @@ review-show pr:
 #   REVIEW_POLL=20       seconds between polls
 #   REVIEW_TIMEOUT=900   give up after this many seconds (exit 1)
 #
-# Readiness = a comment (id > base) whose body exceeds REVIEW_MINLEN bytes; prints the review (exit 0) or times out (exit 1).
+# Readiness = a comment newer than `base` (or the same comment grown — the review-agent edits
+# its scaffold in place) whose body exceeds REVIEW_MINLEN bytes; prints the review (exit 0) or times out (exit 1).
 review-wait pr base="" run="":
     @nu scripts/review_wait.nu '{{pr}}' '{{base}}' '{{run}}'
 

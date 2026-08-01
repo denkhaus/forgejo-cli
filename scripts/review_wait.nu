@@ -16,8 +16,9 @@
 #
 # Params:
 #   pr    PR (or issue) number whose comments to watch            [required]
-#   base  ignore comments with id <= base; "" = newest id at start,
-#         so the script waits for the *next* comment posted after invocation
+#   base  capture point: "" = newest comment at start (id + len); a number = ignore
+#         comments with id <= it. Readiness = newest comment filled past REVIEW_MINLEN
+#         AND newer than the baseline OR the same comment grown (in-place edit).
 #   run   optional Actions run number to report status for (find it via
 #         `forgejo actions runs list --all`). Readiness still keys off the
 #         filled-in comment, which coincides with the run reaching `success`.
@@ -54,7 +55,7 @@ def run-status [run: int] {
 
 def main [
     pr: string            # PR (or issue) number whose comments to watch
-    base?: string = ""    # ignore comments with id <= base; "" = newest id at start
+    base?: string = ""    # "" = newest comment at start (auto: same-id growth counts as ready); <id> = wait for a strictly newer comment
     run?: string = ""     # optional Actions run number to report status for
 ] {
     let pr_i  = ($pr | into int)
@@ -70,6 +71,14 @@ def main [
         exit 1
     }
 
+    # baseline = {id, len, strict}. Two modes:
+    #   - auto (base=""): strict=false. Readiness = newest comment filled past
+    #     REVIEW_MINLEN AND (newer than baseline OR the SAME comment grown). The
+    #     review-agent EDITS its scaffold in place (same id), so keying only on
+    #     id > baseline.id never fired — that was the hang bug.
+    #   - explicit (base=<id>): strict=true. Readiness = a strictly NEWER comment id
+    #     filled past REVIEW_MINLEN — use this to skip an already-complete review when
+    #     waiting for a re-review after a push.
     let baseline = if $base_i == 0 {
         let now = (newest-comment $pr_i)
         # Race fix: if the newest comment at start is ALREADY a filled review,
@@ -79,11 +88,11 @@ def main [
             print $now.body
             exit 0
         }
-        print --stderr $"watching PR #($pr_i) — waiting for the next comment after id=($now.id)"
-        $now.id
+        print --stderr $"watching PR #($pr_i) — baseline comment id=($now.id) len=($now.len)"
+        { id: $now.id, len: $now.len, strict: false }
     } else {
-        print --stderr $"watching PR #($pr_i) — waiting for a comment after id=($base_i)"
-        $base_i
+        print --stderr $"watching PR #($pr_i) — waiting for a comment with id > ($base_i)"
+        { id: $base_i, len: 0, strict: true }
     }
 
     mut elapsed = 0
@@ -95,13 +104,18 @@ def main [
         $last = $snap
         $rst = (run-status $run_i)
 
-        if $snap.id > $baseline and $snap.len >= $minlen {
+        let grew = (if $baseline.strict {
+            $snap.id > $baseline.id
+        } else {
+            $snap.id > $baseline.id or ($snap.id == $baseline.id and $snap.len > $baseline.len)
+        })
+        if $grew and $snap.len >= $minlen {
             print --stderr $"review ready: PR #($pr_i) comment id=($snap.id) len=($snap.len) — ($rst), ($elapsed)s"
             print $snap.body
             exit 0
         }
 
-        print --stderr $"  waiting: newest=($snap.id) len=($snap.len) need=($minlen); ($rst) — ($elapsed)s/($timeout)s"
+        print --stderr $"  waiting: newest=($snap.id) len=($snap.len) need=($minlen) baseline id=($baseline.id) len=($baseline.len); ($rst) — ($elapsed)s/($timeout)s"
         sleep ($poll * 1sec)
         $elapsed = $elapsed + $poll
     }
