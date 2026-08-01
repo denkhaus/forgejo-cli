@@ -1,5 +1,18 @@
 {
   "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "nu scripts/review_stop_hook.nu",
+            "timeout": 20,
+            "statusMessage": "checking open PRs for new reviews…"
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "matcher": "",
