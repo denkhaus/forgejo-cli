@@ -11,7 +11,7 @@ A smart CLI for [Forgejo](https://forgejo.org), built to be **token-efficient fo
 
 ## Install
 
-Requires Go 1.24+ and (optionally) [`just`](https://github.com/casey/just).
+Requires Go 1.25+ and (optionally) [`just`](https://github.com/casey/just).
 
 ```sh
 # Build + install to $GOBIN

@@ -97,19 +97,15 @@ check: lint vet test
 check-fast: vet fmt-check
 
 # Scan staged changes for secrets (intended for the pre-commit hook).
-# Requires betterleaks on PATH — install it once with:
-#   go install github.com/betterleaks/betterleaks@latest
+# betterleaks is a pinned go.mod tool dependency (no PATH install). First run fetches/builds
+# the pinned version into the module cache; subsequent runs are offline.
+# Bump with:  go get -tool github.com/betterleaks/betterleaks@<version>
 leaks-staged:
     #!/usr/bin/env bash
     set -euo pipefail
-    if ! command -v betterleaks >/dev/null 2>&1; then
-        echo "betterleaks not found on PATH." >&2
-        echo "Install it:  go install github.com/betterleaks/betterleaks@latest" >&2
-        exit 1
-    fi
     # --validation=false makes the no-network guarantee explicit: even if a future
     # betterleaks release flips the default, this hook never sends secrets to live APIs.
-    betterleaks git --staged --validation=false --redact --verbose --no-banner
+    go tool github.com/betterleaks/betterleaks git --staged --validation=false --redact --verbose --no-banner
 
 # Install/refresh lefthook git hooks (idempotent; safe to re-run after pulling hook changes).
 # Requires lefthook on PATH — install it once with:
