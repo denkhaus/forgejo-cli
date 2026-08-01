@@ -41,6 +41,26 @@ not via their GitHub Actions.
   works on any runner in any event (push/PR/fork). Trade-off: manual version bumps,
   which are good CI hygiene anyway.
 
+## Update (2026-08-02): `mise` is an exception — runtime `export` beats the injection
+
+ADR-0004's `GITHUB_TOKEN`-env limitation applies to **GitHub Actions** (the runner
+injects its action token and overrides job/step `env:` — see the setup-just failures
+above). It does **not** apply to a **CLI invoked inside a `run:` block**: a runtime
+`export GITHUB_TOKEN=…` lands *after* the runner's injection, so the shell — and the
+CLI it runs — sees the exported value. `mise` (#110/#112) uses exactly this:
+
+- the ci.yml mise step passes `ACTIONS_STEP_PROXY_TOKEN` (a real GitHub token, a
+  Forgejo secret) under `GH_TOOL_TOKEN` (a name the runner won't clobber), then
+  `export GITHUB_TOKEN="$GH_TOOL_TOKEN"` before `mise install`;
+- mise resolves release tags via authenticated `api.github.com` (5000/h) — no 401,
+  no unauthenticated 60/h rate-limit.
+
+So `setup-just`/`golangci-lint-action` (actions that read only the `GITHUB_TOKEN`
+env) stay incompatible, but `mise` (a run-block CLI) works. Note: a step-level
+`env: GITHUB_TOKEN:` is **not** sufficient on its own — the runner can silently
+override it (it overrides job-level; treat step-level as unsafe too); the runtime
+`export` is what makes the override reliable.
+
 ## Revert
 
 Network: set `container.network` back to `""` (or a custom network) in the runner
