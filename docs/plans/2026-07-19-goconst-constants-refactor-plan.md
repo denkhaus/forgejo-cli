@@ -3,7 +3,7 @@
 **Date:** 2026-07-19
 **Tracking:** #63 (CI-parity audit — "make `just lint` green" half)
 **Status:** Proposed
-**Site catalog:** `docs/plans/2026-07-19-goconst-constants-refactor-catalog.md` — exhaustive, exact `file:line` for all **442 goconst-reported sites (166 unique strings)**, grouped A–E (ArgsUsage / output field keys+headers / cross-package / per-package / test fixtures) with proposed const name, home, scope, and action per string, plus a per-file checklist (Section F). This is the authoritative edit list — **no re-research needed**. Regenerate with `python3 scripts/gen_goconst_catalog.py` (see Non-goals note).
+**Site catalog:** `docs/plans/2026-07-19-goconst-constants-refactor-catalog.md` — exhaustive, exact `file:line` for all **442 goconst-reported sites (166 unique strings)**, grouped A–E (ArgsUsage / output field keys+headers / cross-package / per-package / test fixtures) with proposed const name, home, scope, and action per string, plus a per-file checklist (Section F). This is the authoritative edit list — **no re-research needed**. Regenerate via the catalog generator (was `scripts/gen_goconst_catalog.py`; removed when `scripts/` went Nushell-only in #104, recoverable at commit `9bd0615`).
 
 ## Context
 

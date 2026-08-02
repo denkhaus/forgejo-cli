@@ -48,7 +48,8 @@ per-package command-name constants; both were reverted as churny/inconsistent.
 ## Revert
 
 Triggered by a future decision to change the linting strategy: drop the
-extracted const blocks, regenerate the site catalog with
-`python3 scripts/gen_goconst_catalog.py`, and re-evaluate against the options
-above. Scope boundary: this decision does not fix the CI runner (#63's infra
-half) — that is tracked separately.
+extracted const blocks, regenerate the site catalog, and re-evaluate against
+the options above. (The catalog generator was `scripts/gen_goconst_catalog.py`;
+removed when `scripts/` went Nushell-only in #104 — recoverable at commit
+`9bd0615`.) Scope boundary: this decision does not fix the CI runner (#63's
+infra half) — that is tracked separately.
