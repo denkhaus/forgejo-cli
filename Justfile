@@ -73,7 +73,7 @@ forgejo-up:
 
 # Provision the instance: admin user + ephemeral token -> build/itest.env
 forgejo-provision:
-    bash docker/forgejo/provision.sh
+    nu docker/forgejo/provision.nu
 
 # Run integration tests against the running instance (sources build/itest.env)
 forgejo-test:

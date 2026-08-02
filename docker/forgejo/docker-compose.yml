@@ -23,7 +23,7 @@ services:
     volumes:
       - forgejo-data:/data
     # Best-effort in-container healthcheck. The authoritative readiness gate is
-    # the host-side /api/healthz poll in docker/forgejo/provision.sh, so a
+    # the host-side /api/healthz poll in docker/forgejo/provision.nu, so a
     # missing curl/wget in the image does not block the flow.
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/healthz"]

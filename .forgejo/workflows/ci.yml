@@ -20,7 +20,8 @@
 #    127.0.0.1:3000 /api/healthz poll behave as they do locally. If your runner
 #    executes jobs INSIDE a container, adjust networking (host.docker.internal,
 #    a shared network, or job `services:`) accordingly.
-#  * `curl` is present on the runner image (provision.sh readiness poll + `mise.run`).
+#  * `curl` is present on the runner image (`mise.run` installer). The provision
+#    readiness poll moved to nushell's `http get` (docker/forgejo/provision.nu).
 #
 # This file cannot be verified locally and needs a real-runner smoke test.
 name: ci
