@@ -3,7 +3,6 @@ package pr
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
@@ -54,10 +53,10 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	// Parse PR numbers (support multi-PR: N,M,O). parseIndexes errors on empty
+	// Parse PR numbers (space-separated: N N ...). ParseIndexes errors on empty
 	// args (#93): a label action with no positional number used to silently no-op
 	// (print "[]", exit 0). Surface the parser's message verbatim.
-	indexes, err := parseIndexes(cmd.Args().Slice())
+	indexes, err := shared.ParseIndexes(cmd.Args().Slice(), "PR")
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
@@ -89,24 +88,6 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return performBatchLabels(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, addLabels, removeLabels, forgejoSvc, outputSvc)
-}
-
-// parseIndexes parses multiple PR numbers from arguments. It errors on empty args
-// (#93) so a label action with no positional number fails loudly instead of
-// silently no-opping (print "[]", exit 0).
-func parseIndexes(args []string) ([]int64, error) {
-	if len(args) == 0 {
-		return nil, fmt.Errorf("at least one PR number is required")
-	}
-	indexes := make([]int64, 0, len(args))
-	for _, arg := range args {
-		idx, err := strconv.ParseInt(arg, 10, 64)
-		if err != nil {
-			return nil, fmt.Errorf("invalid PR number: %s", arg)
-		}
-		indexes = append(indexes, idx)
-	}
-	return indexes, nil
 }
 
 // performSetLabels replaces all labels on each PR with the given set.

@@ -96,6 +96,41 @@ func TestParseDate(t *testing.T) {
 	}
 }
 
+func TestParseIndexes(t *testing.T) {
+	tests := []struct {
+		name        string
+		args        []string
+		noun        string
+		expected    []int64
+		expectError bool
+		errContains string // when set, the error message must contain it (#93)
+	}{
+		{name: "single issue number", args: []string{"42"}, noun: "issue", expected: []int64{42}},
+		{name: "multiple PR numbers", args: []string{"1", "2", "3"}, noun: "PR", expected: []int64{1, 2, 3}},
+		{name: "comma-separated not supported (args are pre-split)", args: []string{"1,2,3"}, noun: "issue", expectError: true, errContains: "invalid issue number"},
+		{name: "invalid issue number", args: []string{"abc"}, noun: "issue", expectError: true, errContains: "invalid issue number"},
+		{name: "invalid PR number interpolates noun", args: []string{"x"}, noun: "PR", expectError: true, errContains: "invalid PR number"},
+		{name: "empty args error (at least one required, #93)", args: []string{}, noun: "issue", expectError: true, errContains: "at least one issue number is required"},
+		{name: "empty args error interpolates PR noun (#93)", args: nil, noun: "PR", expectError: true, errContains: "at least one PR number is required"},
+		{name: "large number", args: []string{"9223372036854775807"}, noun: "PR", expected: []int64{9223372036854775807}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := ParseIndexes(tt.args, tt.noun)
+			if tt.expectError {
+				require.Error(t, err)
+				if tt.errContains != "" {
+					assert.Contains(t, err.Error(), tt.errContains)
+				}
+			} else {
+				assert.NoError(t, err)
+				assert.Equal(t, tt.expected, result)
+			}
+		})
+	}
+}
+
 func TestGetResourceType(t *testing.T) {
 	tests := []struct {
 		name     string

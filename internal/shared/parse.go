@@ -18,6 +18,26 @@ func ParseIndex(s string) (int64, error) {
 	return strconv.ParseInt(s, 10, 64)
 }
 
+// ParseIndexes parses multiple issue/PR indexes from args, one per element
+// (callers pre-split; "N,M,O" as a single arg is rejected as a bad number).
+// noun ("issue"/"PR") interpolates into the error messages. It errors on empty
+// args (#93) so a label action with no positional number fails loudly instead
+// of silently no-opping (print "[]", exit 0).
+func ParseIndexes(args []string, noun string) ([]int64, error) {
+	if len(args) == 0 {
+		return nil, fmt.Errorf("at least one %s number is required", noun)
+	}
+	indexes := make([]int64, 0, len(args))
+	for _, arg := range args {
+		idx, err := strconv.ParseInt(arg, 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("invalid %s number: %s", noun, arg)
+		}
+		indexes = append(indexes, idx)
+	}
+	return indexes, nil
+}
+
 // ParseDate parses a date in common formats (date-only or RFC3339).
 func ParseDate(s string) (time.Time, error) {
 	if s == "" {

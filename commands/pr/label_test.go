@@ -13,38 +13,6 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-func TestParseIndexes(t *testing.T) {
-	tests := []struct {
-		name        string
-		args        []string
-		expected    []int64
-		expectError bool
-		errContains string // when set, the error message must contain it (#93)
-	}{
-		{name: "single PR number", args: []string{"42"}, expected: []int64{42}},
-		{name: "multiple PR numbers", args: []string{"1", "2", "3"}, expected: []int64{1, 2, 3}},
-		{name: "comma-separated not supported (args are pre-split)", args: []string{"1,2,3"}, expected: nil, expectError: true, errContains: "invalid PR number"},
-		{name: "invalid PR number", args: []string{"abc"}, expected: nil, expectError: true, errContains: "invalid PR number"},
-		{name: "empty args error (at least one required, #93)", args: []string{}, expectError: true, errContains: "at least one PR number is required"},
-		{name: "large PR number", args: []string{"9223372036854775807"}, expected: []int64{9223372036854775807}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result, err := parseIndexes(tt.args)
-			if tt.expectError {
-				require.Error(t, err)
-				if tt.errContains != "" {
-					assert.Contains(t, err.Error(), tt.errContains)
-				}
-			} else {
-				assert.NoError(t, err)
-				assert.Equal(t, tt.expected, result)
-			}
-		})
-	}
-}
-
 // --- performSetLabels (--set) ---
 
 func TestPerformSetLabels(t *testing.T) {
