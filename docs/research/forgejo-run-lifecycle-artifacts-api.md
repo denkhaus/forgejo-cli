@@ -15,19 +15,31 @@
 | Gitea issue [`go-gitea/gitea#32124`](https://github.com/go-gitea/gitea/issues/32124) (closed by #33510) "Add API Support to Download Artifacts" | Artifact download was added | Confirms artifact endpoints exist |
 | Local `forgejo-sdk` (`../forgejo-sdk`) | The Go SDK the CLI dogfoods | Confirms the SDK gap |
 
-**Forgejo is a soft fork of Gitea and tracks the Gitea REST API closely; the Actions API
-code is shared. These endpoints are part of the inherited codebase, so a current Forgejo
-instance exposes the same paths.** (Per repo convention, Gitea docs/source are valid evidence.)
+**Forgejo is a soft fork of Gitea and tracks the Gitea REST API closely; the Actions API code
+is largely shared — so a current Forgejo instance exposes *most* of the same paths. This is not
+absolute, though: known Forgejo fork divergences exist (e.g. rerun and workflows listing are
+Gitea-only, absent even at Forgejo v16.0 — see the banner below and
+`2026-07-23-actions-api-capabilities.md`). Re-verify each endpoint on the target Forgejo version
+before relying on a Gitea-swagger path.** (Per repo convention, Gitea docs/source are valid
+starting evidence, not a parity guarantee.)
 
 ---
 
 ## Capability matrix
 
+> ⚠️ **Verification (2026-08-02) — see [ADR 0010](../adr/0010-actions-rerun-parked-upstream-blocked.md).**
+> The #2a/#2b rerun endpoints are a **Forgejo fork divergence**, not a version lag: Gitea ships them
+> (≥ 1.27), **Forgejo does not** — confirmed absent on the deployed **Forgejo 15.0.3** (GET/POST → 404;
+> chi-405 discriminator) **and** on **Forgejo v16.0** (plain-404 probe, per
+> `2026-07-23-actions-api-capabilities.md`). On 15.0.3 rerun is web-UI-only and rejects API tokens
+> (POST → 303 `/user/login`; needs session + CSRF). **#119 is parked upstream-blocked** until Forgejo
+> itself registers the route — an instance/Gitea-base upgrade will **not** unblock it.
+
 | # | Capability | Endpoint + Method | Exposed? | SDK has it? | CLI-feasible? |
 |---|---|---|---|---|---|
 | 1 | Cancel a workflow run | — | **NOT EXPOSED** | No | **Out of scope** (impossible via API) |
-| 2a | Re-run a whole workflow run | `POST /repos/{owner}/{repo}/actions/runs/{run}/rerun` (`rerunWorkflowRun`) | **YES** | No | **Feasible** (raw HTTP) |
-| 2b | Re-run a single job | `POST /repos/{owner}/{repo}/actions/runs/{run}/jobs/{job_id}/rerun` | **YES** | No | **Feasible** (raw HTTP) |
+| 2a | Re-run a whole workflow run | `POST /repos/{owner}/{repo}/actions/runs/{run}/rerun` (`rerunWorkflowRun`) | Gitea ≥1.27; **not Forgejo** ⚠ | No | **Blocked** (ADR 0010) |
+| 2b | Re-run a single job | `POST /repos/{owner}/{repo}/actions/runs/{run}/jobs/{job_id}/rerun` | Gitea ≥1.27; **not Forgejo** ⚠ | No | **Blocked** (ADR 0010) |
 | 3 | Approve / reject a pending deployment-review run | — | **NOT EXPOSED** | No | **Out of scope** (impossible via API) |
 | 4a | List run artifacts | `GET /repos/{owner}/{repo}/actions/runs/{run}/artifacts` | **YES** | No | **Feasible** (raw HTTP) |
 | 4b | Get a single artifact | `GET /repos/{owner}/{repo}/actions/artifacts/{artifact_id}` | **YES** | No | **Feasible** |
@@ -58,12 +70,20 @@ Gitea issue **#35939 "API Method - Cancel action run"** is an open feature reque
 exactly `POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel`, which confirms the endpoint
 does not exist today. A CLI cancel command would have no API to call.
 
-### 2. Re-run a workflow run / single job — EXPOSED
+### 2. Re-run a workflow run / single job — EXPOSED (Gitea ≥1.27 only) ⚠
+
+> ⚠ **Status on the deployed Forgejo 15.0.3 (`gitea-1.22.0`): NOT in the API.** Verified
+> 2026-08-02 by probing the live instance: both endpoints 404 on GET/POST (route not
+> registered); the web routes exist but redirect API-token requests to `/user/login`. Rerun is
+> web-UI-only on this version. This is a **Forgejo fork divergence**, not a version lag — also
+> plain-404 on **Forgejo v16.0** (see `2026-07-23-actions-api-capabilities.md`); a Gitea-base
+> bump will not add it. **#119 parked — see [ADR 0010](../adr/0010-actions-rerun-parked-upstream-blocked.md).**
+
 - Whole run: `POST /repos/{owner}/{repo}/actions/runs/{run}/rerun` — operationId
   `rerunWorkflowRun`, summary "Reruns an entire workflow run".
 - Single job: `POST /repos/{owner}/{repo}/actions/runs/{run}/jobs/{job_id}/rerun`.
 Both are repo-scoped, return no body (204/200), and require write access. Straightforward
-raw-HTTP POSTs for the CLI.
+raw-HTTP POSTs for the CLI — **once Forgejo itself ships the route (not merely a Gitea-base bump)**.
 
 ### 3. Approve / reject pending deployment-review run — NOT EXPOSED
 Gitea/Forgejo has **not** implemented GitHub's deployment-protection-rules / environment
@@ -92,8 +112,11 @@ repo-scoped listing, so org/user/admin listing is pure net-new value via raw HTT
 
 ## Recommendation
 
+**Blocked — Forgejo fork divergence (ADR 0010):**
+- Rerun workflow run + rerun single job (#2a, #2b) — Gitea-only; absent even on Forgejo v16.0.
+  Revisit when Forgejo registers the route (re-probe), **not** on a Gitea-base bump.
+
 **CLI-feasible (raw HTTP, SDK lacks them):**
-- Rerun workflow run + rerun single job (#2a, #2b)
 - Artifact list / get / download / delete (#4a–d) — follow the 302 on download
 - Org-, user-, and admin-scope run/job listing (#5a–d) — high value, fills the SDK's
   biggest gap
