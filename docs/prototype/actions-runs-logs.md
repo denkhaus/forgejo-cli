@@ -1,5 +1,14 @@
 # Prototype: `forgejo actions runs logs`
 
+> **🟢 STATUS UPDATE (2026-08-03) — UNBLOCKED + architecture superseded.** The
+> instance is now **Forgejo v16** and the SDK is bumped to
+> **v2.4.1-forgejo-16.0.2** (commit `24a39c5`), which now ships
+> `Client.GetActionRunLogs(owner,repo,runID) (io.ReadCloser,…)` and
+> `Client.GetActionJobLogs(...)`. So the prototype's step 2 ("CLI-owned raw GET")
+> is **superseded** — implement `ForgejoService.GetActionRunLogs` as a thin wrapper
+> over the SDK method (no CLI-side `*http.Client`). This is now the active
+> Wave-3 deliverable; see [`docs/plans/0001-actions-v16-unblock.md`](../plans/0001-actions-v16-unblock.md).
+
 > **⚠️ CORRECTION (2026-08-02):** This prototype assumed the run-logs endpoint works on Forgejo 15.0.3, but live probing returns plain-404 — the route is **not registered in Forgejo 15.0.3**. The endpoint is available in Forgejo 16.0+ only. See **`forgejo-actions-api-matrix.md`** for live-verified availability and **ADR 0011** for methodology.
 
 Part of wayfinder map **#42**; decision ticket **#43**.

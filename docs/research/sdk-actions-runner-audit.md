@@ -196,6 +196,15 @@ which streams a **zip archive** containing the per-job log files (same shape as 
    - `POST .../runs/{id}/approve` → No API anywhere (UI-only capability)
    
    **See ADR 0010** (rerun parked as upstream-blocked) and **ADR 0011** (live-probe methodology).
+
+   **🟢 UPDATE (2026-08-03):** the SDK is bumped to **v2.4.1-forgejo-16.0.2** and the
+   instance is on **Forgejo v16**, so this SDK-gap list is partially resolved — the
+   fork now ships `CancelActionRun`, `DeleteActionRun`, `ListActionRunJobs`,
+   `GetActionRunLogs`/`GetActionJobLogs`, and the full artifacts surface
+   (list/get/download/delete). Cancel/delete/logs/jobs/artifacts are therefore
+   CLI-implementable now (plan: `docs/plans/0001-actions-v16-unblock.md`).
+   **Still absent in the SDK and in Forgejo:** `RerunActionRun`/`RerunActionRunJob`
+   (Gitea-only — #119 stays parked) and `ApproveActionRun` (no API anywhere).
 3. **Artifacts** — no list/download/delete for action artifacts, despite `actions_artifacts` test data existing in the SDK repo.
 4. **Org / User / Admin run listing** — `ListActionRuns` is **repo-only**; no `ListOrgActionRuns`/`ListUserActionRuns` (though `*RunnerJobs` exist at those scopes).
 5. **Org / User / Admin action tasks** — `ListActionTasks` is repo-only.

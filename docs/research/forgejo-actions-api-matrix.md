@@ -6,6 +6,15 @@
 **Method:** Authenticated live probes against named instances + cross-reference with Gitea API docs  
 **Purpose:** Single source of truth for Forgejo Actions API availability
 
+> **🟢 STATUS UPDATE (2026-08-03) — UNBLOCKED (version-gated routes).** The live
+> instance is now **Forgejo v16**; the CLI SDK is bumped to
+> **v2.4.1-forgejo-16.0.2** (commit `24a39c5`). The **16.0+-only** rows below
+> (logs, jobs, cancel, artifacts, delete-run) are now live and CLI-implementable.
+> **Rerun** and **org/user run listing** stay ❌ — those are Forgejo fork
+> divergences (absent in *all* versions), not version gates. Implementation plan:
+> [`docs/plans/0001-actions-v16-unblock.md`](../plans/0001-actions-v16-unblock.md).
+> The 15.0.3 / codeberg-v16-dev probe columns below remain the historical record.
+
 ---
 
 ## ⚠️ Critical Methodology Rule

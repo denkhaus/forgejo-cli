@@ -4,6 +4,15 @@
 **Instance under test:** `git.cluster.mirtuell.net` → **Forgejo 15.0.3+gitea-1.22.0** (`GET /api/v1/version`).
 **Method:** authenticated live probes against the instance (token-auth, never echoed) + cross-reference against current Gitea Actions API docs and gitea issue #35176.
 
+> **🟢 STATUS UPDATE (2026-08-03) — UNBLOCKED (version-gated routes).** The live
+> instance `git.cluster.mirtuell.net` is now on **Forgejo v16**, and the CLI's SDK
+> is bumped to **v2.4.1-forgejo-16.0.2** (commit `24a39c5`). The version-gated
+> capabilities below — run/job logs, run jobs, artifacts (list/get/download/delete),
+> cancel-run, delete-run — are now **implementable end-to-end**. **Rerun stays
+> parked** (#119, ADR 0010): it is a Gitea-only fork divergence, absent even on v16.
+> Implementation plan: [`docs/plans/0001-actions-v16-unblock.md`](../plans/0001-actions-v16-unblock.md).
+> The 15.0.3 probe results below remain valid as the historical record.
+
 ## TL;DR
 
 **#58 is blocked by the instance version (Forgejo 15.0.3); upgrading to v16.0 unlocks most of it.** **v16.0** (released **16 July 2026**) added workflow-run logs (run-level `runs/{id}/logs` + job-level `actions/jobs/{id}/logs`), jobs listing (`runs/{id}/jobs`), artifacts (list/download/delete), and **cancel-run** — confirmed live by probing codeberg.org (runs Forgejo 16.0.0-dev) **and** by the v16.0 release blog. **Still absent in Forgejo v16.0:** rerun (`runs/{id}/rerun` + `…/jobs/{id}/rerun`) and workflows listing (`actions/workflows`) — Gitea-only. Cross-scope org/user run listing also still absent (admin endpoints only). **Models:** the only genuinely-missing one is `ActionArtifact`, created alongside the artifacts routes above (v16-only).

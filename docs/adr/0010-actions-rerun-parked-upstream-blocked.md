@@ -105,6 +105,24 @@ gated on the **forgejo-helm chart** exposing the Forgejo version (see the siblin
 - **Cancel + redispatch as a rerun proxy.** Rejected — semantics differ (rerun reuses the exact
   run context/inputs), and cancel is itself API-absent on this version.
 
+## Update (2026-08-03) — sibling capabilities unblocked; rerun still parked
+
+The v16 events of 2026-08-03 **do not change this decision**, but they unblock
+everything *around* it:
+
+- The CLI's SDK is bumped to **v2.4.1-forgejo-16.0.2** (commit `24a39c5`), and the
+  live instance `git.cluster.mirtuell.net` is now on **Forgejo v16**.
+- The fork now ships the other run-lifecycle surface the CLI was missing —
+  `CancelActionRun`, `DeleteActionRun`, `ListActionRunJobs`, run/job logs, and
+  artifacts (list/get/download/delete). Those are now CLI-implementable
+  (plan: `docs/plans/0001-actions-v16-unblock.md`).
+- **Rerun (#2a/#2b) remains parked.** It is a Gitea-only **fork divergence**, not
+  a version gate: the routes are plain-404 even on Forgejo v16 (re-confirm with
+  the chi-405 / plain-404 discriminator before reviving). The instance upgrade
+  does **not** help it; only Forgejo upstream porting the route would.
+
+The "Revisit when" criterion below is therefore unchanged and still authoritative.
+
 ## References
 
 - Issue **#119** — actions: rerun workflow run + single job (raw HTTP)

@@ -2,7 +2,7 @@ module github.com/denkhaus/forgejo-cli
 
 go 1.25.0
 
-replace codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2 => github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.3.0-forgejo-15.0.3.0.20260720225141-e184d5007713
+replace codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2 => github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.4.1-forgejo-16.0.2
 
 require (
 	codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2 v2.0.0-00010101000000-000000000000

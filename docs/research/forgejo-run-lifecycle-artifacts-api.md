@@ -6,6 +6,17 @@
 > `/home/denkhaus/dev/gomodules/forgejo-sdk`; the SDK currently covers only runner management,
 > action secrets/variables, and `WorkflowDispatch`).
 
+> **🟢 STATUS UPDATE (2026-08-03) — version-gated capabilities UNBLOCKED.** The
+> live instance is now **Forgejo v16** and the SDK is bumped to
+> **v2.4.1-forgejo-16.0.2** (commit `24a39c5`), which now ships
+> `CancelActionRun`, `DeleteActionRun`, `ListActionRunJobs`, run/job logs, and the
+> full artifacts surface. The matrix rows marked "Out of scope for 15.0.3 (require
+> Forgejo 16.0+)" — **cancel (#1)** and **artifacts (#4a–d)** — plus delete-run are
+> now CLI-feasible (via the SDK, not raw HTTP). The **fork-divergence** rows are
+> unchanged: **rerun (#2a/#2b)** stays parked (#119, ADR 0010) and **org/user
+> listing (#5a/b)** stays absent in all Forgejo versions. Implementation plan:
+> [`docs/plans/0001-actions-v16-unblock.md`](../plans/0001-actions-v16-unblock.md).
+
 ## Sources of evidence
 
 | Source | What it is | Authority |
