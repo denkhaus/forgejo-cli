@@ -17,7 +17,7 @@ import (
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:  constants.Actions,
-		Usage: "Manage repository Actions (secrets, runs, runners)",
+		Usage: "Manage repository Actions (secrets, runs, runners, tasks)",
 		Commands: []*cli.Command{
 			secretListCmd(),
 			secretSetCmd(),
@@ -29,6 +29,7 @@ func Command() *cli.Command {
 			variableUpdateCmd(),
 			variableDeleteCmd(),
 			runsCmd(),
+			tasksCmd(),
 			runnersCmd(),
 			dispatchCmd(),
 		},

@@ -1249,6 +1249,21 @@ func (mr *MockForgejoServiceMockRecorder) ListActionRuns(owner, repo, opts any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListActionRuns", reflect.TypeOf((*MockForgejoService)(nil).ListActionRuns), owner, repo, opts)
 }
 
+// ListActionTasks mocks base method.
+func (m *MockForgejoService) ListActionTasks(owner, repo string, opts forgejo.ListActionTasksOption) ([]*models.ActionTask, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListActionTasks", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.ActionTask)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListActionTasks indicates an expected call of ListActionTasks.
+func (mr *MockForgejoServiceMockRecorder) ListActionTasks(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListActionTasks", reflect.TypeOf((*MockForgejoService)(nil).ListActionTasks), owner, repo, opts)
+}
+
 // ListBlockedUsers mocks base method.
 func (m *MockForgejoService) ListBlockedUsers(opts forgejo.ListBlockedUsersOption) ([]*models.BlockedUser, error) {
 	m.ctrl.T.Helper()

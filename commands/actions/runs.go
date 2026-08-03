@@ -94,7 +94,7 @@ func doListActionRuns(out output.OutputService, svc shared.ForgejoService, owner
 			opts.Page = pageNum
 			opts.PageSize = pageSize
 			return svc.ListActionRuns(owner, repo, opts)
-		}, 50)
+		}, shared.DefaultPaginationSize)
 	} else {
 		runs, err = svc.ListActionRuns(owner, repo, opts)
 	}

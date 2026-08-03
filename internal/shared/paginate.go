@@ -1,5 +1,9 @@
 package shared
 
+// DefaultPaginationSize is the per-request page size used when fanning out
+// under --all via PaginateAll (independent of the user's --limit).
+const DefaultPaginationSize = 50
+
 // PaginateAll fetches all pages of results using the provided fetch function.
 // The fetch function receives page number (1-based) and page size. Returns all
 // results concatenated.

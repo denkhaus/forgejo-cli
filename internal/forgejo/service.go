@@ -637,6 +637,11 @@ func (p *forgejoImpl) GetActionRun(owner, repo string, runID int64) (*models.Act
 	return run, err
 }
 
+func (p *forgejoImpl) ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error) {
+	tasks, _, err := p.client.ListActionTasks(owner, repo, opts)
+	return tasks, err
+}
+
 // Actions (dispatch)
 
 func (p *forgejoImpl) DispatchWorkflow(owner, repo, workflowFilename string, opts forgejo_sdk.WorkflowDispatchOption) (*models.ActionRun, error) {

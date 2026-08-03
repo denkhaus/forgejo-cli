@@ -140,6 +140,20 @@ func (mr *MockOutputServiceMockRecorder) PrintActionRuns(runs any) *gomock.Call 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintActionRuns", reflect.TypeOf((*MockOutputService)(nil).PrintActionRuns), runs)
 }
 
+// PrintActionTasks mocks base method.
+func (m *MockOutputService) PrintActionTasks(tasks []*models.ActionTask) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PrintActionTasks", tasks)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PrintActionTasks indicates an expected call of PrintActionTasks.
+func (mr *MockOutputServiceMockRecorder) PrintActionTasks(tasks any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintActionTasks", reflect.TypeOf((*MockOutputService)(nil).PrintActionTasks), tasks)
+}
+
 // PrintBranches mocks base method.
 func (m *MockOutputService) PrintBranches(branches []*models.Branch) error {
 	m.ctrl.T.Helper()

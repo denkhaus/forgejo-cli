@@ -13,7 +13,7 @@ import (
 func TestActionsCommand(t *testing.T) {
 	cmd := Command()
 	require.Equal(t, "actions", cmd.Name)
-	require.Len(t, cmd.Commands, 12)
+	require.Len(t, cmd.Commands, 13)
 
 	names := map[string]bool{}
 	for _, sub := range cmd.Commands {
@@ -29,6 +29,7 @@ func TestActionsCommand(t *testing.T) {
 	require.True(t, names["variable-update"])
 	require.True(t, names["variable-delete"])
 	require.True(t, names["runs"])
+	require.True(t, names["tasks"])
 	require.True(t, names["runners"])
 	require.True(t, names["dispatch"])
 }

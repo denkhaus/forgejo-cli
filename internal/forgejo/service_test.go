@@ -2497,6 +2497,38 @@ func TestForgejoImpl_GetActionRun(t *testing.T) {
 	}
 }
 
+func TestForgejoImpl_ListActionTasks(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		// ActionTaskResponse.Entries deserialises from the "workflow_runs" key
+		// (shared with /actions/runs/); this is the real /actions/tasks/ shape.
+		w.Write([]byte(`{"workflow_runs":[{"id":1,"name":"task1"},{"id":2,"name":"task2"}],"total_count":2}`))
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	tasks, err := impl.ListActionTasks("owner", "repo", forgejo_sdk.ListActionTasksOption{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(tasks) != 2 {
+		t.Fatalf("expected 2 tasks, got %d", len(tasks))
+	}
+}
+
+func TestForgejoImpl_ListActionTasks_Error(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	_, err := impl.ListActionTasks("owner", "repo", forgejo_sdk.ListActionTasksOption{})
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+}
+
 func TestForgejoImpl_DispatchWorkflow(t *testing.T) {
 	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {

@@ -75,7 +75,7 @@ func doListRepoRunners(out output.OutputService, svc shared.ForgejoService, owne
 			opts.Page = pageNum
 			opts.PageSize = pageSize
 			return svc.ListRepoRunners(owner, repo, opts)
-		}, 50)
+		}, shared.DefaultPaginationSize)
 	} else {
 		runners, err = svc.ListRepoRunners(owner, repo, opts)
 	}

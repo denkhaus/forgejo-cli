@@ -69,6 +69,7 @@ const (
 	Set               = "set"
 	Show              = "show"
 	Status            = "status"
+	Tasks             = "tasks"
 	Teams             = "teams"
 	Test              = "test"
 	Topics            = "topics"

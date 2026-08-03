@@ -81,29 +81,29 @@ func (p *outputImpl) formatActionRunLine(r shared.ActionRunListItem, fields []st
 			parts = append(parts, r.Title)
 		case FieldStatus:
 			parts = append(parts, r.Status)
-		case "workflow":
+		case FieldWorkflow:
 			parts = append(parts, r.Workflow)
-		case "event":
+		case FieldEvent:
 			parts = append(parts, r.Event)
-		case "ref":
+		case FieldRef:
 			parts = append(parts, r.Ref)
-		case "duration":
+		case FieldDuration:
 			if r.Duration != "" {
 				parts = append(parts, r.Duration)
 			}
-		case "trigger":
+		case FieldTrigger:
 			if r.Trigger != "" {
 				parts = append(parts, "@"+r.Trigger)
 			}
-		case "when":
+		case FieldWhen:
 			if r.When != "" {
 				parts = append(parts, r.When)
 			}
-		case "commit":
+		case FieldCommit:
 			if r.Commit != "" {
 				parts = append(parts, r.Commit)
 			}
-		case "url":
+		case FieldURL:
 			if r.URL != "" {
 				parts = append(parts, r.URL)
 			}

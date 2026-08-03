@@ -181,6 +181,9 @@ type ForgejoService interface {
 	ListActionRuns(owner, repo string, opts forgejo_sdk.ListActionRunsOption) ([]*models.ActionRun, error)
 	GetActionRun(owner, repo string, runID int64) (*models.ActionRun, error)
 
+	// Actions (tasks) — runner-internal execution units; surface per #55
+	ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error)
+
 	// Actions (dispatch)
 	DispatchWorkflow(owner, repo, workflowFilename string, opts forgejo_sdk.WorkflowDispatchOption) (*models.ActionRun, error)
 

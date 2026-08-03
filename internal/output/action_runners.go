@@ -67,7 +67,7 @@ func (p *outputImpl) formatActionRunnerLine(r shared.ActionRunnerListItem, field
 	var parts []string
 	for _, f := range fields {
 		switch f {
-		case "id":
+		case FieldID:
 			parts = append(parts, strconv.FormatInt(r.ID, 10))
 		case FieldName:
 			parts = append(parts, r.Name)
