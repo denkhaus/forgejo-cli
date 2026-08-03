@@ -1262,6 +1262,21 @@ func (mr *MockForgejoServiceMockRecorder) GetWikiPage(owner, repo, pageName any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWikiPage", reflect.TypeOf((*MockForgejoService)(nil).GetWikiPage), owner, repo, pageName)
 }
 
+// ListActionRunJobs mocks base method.
+func (m *MockForgejoService) ListActionRunJobs(owner, repo string, runID int64) ([]*models.ActionRunJob, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListActionRunJobs", owner, repo, runID)
+	ret0, _ := ret[0].([]*models.ActionRunJob)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListActionRunJobs indicates an expected call of ListActionRunJobs.
+func (mr *MockForgejoServiceMockRecorder) ListActionRunJobs(owner, repo, runID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListActionRunJobs", reflect.TypeOf((*MockForgejoService)(nil).ListActionRunJobs), owner, repo, runID)
+}
+
 // ListActionRuns mocks base method.
 func (m *MockForgejoService) ListActionRuns(owner, repo string, opts forgejo.ListActionRunsOption) ([]*models.ActionRun, error) {
 	m.ctrl.T.Helper()

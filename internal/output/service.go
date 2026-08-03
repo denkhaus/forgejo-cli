@@ -68,6 +68,9 @@ type OutputService interface {
 	// PrintActionTasks prints a list of action tasks (format-aware).
 	PrintActionTasks(tasks []*models.ActionTask) error
 
+	// PrintActionRunJobs prints a run's jobs (format-aware).
+	PrintActionRunJobs(jobs []*models.ActionRunJob) error
+
 	// PrintActionRunners prints a list of action runners (format-aware).
 	PrintActionRunners(runners []*models.ActionRunner) error
 

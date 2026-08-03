@@ -184,6 +184,10 @@ type ForgejoService interface {
 	// resolve a displayed run-number first via ResolveRunID (#76, plan 0001 W1).
 	CancelActionRun(owner, repo string, runID int64) error
 	DeleteActionRun(owner, repo string, runID int64) error
+	// ListActionRunJobs lists a run's jobs (plan 0001 W2). The job ID + attempt
+	// are what runs logs --job (W3) needs. The v16 route carries no pagination/
+	// filter params (SDK-bound), so large runs return all jobs in one page.
+	ListActionRunJobs(owner, repo string, runID int64) ([]*models.ActionRunJob, error)
 
 	// Actions (tasks) — runner-internal execution units; surface per #55
 	ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error)

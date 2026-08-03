@@ -372,3 +372,75 @@ func TestDoDeleteActionRun(t *testing.T) {
 		})
 	}
 }
+
+func TestDoListActionRunJobs(t *testing.T) {
+	tests := []struct {
+		name      string
+		setupMock func(*mocks.MockForgejoService)
+		wantErr   bool
+	}{
+		{
+			name: "successfully lists a run's jobs by run-number",
+			setupMock: func(m *mocks.MockForgejoService) {
+				// run-number 1 resolves to the run with DB id 99
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Cond(func(o forgejo_sdk.ListActionRunsOption) bool {
+					return o.RunNumber == 1
+				})).Return([]*models.ActionRun{{ID: 99, Index: 1}}, nil)
+				m.EXPECT().ListActionRunJobs("owner", "repo", int64(99)).
+					Return([]*models.ActionRunJob{{ID: 5, Name: "build", Status: "success"}}, nil)
+			},
+			wantErr: false,
+		},
+		{
+			name: "returns error on list-runs failure",
+			setupMock: func(m *mocks.MockForgejoService) {
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return(nil, errors.New("list failed"))
+			},
+			wantErr: true,
+		},
+		{
+			name: "returns error when run-number not found",
+			setupMock: func(m *mocks.MockForgejoService) {
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return([]*models.ActionRun{}, nil)
+			},
+			wantErr: true,
+		},
+		{
+			name: "returns error on list-jobs failure",
+			setupMock: func(m *mocks.MockForgejoService) {
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return([]*models.ActionRun{{ID: 99, Index: 1}}, nil)
+				m.EXPECT().ListActionRunJobs("owner", "repo", int64(99)).
+					Return(nil, errors.New("jobs failed"))
+			},
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			mockSvc := mocks.NewMockForgejoService(ctrl)
+			mockOut := mocks.NewMockOutputService(ctrl)
+
+			tt.setupMock(mockSvc)
+
+			if !tt.wantErr {
+				mockOut.EXPECT().PrintActionRunJobs(gomock.Any()).Return(nil)
+			} else {
+				mockOut.EXPECT().PrintError(gomock.Any()).Return(nil)
+			}
+
+			err := doListActionRunJobs(mockOut, mockSvc, "owner", "repo", 1)
+			if tt.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}

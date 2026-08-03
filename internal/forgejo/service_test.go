@@ -2533,6 +2533,29 @@ func TestForgejoImpl_DeleteActionRun(t *testing.T) {
 	}
 }
 
+func TestForgejoImpl_ListActionRunJobs(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			t.Errorf("expected GET, got %s", r.Method)
+		}
+		if r.URL.Path != "/api/v1/repos/owner/repo/actions/runs/9/jobs" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`[{"id":1,"name":"build","status":"success"},{"id":2,"name":"test","status":"failure"}]`))
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	jobs, err := impl.ListActionRunJobs("owner", "repo", 9)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(jobs) != 2 {
+		t.Fatalf("expected 2 jobs, got %d", len(jobs))
+	}
+}
+
 func TestForgejoImpl_ListActionTasks(t *testing.T) {
 	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

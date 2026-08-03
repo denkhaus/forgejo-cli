@@ -647,6 +647,11 @@ func (p *forgejoImpl) DeleteActionRun(owner, repo string, runID int64) error {
 	return err
 }
 
+func (p *forgejoImpl) ListActionRunJobs(owner, repo string, runID int64) ([]*models.ActionRunJob, error) {
+	jobs, _, err := p.client.ListActionRunJobs(owner, repo, runID)
+	return jobs, err
+}
+
 func (p *forgejoImpl) ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error) {
 	tasks, _, err := p.client.ListActionTasks(owner, repo, opts)
 	return tasks, err

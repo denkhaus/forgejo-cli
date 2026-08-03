@@ -22,6 +22,7 @@ func runsCmd() *cli.Command {
 		Commands: []*cli.Command{
 			runListCmd(),
 			runViewCmd(),
+			runJobsCmd(),
 			runCancelCmd(),
 			runDeleteCmd(),
 		},
@@ -234,6 +235,54 @@ func doDeleteActionRun(out output.OutputService, svc shared.ForgejoService, owne
 		return err
 	}
 	return out.PrintSuccess(fmt.Sprintf("Deleted workflow run %d", runNumber))
+}
+
+func runJobsCmd() *cli.Command {
+	return &cli.Command{
+		Name:      constants.Jobs,
+		Usage:     "List the jobs of a workflow run (by run-number, the # from `runs list`)",
+		ArgsUsage: "<run-number>",
+		Flags: []cli.Flag{
+			shared.RepoFlag,
+			shared.OutputFlag,
+			shared.ColorFlag,
+			shared.FieldsFlag,
+		},
+		Action: runJobsAction,
+	}
+}
+
+func runJobsAction(ctx context.Context, cmd *cli.Command) error {
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
+	output.ApplyOutput(cmd, outputSvc)
+	outputSvc.SetFields(output.ParseFields(cmd.String("fields")))
+
+	if err := doListActionRunJobs(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doListActionRunJobs lists the jobs of a workflow run by run-number. Extracted
+// for testing. The job ID + attempt it surfaces are what `runs logs --job` (W3)
+// consumes.
+func doListActionRunJobs(out output.OutputService, svc shared.ForgejoService, owner, repo string, runNumber int64) error {
+	runID, err := shared.ResolveRunID(svc, owner, repo, runNumber)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	jobs, err := svc.ListActionRunJobs(owner, repo, runID)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintActionRunJobs(jobs)
 }
 
 // splitCSV splits a comma-separated string into trimmed, non-empty values.
