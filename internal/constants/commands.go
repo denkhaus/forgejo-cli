@@ -40,6 +40,7 @@ const (
 	Labels            = "labels"
 	Login             = "login"
 	Logout            = "logout"
+	Logs              = "logs"
 	Members           = "members"
 	Merge             = "merge"
 	Milestone         = "milestone"

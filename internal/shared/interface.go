@@ -189,6 +189,13 @@ type ForgejoService interface {
 	// filter params (SDK-bound), so large runs return all jobs in one page.
 	ListActionRunJobs(owner, repo string, runID int64) ([]*models.ActionRunJob, error)
 
+	// GetActionRunLogs streams a ZIP of per-job logs for a workflow run (plan
+	// 0001 W3). The caller must close the returned reader.
+	GetActionRunLogs(owner, repo string, runID int64) (io.ReadCloser, error)
+	// GetActionJobLogs streams the plain-text log of a single job; the jobID +
+	// attempt come from `runs jobs`. attempt==0 selects the latest attempt.
+	GetActionJobLogs(owner, repo string, jobID, attempt int64) (io.ReadCloser, error)
+
 	// Actions (tasks) — runner-internal execution units; surface per #55
 	ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error)
 

@@ -2556,6 +2556,59 @@ func TestForgejoImpl_ListActionRunJobs(t *testing.T) {
 	}
 }
 
+func TestForgejoImpl_GetActionRunLogs(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			t.Errorf("expected GET, got %s", r.Method)
+		}
+		if r.URL.Path != "/api/v1/repos/owner/repo/actions/runs/9/logs" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("ZIPBYTES"))
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	rc, err := impl.GetActionRunLogs("owner", "repo", 9)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	defer rc.Close()
+	got, err := io.ReadAll(rc)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if string(got) != "ZIPBYTES" {
+		t.Fatalf("expected ZIPBYTES, got %q", got)
+	}
+}
+
+func TestForgejoImpl_GetActionJobLogs(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/repos/owner/repo/actions/jobs/5/logs" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("step 1\nstep 2\n"))
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	rc, err := impl.GetActionJobLogs("owner", "repo", 5, 0)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	defer rc.Close()
+	got, err := io.ReadAll(rc)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if !strings.Contains(string(got), "step 1") {
+		t.Fatalf("expected job log body, got %q", got)
+	}
+}
+
 func TestForgejoImpl_ListActionTasks(t *testing.T) {
 	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

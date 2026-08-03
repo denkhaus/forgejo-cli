@@ -23,6 +23,7 @@ func runsCmd() *cli.Command {
 			runListCmd(),
 			runViewCmd(),
 			runJobsCmd(),
+			runLogsCmd(),
 			runCancelCmd(),
 			runDeleteCmd(),
 		},

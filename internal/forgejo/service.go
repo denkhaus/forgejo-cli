@@ -652,6 +652,16 @@ func (p *forgejoImpl) ListActionRunJobs(owner, repo string, runID int64) ([]*mod
 	return jobs, err
 }
 
+func (p *forgejoImpl) GetActionRunLogs(owner, repo string, runID int64) (io.ReadCloser, error) {
+	r, _, err := p.client.GetActionRunLogs(owner, repo, runID)
+	return r, err
+}
+
+func (p *forgejoImpl) GetActionJobLogs(owner, repo string, jobID, attempt int64) (io.ReadCloser, error) {
+	r, _, err := p.client.GetActionJobLogs(owner, repo, jobID, forgejo_sdk.GetActionJobLogsOption{Attempt: attempt})
+	return r, err
+}
+
 func (p *forgejoImpl) ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error) {
 	tasks, _, err := p.client.ListActionTasks(owner, repo, opts)
 	return tasks, err

@@ -842,6 +842,21 @@ func (mr *MockForgejoServiceMockRecorder) FollowUser(target any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FollowUser", reflect.TypeOf((*MockForgejoService)(nil).FollowUser), target)
 }
 
+// GetActionJobLogs mocks base method.
+func (m *MockForgejoService) GetActionJobLogs(owner, repo string, jobID, attempt int64) (io.ReadCloser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetActionJobLogs", owner, repo, jobID, attempt)
+	ret0, _ := ret[0].(io.ReadCloser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetActionJobLogs indicates an expected call of GetActionJobLogs.
+func (mr *MockForgejoServiceMockRecorder) GetActionJobLogs(owner, repo, jobID, attempt any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetActionJobLogs", reflect.TypeOf((*MockForgejoService)(nil).GetActionJobLogs), owner, repo, jobID, attempt)
+}
+
 // GetActionRun mocks base method.
 func (m *MockForgejoService) GetActionRun(owner, repo string, runID int64) (*models.ActionRun, error) {
 	m.ctrl.T.Helper()
@@ -855,6 +870,21 @@ func (m *MockForgejoService) GetActionRun(owner, repo string, runID int64) (*mod
 func (mr *MockForgejoServiceMockRecorder) GetActionRun(owner, repo, runID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetActionRun", reflect.TypeOf((*MockForgejoService)(nil).GetActionRun), owner, repo, runID)
+}
+
+// GetActionRunLogs mocks base method.
+func (m *MockForgejoService) GetActionRunLogs(owner, repo string, runID int64) (io.ReadCloser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetActionRunLogs", owner, repo, runID)
+	ret0, _ := ret[0].(io.ReadCloser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetActionRunLogs indicates an expected call of GetActionRunLogs.
+func (mr *MockForgejoServiceMockRecorder) GetActionRunLogs(owner, repo, runID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetActionRunLogs", reflect.TypeOf((*MockForgejoService)(nil).GetActionRunLogs), owner, repo, runID)
 }
 
 // GetAssignees mocks base method.
