@@ -1,7 +1,9 @@
 # Prototype: `forgejo actions runs logs`
 
+> **⚠️ CORRECTION (2026-08-02):** This prototype assumed the run-logs endpoint works on Forgejo 15.0.3, but live probing returns plain-404 — the route is **not registered in Forgejo 15.0.3**. The endpoint is available in Forgejo 16.0+ only. See **`forgejo-actions-api-matrix.md`** for live-verified availability and **ADR 0011** for methodology.
+
 Part of wayfinder map **#42**; decision ticket **#43**.
-Grounded in `docs/research/forgejo-run-logs-api.md` and the current CLI/SDK code.
+Grounded in `docs/research/forgejo-actions-api-matrix.md` (run-logs endpoint details) and the current CLI/SDK code.
 
 ## Update — post-discussion refinements
 
@@ -13,7 +15,7 @@ Grounded in `docs/research/forgejo-run-logs-api.md` and the current CLI/SDK code
 
 The forgejo-sdk exposes **no** run-logs method. The Forgejo-native endpoint
 `GET /api/v1/repos/{owner}/{repo}/actions/runs/{run_id}/logs` returns a streamed
-**ZIP** (`Content-Type: application/zip`, `Content-Disposition: run-{run_id}-logs.zip`):
+**ZIP** (`Content-Type: application/zip`, `Content-Disposition: attachment; filename="run-{run_id}-logs.zip"`):
 one entry per job named `{job-name}-{job-id}-attempt-{N}.log`, with inline
 `.MISSING` (not executed / cleaned up) and `.PARTIAL` (read failed) marker entries.
 The ZIP is always well-formed. It returns **200 even when no logs exist yet**
@@ -62,8 +64,7 @@ empty run is never silently empty.
 5. **Tests** — unit (mocked reader) + **integration** (`//go:build integration`,
    ephemeral Forgejo via the existing harness): dispatch a workflow, wait for a
    run, fetch logs, assert a known job entry is present. This integration test
-   **resolves the #39 discrepancy** — it proves the endpoint works on the live
-   instance (Forgejo 15.0.3) despite the 404s observed when #39 was filed.
+   is blocked by the 15.0.3 unavailability (see correction banner above).
 
 ## Edge cases
 

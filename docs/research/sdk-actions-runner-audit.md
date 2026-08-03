@@ -177,20 +177,25 @@ Cell format: `CLI/SDK` (CLI methods wired / SDK methods available). `DONE` = ful
 
 Verification: `grep -rniE 'func \(c \*Client\).*[Ll]og|/logs|GetRunLog|Logs' forgejo/*.go` (excluding `_test.go`) returned **no output**. A broader sweep for `logs|/logs|GetRunLog|download.*log|log.*download|zip` across all SDK source returned only two unrelated hits in `repo.go` (the `ZipArchive` archive-type enum for repo archive downloads). No method returns `io.ReadCloser`, a log archive, or bytes for action-run logs.
 
-**Implication for "logs lesen":** a CLI `actions runs logs` command **cannot** be built on the SDK as-is. It must use a raw-HTTP path. The underlying Forgejo REST endpoint is:
+**Implication for "logs lesen":** a CLI `actions runs logs` command **cannot** be built on the SDK as-is. It must use a raw-HTTP path. The underlying Forgejo REST endpoint is (Forgejo **16.0+ only**; absent in 15.0.3 per `forgejo-actions-api-matrix.md`):
 
 ```
 GET /api/v1/repos/{owner}/{repo}/actions/runs/{run_id}/logs
 ```
 
-which streams a **zip archive** containing the per-job log files (same shape as GitHub Actions). A CLI implementation will need either (a) a new SDK method added upstream, or (b) the CLI's `forgejoImpl` to perform a raw `do("GET", ...)` with `SetDecodeJSON(nil)` / `io.Copy` to a file, then unzip. There is also a per-job logs variant (`/actions/jobs/{job_id}/logs`) Forgejo exposes; the SDK exposes neither.
+which streams a **zip archive** containing the per-job log files (same shape as GitHub Actions). A CLI implementation will need either (a) a new SDK method added upstream, or (b) the CLI's `forgejoImpl` to perform a raw `do("GET", ...)` with `SetDecodeJSON(nil)` / `io.Copy` to a file, then unzip. There is also a per-job logs variant (`/actions/jobs/{job_id}/logs`) Forgejo exposes (also 16.0+ only); the SDK exposes neither.
 
 ---
 
 ## 5. Other capabilities the SDK does NOT expose (CLI blockers without raw-HTTP)
 
 1. **Run Logs** — see §4. (top user need; no SDK method)
-2. **Run lifecycle** — no `CancelActionRun`, `RerunActionRun`, `ApproveActionRun`. Forgejo REST supports these (`POST .../runs/{id}/cancel`, `/rerun`, `/approve`).
+2. **Run lifecycle** — no `CancelActionRun`, `RerunActionRun`, `ApproveActionRun`. **⚠️ FORGEJO AVAILABILITY (live-verified 2026-08-02):**
+   - `POST .../runs/{id}/cancel` → Forgejo 16.0+ only (absent in 15.0.3)
+   - `POST .../runs/{id}/rerun` → **Gitea-only** — absent in all Forgejo versions (upstream-blocked)
+   - `POST .../runs/{id}/approve` → No API anywhere (UI-only capability)
+   
+   **See ADR 0010** (rerun parked as upstream-blocked) and **ADR 0011** (live-probe methodology).
 3. **Artifacts** — no list/download/delete for action artifacts, despite `actions_artifacts` test data existing in the SDK repo.
 4. **Org / User / Admin run listing** — `ListActionRuns` is **repo-only**; no `ListOrgActionRuns`/`ListUserActionRuns` (though `*RunnerJobs` exist at those scopes).
 5. **Org / User / Admin action tasks** — `ListActionTasks` is repo-only.

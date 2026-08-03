@@ -91,6 +91,15 @@ def main [
         print --stderr $"watching PR #($pr_i) — baseline comment id=($now.id) len=($now.len)"
         { id: $now.id, len: $now.len, strict: false }
     } else {
+        # Race fix: if the newest comment at start is ALREADY a filled review,
+        # report it immediately (the review-agent posted before we started waiting).
+        # Same check as auto-mode, but using the explicit baseline.
+        let now = (newest-comment $pr_i)
+        if $now.id > 0 and $now.len >= $minlen and $now.id > $base_i {
+            print --stderr $"review already present: PR #($pr_i) comment id=($now.id) len=($now.len)"
+            print $now.body
+            exit 0
+        }
         print --stderr $"watching PR #($pr_i) — waiting for a comment with id > ($base_i)"
         { id: $base_i, len: 0, strict: true }
     }

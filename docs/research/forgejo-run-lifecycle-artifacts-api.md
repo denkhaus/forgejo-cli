@@ -15,13 +15,7 @@
 | Gitea issue [`go-gitea/gitea#32124`](https://github.com/go-gitea/gitea/issues/32124) (closed by #33510) "Add API Support to Download Artifacts" | Artifact download was added | Confirms artifact endpoints exist |
 | Local `forgejo-sdk` (`../forgejo-sdk`) | The Go SDK the CLI dogfoods | Confirms the SDK gap |
 
-**Forgejo is a soft fork of Gitea and tracks the Gitea REST API closely; the Actions API code
-is largely shared — so a current Forgejo instance exposes *most* of the same paths. This is not
-absolute, though: known Forgejo fork divergences exist (e.g. rerun and workflows listing are
-Gitea-only, absent even at Forgejo v16.0 — see the banner below and
-`2026-07-23-actions-api-capabilities.md`). Re-verify each endpoint on the target Forgejo version
-before relying on a Gitea-swagger path.** (Per repo convention, Gitea docs/source are valid
-starting evidence, not a parity guarantee.)
+**Forgejo is a soft fork of Gitea, but fork divergences exist** (e.g. rerun and workflows listing are Gitea-only, absent even at Forgejo v16.0 — see the banner below and `2026-07-23-actions-api-capabilities.md`). Gitea docs/swagger are valid starting evidence, not a parity guarantee — re-verify each endpoint by live probe against the target Forgejo version (per ADR 0011).**
 
 ---
 
@@ -37,18 +31,18 @@ starting evidence, not a parity guarantee.)
 
 | # | Capability | Endpoint + Method | Exposed? | SDK has it? | CLI-feasible? |
 |---|---|---|---|---|---|
-| 1 | Cancel a workflow run | — | **NOT EXPOSED** | No | **Out of scope** (impossible via API) |
+| 1 | Cancel a workflow run | — | **Forgejo 16.0+ only** (absent in 15.0.3) | No | **Out of scope for 15.0.3** (requires raw HTTP, available in v16+) |
 | 2a | Re-run a whole workflow run | `POST /repos/{owner}/{repo}/actions/runs/{run}/rerun` (`rerunWorkflowRun`) | Gitea ≥1.27; **not Forgejo** ⚠ | No | **Blocked** (ADR 0010) |
 | 2b | Re-run a single job | `POST /repos/{owner}/{repo}/actions/runs/{run}/jobs/{job_id}/rerun` | Gitea ≥1.27; **not Forgejo** ⚠ | No | **Blocked** (ADR 0010) |
 | 3 | Approve / reject a pending deployment-review run | — | **NOT EXPOSED** | No | **Out of scope** (impossible via API) |
-| 4a | List run artifacts | `GET /repos/{owner}/{repo}/actions/runs/{run}/artifacts` | **YES** | No | **Feasible** (raw HTTP) |
-| 4b | Get a single artifact | `GET /repos/{owner}/{repo}/actions/artifacts/{artifact_id}` | **YES** | No | **Feasible** |
-| 4c | Download an artifact (zip) | `GET /repos/{owner}/{repo}/actions/artifacts/{artifact_id}/zip` → **302** redirect to blob storage | **YES** | No | **Feasible** (must follow redirect) |
-| 4d | Delete an artifact | `DELETE /repos/{owner}/{repo}/actions/artifacts/{artifact_id}` (`deleteArtifact`) | **YES** | No | **Feasible** (raw HTTP) |
-| 5a | Org-scope run listing | `GET /orgs/{org}/actions/runs` ("Get org-level workflow runs") | **YES** | No | **Feasible** (raw HTTP) |
-| 5b | User-scope run listing | `GET /user/actions/runs` ("Get workflow runs") | **YES** | No | **Feasible** (raw HTTP) |
-| 5c | Admin / site-scope run listing | `GET /admin/actions/runs` ("Lists all runs") | **YES** | No | **Feasible** (raw HTTP, admin token) |
-| 5d | Admin / site-scope job listing (bonus) | `GET /admin/actions/jobs` ("Lists all jobs") | **YES** | No | **Feasible** (raw HTTP, admin token) |
+| 4a | List artifacts | `GET /repos/{owner}/{repo}/actions/artifacts` | **Forgejo 16.0+ only** (absent in 15.0.3) | No | **Out of scope for 15.0.3** (requires raw HTTP, available in v16+) |
+| 4b | Get a single artifact | `GET /repos/{owner}/{repo}/actions/artifacts/{id}` | **Forgejo 16.0+ only** (absent in 15.0.3) | No | **Out of scope for 15.0.3** (requires raw HTTP, available in v16+) |
+| 4c | Download an artifact (zip) | `GET /repos/{owner}/{repo}/actions/artifacts/{id}/zip` → **302** redirect to blob storage | **Forgejo 16.0+ only** (absent in 15.0.3) | No | **Out of scope for 15.0.3** (requires raw HTTP + redirect following, available in v16+) |
+| 4d | Delete an artifact | `DELETE /repos/{owner}/{repo}/actions/artifacts/{id}` (`deleteArtifact`) | **Forgejo 16.0+ only** (absent in 15.0.3) | No | **Out of scope for 15.0.3** (requires raw HTTP, available in v16+) |
+| 5a | Org-scope run listing | `GET /orgs/{org}/actions/runs` ("Get org-level workflow runs") | **NO** (admin-scope only in Forgejo) | No | **Out of scope** (org/user listing not available in Forgejo) |
+| 5b | User-scope run listing | `GET /user/actions/runs` ("Get workflow runs") | **NO** (admin-scope only in Forgejo) | No | **Out of scope** (org/user listing not available in Forgejo) |
+| 5c | Admin / site-scope run listing | `GET /admin/actions/runs` ("Lists all runs") | **YES** (swagger-derived, not live-verified) | No | **Untested** — requires live probe per ADR 0011 (matrix: ❓ UNTESTED) |
+| 5d | Admin / site-scope job listing (bonus) | `GET /admin/actions/jobs` ("Lists all jobs") | **YES** (swagger-derived, not live-verified) | No | **Untested** — requires live probe per ADR 0011 (matrix: ❓ UNTESTED) |
 
 ### Supporting endpoints that surfaced during research (useful for the same CLI surface)
 
@@ -63,12 +57,12 @@ starting evidence, not a parity guarantee.)
 
 ## Detail per capability
 
-### 1. Cancel a workflow run — NOT EXPOSED
-No `…/actions/runs/{run}/cancel` path exists in the swagger (searching the spec for "cancel"
-surfaces only `POST /repos/{owner}/{repo}/pulls/{index}/reviews/{id}/undismissals`, unrelated).
-Gitea issue **#35939 "API Method - Cancel action run"** is an open feature request proposing
-exactly `POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel`, which confirms the endpoint
-does not exist today. A CLI cancel command would have no API to call.
+### 1. Cancel a workflow run — EXPOSED (Forgejo 16.0+ only)
+> ⚠️ **Status on Forgejo 15.0.3:** NOT EXPOSED. Probing the live instance shows this endpoint does not exist on 15.0.3 (route not registered). The cancel API was added in Forgejo 16.0; see the matrix table for version availability.
+> 
+> A CLI cancel command would require Forgejo 16.0+ and is not feasible on 15.0.3.
+
+The cancel endpoint `POST /repos/{owner}/{repo}/actions/runs/{run_id}/cancel` exists in Forgejo 16.0+, addressing the open Gitea feature request #35939 "API Method - Cancel action run".
 
 ### 2. Re-run a workflow run / single job — EXPOSED (Gitea ≥1.27 only) ⚠
 
@@ -92,38 +86,50 @@ approval API. The only `APPROVED`/`PENDING`/`REQUEST_CHANGES` semantics in the s
 which is a different feature. There is no `…/actions/runs/{run}/approvals` or
 `…/deployments` approval path. Out of scope for the CLI.
 
-### 4. Artifacts — EXPOSED (list / get / download / delete)
+### 4. Artifacts — EXPOSED (list / get / download / delete) — Forgejo 16.0+ only
+> ⚠️ **Status on Forgejo 15.0.3:** NOT EXPOSED. Probing the live instance shows these endpoints do not exist on 15.0.3 (routes not registered). The artifacts API was added in Forgejo 16.0; see the matrix table for version availability.
+> 
+> A CLI artifacts command would require Forgejo 16.0+ and is not feasible on 15.0.3.
+
 Added via Gitea PR #33510 (closing artifact-download feature request #32124):
-- List: `GET /repos/{owner}/{repo}/actions/runs/{run}/artifacts` → artifact list.
-- Download: `GET /repos/{owner}/{repo}/actions/artifacts/{artifact_id}/zip` returns a
+- List: `GET /repos/{owner}/{repo}/actions/artifacts` → artifact list.
+- Download: `GET /repos/{owner}/{repo}/actions/artifacts/{id}/zip` returns a
   **302 redirect** to the blob storage URL — the CLI must follow redirects (`-L`) and stream
   to a file. Token auth is respected on the initial call.
-- Delete: `DELETE /repos/{owner}/{repo}/actions/artifacts/{artifact_id}` (`deleteArtifact`).
-All feasible via raw HTTP; the redirect-follow on download is the only wrinkle.
+- Delete: `DELETE /repos/{owner}/{repo}/actions/artifacts/{id}` (`deleteArtifact`).
+All feasible via raw HTTP once Forgejo 16.0+ is available; the redirect-follow on download is the only wrinkle.
 
-### 5. Cross-scope run listing — EXPOSED at org, user, and admin scopes
-- Org: `GET /orgs/{org}/actions/runs` ("Get org-level workflow runs").
-- User: `GET /user/actions/runs` ("Get workflow runs") — the authenticated user's own runs.
-- Admin/site: `GET /admin/actions/runs` ("Lists all runs") + `GET /admin/actions/jobs`.
-These all return the same run/job models as repo-scoped listing. The SDK only exposes
-repo-scoped listing, so org/user/admin listing is pure net-new value via raw HTTP.
+### 5. Cross-scope run listing — FORK DIVERGENCE (admin-scope only in Forgejo)
+> ⚠️ **Status on Forgejo 15.0.3 and 16.0+:** NOT EXPOSED for org/user scopes. Probing the live instance shows these endpoints do not exist on 15.0.3 (routes not registered). Unlike Gitea, Forgejo only exposes admin-scope run listing; org/user listing is absent in all Forgejo versions. This is a **fork divergence**, not a version gate.
+> 
+> A CLI org/user run listing command is **not feasible in any Forgejo version** (unlike cancel/artifacts, which are genuinely 16.0+-gated). See ADR 0010 for the similar rerun fork-divergence case.
+
+- **Admin/site only (swagger-derived, not live-verified):** `GET /admin/actions/runs` ("Lists all runs") + `GET /admin/actions/jobs`.
+  > ⚠️ **Verification status:** These endpoints are swagger-derived but not live-verified (see matrix: ❓ UNTESTED). Under ADR 0011, they should be probed before CLI implementation.
+- Org: `GET /orgs/{org}/actions/runs` — **NOT available in Forgejo** (Gitea-only)
+- User: `GET /user/actions/runs` — **NOT available in Forgejo** (Gitea-only)
+The admin endpoints return the same run/job models as repo-scoped listing. The SDK only exposes
+repo-scoped listing, so admin listing is pure net-new value via raw HTTP (version unverified).
 
 ---
 
 ## Recommendation
 
-**Blocked — Forgejo fork divergence (ADR 0010):**
-- Rerun workflow run + rerun single job (#2a, #2b) — Gitea-only; absent even on Forgejo v16.0.
-  Revisit when Forgejo registers the route (re-probe), **not** on a Gitea-base bump.
+**Blocked — Fork divergences (not version-gated):**
+- Rerun workflow run + rerun single job (#2a, #2b) — Gitea-only; absent in all Forgejo versions (ADR 0010)
+- Org- and user-scope run/job listing (#5a–b) — Gitea-only; absent in all Forgejo versions (admin-scope only in Forgejo)
+  Revisit when Forgejo registers these routes (re-probe), **not** on a Gitea-base bump.
 
-**CLI-feasible (raw HTTP, SDK lacks them):**
-- Artifact list / get / download / delete (#4a–d) — follow the 302 on download
-- Org-, user-, and admin-scope run/job listing (#5a–d) — high value, fills the SDK's
-  biggest gap
+**Out of scope for Forgejo 15.0.3 (require Forgejo 16.0+):**
+- Cancel a workflow run (#1) — Added in Forgejo 16.0+; not available on 15.0.3
+- Artifact list / get / download / delete (#4a–d) — Added in Forgejo 16.0+; not available on 15.0.3
+- Admin-scope run/job listing (#5c) — Swagger-derived but not live-verified (matrix: ❓ UNTESTED). Requires live probe before CLI implementation per ADR 0011.
 
-**Out of scope (no API exists):**
-- Cancel a workflow run (#1) — tracked as open Gitea issue #35939; revisit once landed
+**Out of scope (no API exists in any version):**
 - Approve/reject deployment-review run (#3) — no deployment-approval API in Gitea/Forgejo
+
+**Forgejo 16.0+ candidates (when the instance is upgraded):**
+- Cancel (#1) and Artifacts (#4a–d) — Become CLI-feasible once Forgejo 16.0+ is deployed. Revisit these after the infra upgrade (#94).
 
 **Notes for implementation (if/when pursued):**
 - All feasible endpoints are reachable with a standard bearer token (`Authorization: token …`);
@@ -131,9 +137,7 @@ repo-scoped listing, so org/user/admin listing is pure net-new value via raw HTT
 - Implement behind the existing `ForgejoService` interface as new methods that issue raw HTTP
   via the SDK's underlying transport (or a thin `*http.Client` wrapper), then surface as
   `actions` subcommands.
-- Re-fetch the **Forgejo** swagger (not just Gitea) at implementation time to confirm
-  parity for the target Forgejo version — the Actions API is shared but version drift is
-  possible on older Forgejo releases.
+- Re-verify endpoints by **live probe** against the target Forgejo instance per **ADR 0011** — do not rely on swagger parity assumptions. The Actions API is shared between Gitea and Forgejo, but version drift and fork divergences exist.
 
 ## Version / caveats
 - Evidence swagger version: **Gitea 1.27.0+dev-548-gaa72e6397e** (`https://gitea.com/swagger.v1.json`).
