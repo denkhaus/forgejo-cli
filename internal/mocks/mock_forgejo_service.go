@@ -128,6 +128,20 @@ func (mr *MockForgejoServiceMockRecorder) BlockUser(username any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BlockUser", reflect.TypeOf((*MockForgejoService)(nil).BlockUser), username)
 }
 
+// CancelActionRun mocks base method.
+func (m *MockForgejoService) CancelActionRun(owner, repo string, runID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CancelActionRun", owner, repo, runID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CancelActionRun indicates an expected call of CancelActionRun.
+func (mr *MockForgejoServiceMockRecorder) CancelActionRun(owner, repo, runID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CancelActionRun", reflect.TypeOf((*MockForgejoService)(nil).CancelActionRun), owner, repo, runID)
+}
+
 // ClearIssueDependencies mocks base method.
 func (m *MockForgejoService) ClearIssueDependencies(owner, repo string, index int64) error {
 	m.ctrl.T.Helper()
@@ -461,6 +475,20 @@ func (m *MockForgejoService) CreateWikiPage(owner, repo string, opts models.Crea
 func (mr *MockForgejoServiceMockRecorder) CreateWikiPage(owner, repo, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateWikiPage", reflect.TypeOf((*MockForgejoService)(nil).CreateWikiPage), owner, repo, opts)
+}
+
+// DeleteActionRun mocks base method.
+func (m *MockForgejoService) DeleteActionRun(owner, repo string, runID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteActionRun", owner, repo, runID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteActionRun indicates an expected call of DeleteActionRun.
+func (mr *MockForgejoServiceMockRecorder) DeleteActionRun(owner, repo, runID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteActionRun", reflect.TypeOf((*MockForgejoService)(nil).DeleteActionRun), owner, repo, runID)
 }
 
 // DeleteBranch mocks base method.

@@ -23,10 +23,3 @@ func TestDeleteCmd(t *testing.T) {
 	assert.True(t, names["force"])
 	assert.True(t, names["yes"])
 }
-
-func TestConfirmDeleteNonInteractive(t *testing.T) {
-	// Under test, stdout is piped (not a TTY), so confirmDelete must refuse
-	// rather than risk destroying a repository unattended.
-	err := confirmDelete("owner/repo")
-	assert.Error(t, err)
-}

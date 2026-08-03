@@ -2497,6 +2497,42 @@ func TestForgejoImpl_GetActionRun(t *testing.T) {
 	}
 }
 
+func TestForgejoImpl_CancelActionRun(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			t.Errorf("expected POST, got %s", r.Method)
+		}
+		if r.URL.Path != "/api/v1/repos/owner/repo/actions/runs/9/cancel" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	if err := impl.CancelActionRun("owner", "repo", 9); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestForgejoImpl_DeleteActionRun(t *testing.T) {
+	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete {
+			t.Errorf("expected DELETE, got %s", r.Method)
+		}
+		if r.URL.Path != "/api/v1/repos/owner/repo/actions/runs/9" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	defer server.Close()
+
+	impl := newTestImpl(client)
+	if err := impl.DeleteActionRun("owner", "repo", 9); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
 func TestForgejoImpl_ListActionTasks(t *testing.T) {
 	client, server := newTestClient(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

@@ -1,8 +1,10 @@
 package shared
 
 import (
+	"fmt"
 	"time"
 
+	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 )
 
@@ -112,4 +114,27 @@ func MapActionRunToView(run *models.ActionRun) ActionRunViewResponse {
 		v.Trigger = run.TriggerUser.UserName
 	}
 	return v
+}
+
+// ResolveRunID resolves a user-visible run-number (ActionRun.Index, repo-unique,
+// the "#" shown by `actions runs list`) to the run's internal database id, which
+// the run-scoped API routes (cancel/delete/logs/...) require. It lists runs
+// filtered by run-number and returns the first match's id.
+//
+// The run-number -> id split is documented in the actions API matrix; see #76
+// and plan 0001 (cross-cutting concern #1).
+func ResolveRunID(svc ForgejoService, owner, repo string, runNumber int64) (int64, error) {
+	// Page 1, PageSize 5 — run-number is repo-unique, so a single match is
+	// expected; a small page keeps the lookup cheap.
+	runs, err := svc.ListActionRuns(owner, repo, forgejo_sdk.ListActionRunsOption{
+		ListOptions: forgejo_sdk.ListOptions{Page: 1, PageSize: 5},
+		RunNumber:   runNumber,
+	})
+	if err != nil {
+		return 0, err
+	}
+	if len(runs) == 0 {
+		return 0, fmt.Errorf("no workflow run with run-number %d", runNumber)
+	}
+	return runs[0].ID, nil
 }

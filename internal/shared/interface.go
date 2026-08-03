@@ -180,6 +180,10 @@ type ForgejoService interface {
 	// Actions (runs)
 	ListActionRuns(owner, repo string, opts forgejo_sdk.ListActionRunsOption) ([]*models.ActionRun, error)
 	GetActionRun(owner, repo string, runID int64) (*models.ActionRun, error)
+	// CancelActionRun and DeleteActionRun operate by the run's internal DB id —
+	// resolve a displayed run-number first via ResolveRunID (#76, plan 0001 W1).
+	CancelActionRun(owner, repo string, runID int64) error
+	DeleteActionRun(owner, repo string, runID int64) error
 
 	// Actions (tasks) — runner-internal execution units; surface per #55
 	ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error)

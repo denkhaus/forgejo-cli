@@ -637,6 +637,16 @@ func (p *forgejoImpl) GetActionRun(owner, repo string, runID int64) (*models.Act
 	return run, err
 }
 
+func (p *forgejoImpl) CancelActionRun(owner, repo string, runID int64) error {
+	_, err := p.client.CancelActionRun(owner, repo, runID)
+	return err
+}
+
+func (p *forgejoImpl) DeleteActionRun(owner, repo string, runID int64) error {
+	_, err := p.client.DeleteActionRun(owner, repo, runID)
+	return err
+}
+
 func (p *forgejoImpl) ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error) {
 	tasks, _, err := p.client.ListActionTasks(owner, repo, opts)
 	return tasks, err

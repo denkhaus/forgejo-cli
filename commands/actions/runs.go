@@ -17,9 +17,14 @@ import (
 // runsCmd returns the `actions runs` subgroup.
 func runsCmd() *cli.Command {
 	return &cli.Command{
-		Name:     constants.Runs,
-		Usage:    "Workflow run operations",
-		Commands: []*cli.Command{runListCmd(), runViewCmd()},
+		Name:  constants.Runs,
+		Usage: "Workflow run operations",
+		Commands: []*cli.Command{
+			runListCmd(),
+			runViewCmd(),
+			runCancelCmd(),
+			runDeleteCmd(),
+		},
 	}
 }
 
@@ -131,29 +136,104 @@ func runViewAction(ctx context.Context, cmd *cli.Command) error {
 }
 
 // doViewActionRun views a workflow run by run-number (the # shown by `runs list`).
-// The run-number (ActionRun.Index, repo-unique) is resolved to the run's database
-// id via ListActionRuns, then fetched in full by id — GetActionRun's API route
-// needs the id, not the run-number. See #76.
+// The run-number is resolved to the run's internal database id via ResolveRunID
+// (GetActionRun's route needs the id, not the run-number). See #76, plan 0001.
 func doViewActionRun(out output.OutputService, svc shared.ForgejoService, owner, repo string, runNumber int64) error {
-	runs, err := svc.ListActionRuns(owner, repo, forgejo_sdk.ListActionRunsOption{
-		ListOptions: forgejo_sdk.ListOptions{Page: 1, PageSize: 5},
-		RunNumber:   runNumber,
-	})
+	runID, err := shared.ResolveRunID(svc, owner, repo, runNumber)
 	if err != nil {
 		out.PrintError(err)
 		return err
 	}
-	if len(runs) == 0 {
-		err := fmt.Errorf("no workflow run with run-number %d", runNumber)
-		out.PrintError(err)
-		return err
-	}
-	run, err := svc.GetActionRun(owner, repo, runs[0].ID)
+	run, err := svc.GetActionRun(owner, repo, runID)
 	if err != nil {
 		out.PrintError(err)
 		return err
 	}
 	return out.PrintActionRunView(shared.MapActionRunToView(run))
+}
+
+func runCancelCmd() *cli.Command {
+	return &cli.Command{
+		Name:      constants.Cancel,
+		Usage:     "Cancel a workflow run (by run-number, the # from `runs list`)",
+		ArgsUsage: "<run-number>",
+		Flags:     []cli.Flag{shared.RepoFlag},
+		Action:    runCancelAction,
+	}
+}
+
+func runCancelAction(ctx context.Context, cmd *cli.Command) error {
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	if err := doCancelActionRun(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doCancelActionRun cancels a workflow run by run-number. Extracted for testing.
+func doCancelActionRun(out output.OutputService, svc shared.ForgejoService, owner, repo string, runNumber int64) error {
+	runID, err := shared.ResolveRunID(svc, owner, repo, runNumber)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	if err := svc.CancelActionRun(owner, repo, runID); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Cancelled workflow run %d", runNumber))
+}
+
+func runDeleteCmd() *cli.Command {
+	return &cli.Command{
+		Name:      constants.Delete,
+		Aliases:   []string{"rm"},
+		Usage:     "Delete a workflow run and its logs/artifacts (by run-number, the # from `runs list`)",
+		ArgsUsage: "<run-number>",
+		Flags:     []cli.Flag{shared.RepoFlag, shared.YesFlag},
+		Action:    runDeleteAction,
+	}
+}
+
+func runDeleteAction(ctx context.Context, cmd *cli.Command) error {
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	// Deleting a run drops its logs/artifacts/history — confirm unless --yes.
+	if !cmd.Bool("yes") {
+		if err := shared.ConfirmDestructive(fmt.Sprintf("delete workflow run %d", cmdCtx.Index)); err != nil {
+			return cli.Exit(err.Error(), 1)
+		}
+	}
+
+	if err := doDeleteActionRun(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doDeleteActionRun deletes a workflow run by run-number. Extracted for testing.
+func doDeleteActionRun(out output.OutputService, svc shared.ForgejoService, owner, repo string, runNumber int64) error {
+	runID, err := shared.ResolveRunID(svc, owner, repo, runNumber)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	if err := svc.DeleteActionRun(owner, repo, runID); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Deleted workflow run %d", runNumber))
 }
 
 // splitCSV splits a comma-separated string into trimmed, non-empty values.

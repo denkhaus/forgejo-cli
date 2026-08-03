@@ -13,6 +13,7 @@ const (
 	Block             = "block"
 	Branch            = "branch"
 	Bulk              = "bulk"
+	Cancel            = "cancel"
 	Clear             = "clear"
 	Close             = "close"
 	Collaborators     = "collaborators"
