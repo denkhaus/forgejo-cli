@@ -32,10 +32,9 @@ on:
   issues:
     types: [opened, edited, assigned, labeled]
 
-permissions:
-  contents: read
-  pull-requests: write
-  issues: write
+# No `permissions:` block: Forgejo ignores it (GitHub/Gitea-only syntax) and
+# emits a backend warning. The agent authenticates via REVIEW_AGENT_TOKEN
+# (scopes: read users + post comments), not the auto-injected GITHUB_TOKEN.
 
 jobs:
   on-demand:

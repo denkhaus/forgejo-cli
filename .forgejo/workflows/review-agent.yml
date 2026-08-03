@@ -28,9 +28,12 @@ on:
   pull_request:
     types: [opened, reopened, synchronize]
 
-permissions:
-  contents: read
-  pull-requests: write
+# No `permissions:` block: Forgejo ignores it (GitHub/Gitea-only syntax) and
+# emits a backend warning ("Job ... wird daher ignoriert"). The agent
+# authenticates via REVIEW_AGENT_TOKEN (scopes: read users + post comments),
+# not the auto-injected GITHUB_TOKEN this field would govern. Forgejo's native
+# equivalent is Authorized Integrations (OIDC/JWT) — out of scope while
+# REVIEW_AGENT_TOKEN carries the needed scopes.
 
 jobs:
   # direct_prompt_file bypasses the action's @claude trigger check (so no @claude
