@@ -20,9 +20,12 @@ func CommentCmd() *cli.Command {
 		Flags: []cli.Flag{
 			shared.RepoFlag,
 			&cli.StringFlag{
-				Name:     "body",
-				Usage:    "Comment body",
-				Required: true,
+				Name:  "body",
+				Usage: "Comment body",
+			},
+			&cli.StringFlag{
+				Name:  "body-file",
+				Usage: "Read comment body from a file (use \"-\" for stdin)",
 			},
 		},
 		Action: commentAction,
@@ -38,7 +41,13 @@ func commentAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	body := cmd.String("body")
+	body, err := shared.ResolveContent(cmd, "body", "body-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+	if body == "" {
+		return cli.Exit("body is required (use --body or --body-file)", 1)
+	}
 	return doComment(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, body)
 }
 

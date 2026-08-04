@@ -30,6 +30,10 @@ func CreateCmd() *cli.Command {
 				Usage: "PR body/description",
 			},
 			&cli.StringFlag{
+				Name:  "body-file",
+				Usage: "Read PR body from a file (use \"-\" for stdin)",
+			},
+			&cli.StringFlag{
 				Name:     "head",
 				Usage:    "Head branch (source)",
 				Required: true,
@@ -62,7 +66,11 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	return performCreate(cmdCtx.Owner, cmdCtx.Repo, cmd.String("title"), cmd.String("body"), cmd.String("head"), cmd.String("base"), labels, forgejoSvc, outputSvc)
+	body, err := shared.ResolveContent(cmd, "body", "body-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+	return performCreate(cmdCtx.Owner, cmdCtx.Repo, cmd.String("title"), body, cmd.String("head"), cmd.String("base"), labels, forgejoSvc, outputSvc)
 }
 
 // performCreate creates a pull request and applies any requested labels.

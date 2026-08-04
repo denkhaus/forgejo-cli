@@ -10,6 +10,26 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
+func TestCreateCmdContentFileFlag(t *testing.T) {
+	names := map[string]bool{}
+	for _, f := range CreateCmd().Flags {
+		for _, n := range f.Names() {
+			names[n] = true
+		}
+	}
+	require.True(t, names["content-file"], "create: --content-file flag must be registered")
+}
+
+func TestUpdateCmdContentFileFlag(t *testing.T) {
+	names := map[string]bool{}
+	for _, f := range UpdateCmd().Flags {
+		for _, n := range f.Names() {
+			names[n] = true
+		}
+	}
+	require.True(t, names["content-file"], "update: --content-file flag must be registered")
+}
+
 func TestDoCreateWikiPage(t *testing.T) {
 	tests := []struct {
 		name      string

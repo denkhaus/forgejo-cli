@@ -86,3 +86,17 @@ func TestPerformCreatePropagatesCreateError(t *testing.T) {
 	err := performCreate(nil, "owner", "repo", "t", "b", nil, "", mockSvc, mockOutput)
 	assert.Error(t, err)
 }
+
+// TestCreateCmdFlags asserts the create command registers the inline --body
+// flag and its --body-file companion (ADR 0012).
+func TestCreateCmdFlags(t *testing.T) {
+	cmd := CreateCmd()
+	names := map[string]bool{}
+	for _, f := range cmd.Flags {
+		for _, n := range f.Names() {
+			names[n] = true
+		}
+	}
+	assert.True(t, names["body"], "--body flag must be registered")
+	assert.True(t, names["body-file"], "--body-file flag must be registered")
+}

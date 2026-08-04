@@ -49,6 +49,7 @@ func reviewCreateCmd() *cli.Command {
 			shared.RepoFlag,
 			&cli.StringFlag{Name: "event", Usage: "approve, request-changes, or comment", Value: constants.Comment},
 			&cli.StringFlag{Name: "body", Usage: "Review body"},
+			&cli.StringFlag{Name: "body-file", Usage: "Read review body from a file (use \"-\" for stdin)"},
 		},
 		Action: reviewCreateAction,
 	}
@@ -122,7 +123,10 @@ func reviewCreateAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	event := cmd.String("event")
-	body := cmd.String("body")
+	body, err := shared.ResolveContent(cmd, "body", "body-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
 	return doCreateReview(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, event, body)
 }
 

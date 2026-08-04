@@ -26,6 +26,7 @@ func TestCloseCmd(t *testing.T) {
 	}
 	require.True(t, flagNames["repo"])
 	require.True(t, flagNames["comment"])
+	require.True(t, flagNames["comment-file"], "--comment-file flag must be registered")
 }
 
 func TestDoClose(t *testing.T) {

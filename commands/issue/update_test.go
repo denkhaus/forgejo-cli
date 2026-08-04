@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/stretchr/testify/assert"
@@ -16,7 +17,15 @@ func TestUpdateCmd(t *testing.T) {
 	assert.Equal(t, "update", cmd.Name)
 	assert.Contains(t, cmd.Aliases, "edit")
 	assert.Equal(t, "<issue-number>", cmd.ArgsUsage)
-	assert.Len(t, cmd.Flags, 4) // repo + title + body + assignee
+	assert.Len(t, cmd.Flags, 5) // repo + title + body + body-file + assignee
+
+	names := map[string]bool{}
+	for _, f := range cmd.Flags {
+		for _, n := range f.Names() {
+			names[n] = true
+		}
+	}
+	assert.True(t, names["body-file"], "--body-file flag must be registered")
 }
 
 func TestDoUpdate(t *testing.T) {
@@ -24,6 +33,7 @@ func TestDoUpdate(t *testing.T) {
 		name        string
 		title       string
 		body        string
+		bodySet     bool
 		assignee    string
 		setupMock   func(*mocks.MockForgejoService)
 		setupOutput func(*mocks.MockOutputService)
@@ -48,6 +58,7 @@ func TestDoUpdate(t *testing.T) {
 			name:     "update body only",
 			title:    "",
 			body:     "New body",
+			bodySet:  true,
 			assignee: "",
 			setupMock: func(mockSvc *mocks.MockForgejoService) {
 				mockSvc.EXPECT().
@@ -58,6 +69,23 @@ func TestDoUpdate(t *testing.T) {
 				mockOut.EXPECT().Print(gomock.Any()).Return(nil)
 			},
 			wantErr: false,
+		},
+		{
+			name:    "clear body to empty",
+			body:    "",
+			bodySet: true,
+			setupMock: func(mockSvc *mocks.MockForgejoService) {
+				mockSvc.EXPECT().
+					UpdateIssue("owner", "repo", int64(1), gomock.Any()).
+					DoAndReturn(func(_, _ string, _ int64, opts forgejo_sdk.EditIssueOption) (*models.Issue, error) {
+						require.NotNil(t, opts.Body, "body should be sent when set, even if empty")
+						assert.Equal(t, "", *opts.Body, "empty body should reach UpdateIssue")
+						return &models.Issue{Index: 1, Title: "Test", State: "open"}, nil
+					})
+			},
+			setupOutput: func(mockOut *mocks.MockOutputService) {
+				mockOut.EXPECT().Print(gomock.Any()).Return(nil)
+			},
 		},
 		{
 			name:     "update assignee only",
@@ -78,6 +106,7 @@ func TestDoUpdate(t *testing.T) {
 			name:     "update all fields",
 			title:    "New Title",
 			body:     "New body",
+			bodySet:  true,
 			assignee: "bob",
 			setupMock: func(mockSvc *mocks.MockForgejoService) {
 				mockSvc.EXPECT().
@@ -138,7 +167,12 @@ func TestDoUpdate(t *testing.T) {
 			tt.setupMock(mockSvc)
 			tt.setupOutput(mockOut)
 
-			err := doUpdate(mockOut, mockSvc, "owner", "repo", 1, tt.title, tt.body, tt.assignee)
+			var body *string
+			if tt.bodySet {
+				b := tt.body
+				body = &b
+			}
+			err := doUpdate(mockOut, mockSvc, "owner", "repo", 1, tt.title, body, tt.assignee)
 			if tt.wantErr {
 				assert.Error(t, err)
 			} else {

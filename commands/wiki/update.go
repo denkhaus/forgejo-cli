@@ -23,6 +23,7 @@ func UpdateCmd() *cli.Command {
 			shared.RepoFlag,
 			&cli.StringFlag{Name: "title", Usage: "New page title (leave empty to keep unchanged)"},
 			&cli.StringFlag{Name: "content", Usage: "New page content (plain text; base64-encoded for the API)"},
+			&cli.StringFlag{Name: "content-file", Usage: "Read new page content from a file (use \"-\" for stdin)"},
 			&cli.StringFlag{Name: "message", Usage: "Commit message"},
 		},
 		Action: updateAction,
@@ -41,7 +42,11 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := doUpdateWikiPage(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), cmd.String("title"), cmd.String("content"), cmd.String("message")); err != nil {
+	content, err := shared.ResolveContent(cmd, "content", "content-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+	if err := doUpdateWikiPage(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.Args().First(), cmd.String("title"), content, cmd.String("message")); err != nil {
 		return cli.Exit("", 1)
 	}
 	return nil

@@ -41,6 +41,10 @@ func MergeCmd() *cli.Command {
 				Name:  "comment",
 				Usage: "Add a comment when merging",
 			},
+			&cli.StringFlag{
+				Name:  "comment-file",
+				Usage: "Read the merge comment from a file (use \"-\" for stdin)",
+			},
 			&cli.BoolFlag{
 				Name:  "force",
 				Usage: "Bypass safety checks (state, mergeable)",
@@ -59,7 +63,10 @@ func mergeAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	comment := cmd.String("comment")
+	comment, err := shared.ResolveContent(cmd, "comment", "comment-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
 	squash := cmd.Bool("squash")
 	rebase := cmd.Bool("rebase")
 	commitMessage := cmd.String("commit-message")

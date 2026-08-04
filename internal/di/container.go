@@ -67,10 +67,23 @@ func (p *containerImpl) Shutdown() {
 	_ = do.Shutdown[any](p.injector)
 }
 
-// GetOrCreateInjector returns the singleton DI container.
-// This is the recommended way to access the DI container
-// if no injector instance is in the scope of the code in question.
+type injectorCtxKey struct{}
+
+// WithInjector returns a copy of ctx carrying the given injector, which
+// GetOrCreateInjector then returns in preference to the process-wide
+// singleton. It is a test-only escape hatch that lets action-level tests run
+// against a fresh, mock-backed injector without mutating the singleton;
+// production code never sets it.
+func WithInjector(ctx context.Context, inj do.Injector) context.Context {
+	return context.WithValue(ctx, injectorCtxKey{}, inj)
+}
+
+// GetOrCreateInjector returns the DI injector for ctx: a test injector set via
+// WithInjector if present, otherwise the lazily-built process-wide singleton.
 func GetOrCreateInjector(ctx context.Context) do.Injector {
+	if inj, ok := ctx.Value(injectorCtxKey{}).(do.Injector); ok {
+		return inj
+	}
 	once.Do(func() {
 		container := NewContainer()
 		instance = container.RegisterServices(ctx)

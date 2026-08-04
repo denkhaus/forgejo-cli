@@ -16,6 +16,17 @@ import (
 // StateType is an alias to match the models.StateType
 type StateType = models.StateType
 
+func TestMergeCmdCommentFileFlag(t *testing.T) {
+	names := map[string]bool{}
+	for _, f := range MergeCmd().Flags {
+		for _, n := range f.Names() {
+			names[n] = true
+		}
+	}
+	require.True(t, names["comment"], "merge: --comment flag must be registered")
+	require.True(t, names["comment-file"], "merge: --comment-file flag must be registered")
+}
+
 func TestValidatePRForMerge(t *testing.T) {
 	tests := []struct {
 		name           string

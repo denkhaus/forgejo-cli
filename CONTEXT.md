@@ -61,3 +61,26 @@ The rolling issue (label `agent-feedback`) that accumulates per-run process
 feedback (reflection + telemetry) as comments — the store the meta-agent reads.
 See ADR 0007.
 _Avoid_: feedback log, telemetry issue
+
+### Content input
+
+**content flag**:
+A command-line string flag that carries long-form text for a command — `--body`
+(issue/pr), `--note` (release), `--content` (wiki), `--comment`
+(close/reopen/merge). Short one-liners (descriptions, titles, commit-messages)
+are not content flags. See ADR 0012.
+_Avoid_: text flag, payload flag
+
+**file companion flag**:
+The `--<field>-file` counterpart to a content flag that reads the same value
+from a file (`--body-file`, `--note-file`, `--content-file`, `--comment-file`).
+Accepts `-` to read from stdin. Mutually exclusive with its inline flag.
+_Avoid_: file flag, from-file flag
+
+**content resolution ladder**:
+The fixed order a content field is resolved: the inline flag and its file
+companion are mutually exclusive (both set → exit 1); otherwise the set source
+wins; stdin only via explicit `-`; if neither is set the field stays optional
+and `--interactive` fills only genuinely missing fields. Enforced by
+`shared.ResolveContent`. See ADR 0012.
+_Avoid_: input precedence, body resolution

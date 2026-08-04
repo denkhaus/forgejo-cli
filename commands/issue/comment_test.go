@@ -1,15 +1,55 @@
 package issue
 
 import (
+	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
+	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	"github.com/denkhaus/forgejo-cli/internal/output"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"github.com/samber/do/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
+
+// TestCommentAddActionBodyFile is action-level coverage (review finding 4):
+// it proves a --body-file's contents flow end-to-end through commentAddAction
+// -> shared.ResolveContent -> doAddComment -> ForgejoService.CreateIssueComment.
+// A fresh, mock-backed injector is scoped to this test via di.WithInjector, so
+// the process-wide DI singleton is never mutated.
+func TestCommentAddActionBodyFile(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mockSvc := mocks.NewMockForgejoService(ctrl)
+	mockOut := mocks.NewMockOutputService(ctrl)
+
+	inj := do.New()
+	do.OverrideValue[shared.ForgejoService](inj, mockSvc)
+	do.OverrideValue[output.OutputService](inj, mockOut)
+	ctx := di.WithInjector(context.Background(), inj)
+
+	tmp := filepath.Join(t.TempDir(), "comment.md")
+	require.NoError(t, os.WriteFile(tmp, []byte("body from file"), 0o644))
+
+	const want = "body from file"
+	mockSvc.EXPECT().
+		CreateIssueComment("owner", "repo", int64(1), gomock.Any()).
+		DoAndReturn(func(_, _ string, _ int64, opts forgejo_sdk.CreateIssueCommentOption) (*models.Comment, error) {
+			assert.Equal(t, want, opts.Body, "--body-file content must reach CreateIssueComment")
+			return &models.Comment{ID: 99, Body: want}, nil
+		})
+	mockOut.EXPECT().Print(gomock.Any()).Return(nil)
+
+	cmd := commentAddCmd()
+	require.NoError(t, cmd.Run(ctx, []string{"add", "1", "--repo", "owner/repo", "--body-file", tmp}))
+}
 
 func TestCommentCmd(t *testing.T) {
 	cmd := CommentCmd()
@@ -17,6 +57,22 @@ func TestCommentCmd(t *testing.T) {
 	assert.Len(t, cmd.Commands, 3) // add + delete + list
 	names := []string{cmd.Commands[0].Name, cmd.Commands[1].Name, cmd.Commands[2].Name}
 	assert.Contains(t, names, "list")
+
+	// The add subcommand registers --body and its --body-file companion
+	// (ADR 0012); --body is no longer Required (body-file is an alternative).
+	addFlags := map[string]bool{}
+	for _, sub := range cmd.Commands {
+		if sub.Name != "add" {
+			continue
+		}
+		for _, f := range sub.Flags {
+			for _, n := range f.Names() {
+				addFlags[n] = true
+			}
+		}
+	}
+	assert.True(t, addFlags["body"], "comment add: --body flag must be registered")
+	assert.True(t, addFlags["body-file"], "comment add: --body-file flag must be registered")
 }
 
 func TestDoAddComment(t *testing.T) {

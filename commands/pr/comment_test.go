@@ -25,6 +25,7 @@ func TestCommentCmd(t *testing.T) {
 	}
 	require.True(t, flagNames["repo"])
 	require.True(t, flagNames["body"])
+	require.True(t, flagNames["body-file"], "--body-file flag must be registered")
 }
 
 func TestDoComment(t *testing.T) {

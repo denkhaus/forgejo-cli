@@ -24,6 +24,10 @@ func CloseCmd() *cli.Command {
 				Name:  "comment",
 				Usage: "Add a comment when closing",
 			},
+			&cli.StringFlag{
+				Name:  "comment-file",
+				Usage: "Read the closing comment from a file (use \"-\" for stdin)",
+			},
 		},
 		Action: closeAction,
 	}
@@ -38,7 +42,10 @@ func closeAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	comment := cmd.String("comment")
+	comment, err := shared.ResolveContent(cmd, "comment", "comment-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
 	return doClose(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, comment)
 }
 

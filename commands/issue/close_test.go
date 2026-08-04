@@ -17,7 +17,15 @@ func TestCloseCmd(t *testing.T) {
 	assert.Equal(t, "close", cmd.Name)
 	assert.Contains(t, cmd.Aliases, "c")
 	assert.Equal(t, "<issue-number>", cmd.ArgsUsage)
-	assert.Len(t, cmd.Flags, 2) // repo flag + comment flag
+	assert.Len(t, cmd.Flags, 3) // repo + comment + comment-file
+
+	names := map[string]bool{}
+	for _, f := range cmd.Flags {
+		for _, n := range f.Names() {
+			names[n] = true
+		}
+	}
+	assert.True(t, names["comment-file"], "--comment-file flag must be registered")
 }
 
 func TestDoClose(t *testing.T) {

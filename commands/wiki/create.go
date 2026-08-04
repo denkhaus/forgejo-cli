@@ -21,6 +21,7 @@ func CreateCmd() *cli.Command {
 			shared.RepoFlag,
 			&cli.StringFlag{Name: "title", Usage: "Page title", Required: true},
 			&cli.StringFlag{Name: "content", Usage: "Page content (plain text; base64-encoded for the API)"},
+			&cli.StringFlag{Name: "content-file", Usage: "Read page content from a file (use \"-\" for stdin)"},
 			&cli.StringFlag{Name: "message", Usage: "Commit message"},
 		},
 		Action: createAction,
@@ -36,7 +37,11 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	if err := doCreateWikiPage(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.String("title"), cmd.String("content"), cmd.String("message")); err != nil {
+	content, err := shared.ResolveContent(cmd, "content", "content-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+	if err := doCreateWikiPage(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmd.String("title"), content, cmd.String("message")); err != nil {
 		return cli.Exit("", 1)
 	}
 	return nil

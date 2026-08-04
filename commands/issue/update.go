@@ -29,6 +29,10 @@ func UpdateCmd() *cli.Command {
 				Usage: "New issue body/description",
 			},
 			&cli.StringFlag{
+				Name:  "body-file",
+				Usage: "Read new issue body from a file (use \"-\" for stdin)",
+			},
+			&cli.StringFlag{
 				Name:  "assignee",
 				Usage: "New assignee username",
 			},
@@ -47,21 +51,30 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
 	title := cmd.String("title")
-	body := cmd.String("body")
+	var body *string
+	if cmd.IsSet("body") || cmd.IsSet("body-file") {
+		b, err := shared.ResolveContent(cmd, "body", "body-file")
+		if err != nil {
+			return cli.Exit(err.Error(), 1)
+		}
+		body = &b
+	}
 	assignee := cmd.String("assignee")
 
 	return doUpdate(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, title, body, assignee)
 }
 
-// doUpdate updates an issue with the provided fields.
-func doUpdate(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, title, body, assignee string) error {
+// doUpdate updates an issue with the provided fields. A nil body leaves the
+// body unchanged; a non-nil body (incl. "") sends it, allowing a clear —
+// matching pr update's partial-PATCH semantics.
+func doUpdate(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, owner, repo string, index int64, title string, body *string, assignee string) error {
 	opts := forgejo_sdk.EditIssueOption{}
 
 	if title != "" {
 		opts.Title = title
 	}
-	if body != "" {
-		opts.Body = &body
+	if body != nil {
+		opts.Body = body
 	}
 	if assignee != "" {
 		opts.Assignees = []string{assignee}

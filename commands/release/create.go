@@ -21,6 +21,7 @@ func CreateCmd() *cli.Command {
 			&cli.StringFlag{Name: "tag", Usage: "Tag name", Required: true},
 			&cli.StringFlag{Name: "title", Usage: "Release title"},
 			&cli.StringFlag{Name: "note", Aliases: []string{output.FieldBody}, Usage: "Release notes"},
+			&cli.StringFlag{Name: "note-file", Usage: "Read release notes from a file (use \"-\" for stdin)"},
 			&cli.StringFlag{Name: "target", Usage: "Target branch or commit"},
 			&cli.BoolFlag{Name: "draft", Usage: "Create as draft"},
 			&cli.BoolFlag{Name: "prerelease", Usage: "Mark as prerelease"},
@@ -38,10 +39,15 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
+	note, err := shared.ResolveContent(cmd, Note, "note-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+
 	opts := forgejo_sdk.CreateReleaseOption{
 		TagName:      cmd.String(Tag),
 		Title:        cmd.String(output.FieldTitle),
-		Note:         cmd.String(Note),
+		Note:         note,
 		Target:       cmd.String(output.FieldTarget),
 		IsDraft:      cmd.Bool(output.FieldDraft),
 		IsPrerelease: cmd.Bool(output.FieldPrerelease),

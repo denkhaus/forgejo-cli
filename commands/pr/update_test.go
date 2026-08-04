@@ -29,6 +29,7 @@ func TestUpdateCmd(t *testing.T) {
 	assert.True(t, flagNames["repo"])
 	assert.True(t, flagNames["title"])
 	assert.True(t, flagNames["body"])
+	assert.True(t, flagNames["body-file"], "--body-file flag must be registered")
 	assert.True(t, flagNames["state"])
 }
 

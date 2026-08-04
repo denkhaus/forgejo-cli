@@ -24,6 +24,7 @@ func UpdateCmd() *cli.Command {
 			&cli.StringFlag{Name: "tag", Usage: "New tag name"},
 			&cli.StringFlag{Name: "title", Usage: "New release title"},
 			&cli.StringFlag{Name: "note", Aliases: []string{output.FieldBody}, Usage: "New release notes"},
+			&cli.StringFlag{Name: "note-file", Usage: "Read new release notes from a file (use \"-\" for stdin)"},
 			&cli.StringFlag{Name: "target", Usage: "New target branch or commit"},
 			&cli.BoolFlag{Name: "draft", Usage: "Mark as draft"},
 			&cli.BoolFlag{Name: "prerelease", Usage: "Mark as prerelease"},
@@ -56,10 +57,15 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 		id = r.ID
 	}
 
+	note, err := shared.ResolveContent(cmd, Note, "note-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+
 	opts := forgejo_sdk.EditReleaseOption{
 		TagName: cmd.String(Tag),
 		Title:   cmd.String(output.FieldTitle),
-		Note:    cmd.String(Note),
+		Note:    note,
 		Target:  cmd.String(output.FieldTarget),
 	}
 	// Only send draft/prerelease when explicitly set (partial PATCH update).

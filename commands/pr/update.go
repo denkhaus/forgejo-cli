@@ -29,6 +29,10 @@ func UpdateCmd() *cli.Command {
 				Usage: "New description body",
 			},
 			&cli.StringFlag{
+				Name:  "body-file",
+				Usage: "Read new description body from a file (use \"-\" for stdin)",
+			},
+			&cli.StringFlag{
 				Name:  "state",
 				Usage: "New state (open or closed)",
 			},
@@ -51,8 +55,11 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 		t := cmd.String("title")
 		title = &t
 	}
-	if cmd.IsSet("body") {
-		b := cmd.String("body")
+	if cmd.IsSet("body") || cmd.IsSet("body-file") {
+		b, err := shared.ResolveContent(cmd, "body", "body-file")
+		if err != nil {
+			return cli.Exit(err.Error(), 1)
+		}
 		body = &b
 	}
 	if cmd.IsSet("state") {

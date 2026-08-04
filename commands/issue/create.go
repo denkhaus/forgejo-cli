@@ -30,6 +30,10 @@ func CreateCmd() *cli.Command {
 				Usage: "Issue body/description",
 			},
 			&cli.StringFlag{
+				Name:  "body-file",
+				Usage: "Read issue body from a file (use \"-\" for stdin)",
+			},
+			&cli.StringFlag{
 				Name:  "label",
 				Usage: "Labels to add (comma-separated)",
 			},
@@ -58,7 +62,10 @@ func createAction(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	title := cmd.String("title")
-	body := cmd.String("body")
+	body, err := shared.ResolveContent(cmd, "body", "body-file")
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
 	if cmd.Bool("interactive") {
 		if title == "" {
 			if t, perr := shared.Prompt(os.Stdin, os.Stderr, "Title: "); perr == nil {
