@@ -2,8 +2,10 @@
 
 # Wait for the CI pipeline (ci.yml) on a PR to reach a terminal status, then report.
 #
-# Unlike review_wait.nu (which watches for a NEW comment), this finds the LATEST
-# ci.yml run on the PR and waits for it to finish — no baseline needed, so no race.
+# Both this script and review_wait.nu wait on an Actions RUN, not a comment. The
+# difference is WHICH run: this one takes the latest ci.yml run on the PR;
+# review_wait.nu matches the review-agent run whose commit == HEAD, so a stale
+# review from a prior push can't satisfy it (see #136).
 # If the run is already done when invoked, it reports immediately.
 #
 # Usage (usually via `just ci-wait`, but runnable directly):
