@@ -662,6 +662,33 @@ func (p *forgejoImpl) GetActionJobLogs(owner, repo string, jobID, attempt int64)
 	return r, err
 }
 
+// Actions (artifacts)
+
+func (p *forgejoImpl) ListActionArtifacts(owner, repo string, opts forgejo_sdk.ListActionArtifactsOption) ([]*models.ActionArtifact, error) {
+	artifacts, _, err := p.client.ListActionArtifacts(owner, repo, opts)
+	return artifacts, err
+}
+
+func (p *forgejoImpl) ListActionRunArtifacts(owner, repo string, runID int64, opts forgejo_sdk.ListActionArtifactsOption) ([]*models.ActionArtifact, error) {
+	artifacts, _, err := p.client.ListActionRunArtifacts(owner, repo, runID, opts)
+	return artifacts, err
+}
+
+func (p *forgejoImpl) GetActionArtifact(owner, repo string, artifactID int64) (*models.ActionArtifact, error) {
+	artifact, _, err := p.client.GetActionArtifact(owner, repo, artifactID)
+	return artifact, err
+}
+
+func (p *forgejoImpl) DownloadActionArtifact(owner, repo string, artifactID int64) (io.ReadCloser, error) {
+	r, _, err := p.client.DownloadActionArtifact(owner, repo, artifactID)
+	return r, err
+}
+
+func (p *forgejoImpl) DeleteActionArtifact(owner, repo string, artifactID int64) error {
+	_, err := p.client.DeleteActionArtifact(owner, repo, artifactID)
+	return err
+}
+
 func (p *forgejoImpl) ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error) {
 	tasks, _, err := p.client.ListActionTasks(owner, repo, opts)
 	return tasks, err

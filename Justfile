@@ -18,6 +18,7 @@ default: build
 # Build and install CLI to GOBIN
 build:
     @go install ./cmd/forgejo
+    @bin="$(go env GOBIN)"; if [ -z "$bin" ]; then bin="$(go env GOPATH)/bin"; fi; ls -la "$bin/forgejo"
     @echo "Request to the agent: Please make sure the forgejo-cli skill is in sync with the apps command surface."
 
 # Versions are pinned in mise.toml — the single source of truth shared with CI.

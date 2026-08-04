@@ -129,3 +129,10 @@ func PageFlag() *cli.IntFlag {
 		Value: 1,
 	}
 }
+
+// ArtifactNameFlag filters action artifacts by name (case-sensitive). Shared by
+// `actions artifacts list` and `actions runs artifacts` (plan 0001 W4).
+var ArtifactNameFlag = &cli.StringFlag{
+	Name:  "name",
+	Usage: "Filter by artifact name (case-sensitive)",
+}

@@ -196,6 +196,17 @@ type ForgejoService interface {
 	// attempt come from `runs jobs`. attempt==0 selects the latest attempt.
 	GetActionJobLogs(owner, repo string, jobID, attempt int64) (io.ReadCloser, error)
 
+	// Actions (artifacts) — plan 0001 W4. Artifacts are keyed by their own
+	// artifactID, so get/download/delete take it directly. ListActionRunArtifacts
+	// is run-scoped and takes the run's internal DB id (resolve a run-number via
+	// ResolveRunID first). DownloadActionArtifact streams the artifact ZIP; the
+	// caller must close the returned reader.
+	ListActionArtifacts(owner, repo string, opts forgejo_sdk.ListActionArtifactsOption) ([]*models.ActionArtifact, error)
+	ListActionRunArtifacts(owner, repo string, runID int64, opts forgejo_sdk.ListActionArtifactsOption) ([]*models.ActionArtifact, error)
+	GetActionArtifact(owner, repo string, artifactID int64) (*models.ActionArtifact, error)
+	DownloadActionArtifact(owner, repo string, artifactID int64) (io.ReadCloser, error)
+	DeleteActionArtifact(owner, repo string, artifactID int64) error
+
 	// Actions (tasks) — runner-internal execution units; surface per #55
 	ListActionTasks(owner, repo string, opts forgejo_sdk.ListActionTasksOption) ([]*models.ActionTask, error)
 

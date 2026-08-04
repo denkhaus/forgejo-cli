@@ -29,6 +29,7 @@ func Command() *cli.Command {
 			variableUpdateCmd(),
 			variableDeleteCmd(),
 			runsCmd(),
+			artifactsCmd(),
 			tasksCmd(),
 			runnersCmd(),
 			dispatchCmd(),

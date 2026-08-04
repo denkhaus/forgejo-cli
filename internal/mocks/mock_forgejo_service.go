@@ -477,6 +477,20 @@ func (mr *MockForgejoServiceMockRecorder) CreateWikiPage(owner, repo, opts any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateWikiPage", reflect.TypeOf((*MockForgejoService)(nil).CreateWikiPage), owner, repo, opts)
 }
 
+// DeleteActionArtifact mocks base method.
+func (m *MockForgejoService) DeleteActionArtifact(owner, repo string, artifactID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteActionArtifact", owner, repo, artifactID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteActionArtifact indicates an expected call of DeleteActionArtifact.
+func (mr *MockForgejoServiceMockRecorder) DeleteActionArtifact(owner, repo, artifactID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteActionArtifact", reflect.TypeOf((*MockForgejoService)(nil).DeleteActionArtifact), owner, repo, artifactID)
+}
+
 // DeleteActionRun mocks base method.
 func (m *MockForgejoService) DeleteActionRun(owner, repo string, runID int64) error {
 	m.ctrl.T.Helper()
@@ -828,6 +842,21 @@ func (mr *MockForgejoServiceMockRecorder) DispatchWorkflow(owner, repo, workflow
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DispatchWorkflow", reflect.TypeOf((*MockForgejoService)(nil).DispatchWorkflow), owner, repo, workflowFilename, opts)
 }
 
+// DownloadActionArtifact mocks base method.
+func (m *MockForgejoService) DownloadActionArtifact(owner, repo string, artifactID int64) (io.ReadCloser, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DownloadActionArtifact", owner, repo, artifactID)
+	ret0, _ := ret[0].(io.ReadCloser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DownloadActionArtifact indicates an expected call of DownloadActionArtifact.
+func (mr *MockForgejoServiceMockRecorder) DownloadActionArtifact(owner, repo, artifactID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DownloadActionArtifact", reflect.TypeOf((*MockForgejoService)(nil).DownloadActionArtifact), owner, repo, artifactID)
+}
+
 // FollowUser mocks base method.
 func (m *MockForgejoService) FollowUser(target string) error {
 	m.ctrl.T.Helper()
@@ -840,6 +869,21 @@ func (m *MockForgejoService) FollowUser(target string) error {
 func (mr *MockForgejoServiceMockRecorder) FollowUser(target any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FollowUser", reflect.TypeOf((*MockForgejoService)(nil).FollowUser), target)
+}
+
+// GetActionArtifact mocks base method.
+func (m *MockForgejoService) GetActionArtifact(owner, repo string, artifactID int64) (*models.ActionArtifact, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetActionArtifact", owner, repo, artifactID)
+	ret0, _ := ret[0].(*models.ActionArtifact)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetActionArtifact indicates an expected call of GetActionArtifact.
+func (mr *MockForgejoServiceMockRecorder) GetActionArtifact(owner, repo, artifactID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetActionArtifact", reflect.TypeOf((*MockForgejoService)(nil).GetActionArtifact), owner, repo, artifactID)
 }
 
 // GetActionJobLogs mocks base method.
@@ -1290,6 +1334,36 @@ func (m *MockForgejoService) GetWikiPage(owner, repo, pageName string) (*models.
 func (mr *MockForgejoServiceMockRecorder) GetWikiPage(owner, repo, pageName any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetWikiPage", reflect.TypeOf((*MockForgejoService)(nil).GetWikiPage), owner, repo, pageName)
+}
+
+// ListActionArtifacts mocks base method.
+func (m *MockForgejoService) ListActionArtifacts(owner, repo string, opts forgejo.ListActionArtifactsOption) ([]*models.ActionArtifact, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListActionArtifacts", owner, repo, opts)
+	ret0, _ := ret[0].([]*models.ActionArtifact)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListActionArtifacts indicates an expected call of ListActionArtifacts.
+func (mr *MockForgejoServiceMockRecorder) ListActionArtifacts(owner, repo, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListActionArtifacts", reflect.TypeOf((*MockForgejoService)(nil).ListActionArtifacts), owner, repo, opts)
+}
+
+// ListActionRunArtifacts mocks base method.
+func (m *MockForgejoService) ListActionRunArtifacts(owner, repo string, runID int64, opts forgejo.ListActionArtifactsOption) ([]*models.ActionArtifact, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListActionRunArtifacts", owner, repo, runID, opts)
+	ret0, _ := ret[0].([]*models.ActionArtifact)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListActionRunArtifacts indicates an expected call of ListActionRunArtifacts.
+func (mr *MockForgejoServiceMockRecorder) ListActionRunArtifacts(owner, repo, runID, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListActionRunArtifacts", reflect.TypeOf((*MockForgejoService)(nil).ListActionRunArtifacts), owner, repo, runID, opts)
 }
 
 // ListActionRunJobs mocks base method.

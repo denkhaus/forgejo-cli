@@ -26,6 +26,7 @@ func runsCmd() *cli.Command {
 			runLogsCmd(),
 			runCancelCmd(),
 			runDeleteCmd(),
+			runArtifactsCmd(),
 		},
 	}
 }

@@ -84,6 +84,20 @@ func (mr *MockOutputServiceMockRecorder) Print(data any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Print", reflect.TypeOf((*MockOutputService)(nil).Print), data)
 }
 
+// PrintActionArtifacts mocks base method.
+func (m *MockOutputService) PrintActionArtifacts(artifacts []*models.ActionArtifact) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PrintActionArtifacts", artifacts)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PrintActionArtifacts indicates an expected call of PrintActionArtifacts.
+func (mr *MockOutputServiceMockRecorder) PrintActionArtifacts(artifacts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PrintActionArtifacts", reflect.TypeOf((*MockOutputService)(nil).PrintActionArtifacts), artifacts)
+}
+
 // PrintActionRunJobs mocks base method.
 func (m *MockOutputService) PrintActionRunJobs(jobs []*models.ActionRunJob) error {
 	m.ctrl.T.Helper()
