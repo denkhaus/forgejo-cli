@@ -6,6 +6,8 @@ const (
 	Tag = "tag"
 	// Note is the "note" flag name for release notes.
 	Note = "note"
+	// NoteFile is the "--note-file" companion flag name (reads notes from a file/stdin).
+	NoteFile = "note-file"
 
 	// Subcommand names.
 )

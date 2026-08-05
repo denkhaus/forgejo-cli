@@ -51,7 +51,7 @@ func TestPerformUpdateRelease(t *testing.T) {
 			UpdateRelease("owner", "repo", int64(42), gomock.Any()).
 			Return(release, nil)
 
-		opts := forgejo_sdk.EditReleaseOption{Note: "Updated notes"}
+		opts := forgejo_sdk.EditReleaseOption{Note: forgejo_sdk.OptionalString("Updated notes")}
 		err := performUpdateReleaseByTag(mockOutput, mockSvc, "owner", "repo", "v2.0.0", opts)
 		require.NoError(t, err)
 	})
@@ -136,5 +136,25 @@ func TestPerformUpdateRelease(t *testing.T) {
 		opts := forgejo_sdk.EditReleaseOption{Title: "New title"}
 		err := performUpdateRelease(mockOutput, mockSvc, "owner", "repo", 5, opts)
 		require.Error(t, err)
+	})
+}
+
+// TestNoteOption guards forgejo-cli #138: release update must NOT send a note
+// (opts.Note == nil → "body" omitted via omitempty → existing notes preserved)
+// when neither --note nor --note-file is set. A set note (incl. "") wraps to
+// OptionalString for a deliberate set/clear.
+func TestNoteOption(t *testing.T) {
+	t.Run("not set -> nil (preserves existing notes)", func(t *testing.T) {
+		require.Nil(t, noteOption(false, ""))
+	})
+	t.Run("set non-empty -> OptionalString(note)", func(t *testing.T) {
+		got := noteOption(true, "new notes")
+		require.NotNil(t, got)
+		require.Equal(t, "new notes", *got)
+	})
+	t.Run(`set empty -> OptionalString("") for a deliberate clear`, func(t *testing.T) {
+		got := noteOption(true, "")
+		require.NotNil(t, got)
+		require.Equal(t, "", *got)
 	})
 }

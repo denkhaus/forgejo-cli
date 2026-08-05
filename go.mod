@@ -2,10 +2,11 @@ module github.com/denkhaus/forgejo-cli
 
 go 1.25.0
 
-replace codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2 => github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.4.1-forgejo-16.0.2
+replace codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2 => github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.5.0-forgejo-16.0.2
 
 require (
 	codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2 v2.0.0-00010101000000-000000000000
+	github.com/go-openapi/strfmt v0.25.0
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/olekukonko/tablewriter v1.1.3
 	github.com/samber/do/v2 v2.0.0
@@ -45,7 +46,6 @@ require (
 	github.com/go-openapi/jsonreference v0.21.3 // indirect
 	github.com/go-openapi/loads v0.23.2 // indirect
 	github.com/go-openapi/spec v0.22.1 // indirect
-	github.com/go-openapi/strfmt v0.25.0 // indirect
 	github.com/go-openapi/swag v0.25.4 // indirect
 	github.com/go-openapi/swag/cmdutils v0.25.4 // indirect
 	github.com/go-openapi/swag/conv v0.25.4 // indirect

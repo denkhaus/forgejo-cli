@@ -24,7 +24,7 @@ func UpdateCmd() *cli.Command {
 			&cli.StringFlag{Name: "tag", Usage: "New tag name"},
 			&cli.StringFlag{Name: "title", Usage: "New release title"},
 			&cli.StringFlag{Name: "note", Aliases: []string{output.FieldBody}, Usage: "New release notes"},
-			&cli.StringFlag{Name: "note-file", Usage: "Read new release notes from a file (use \"-\" for stdin)"},
+			&cli.StringFlag{Name: NoteFile, Usage: "Read new release notes from a file (use \"-\" for stdin)"},
 			&cli.StringFlag{Name: "target", Usage: "New target branch or commit"},
 			&cli.BoolFlag{Name: "draft", Usage: "Mark as draft"},
 			&cli.BoolFlag{Name: "prerelease", Usage: "Mark as prerelease"},
@@ -57,17 +57,27 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 		id = r.ID
 	}
 
-	note, err := shared.ResolveContent(cmd, Note, "note-file")
+	note, err := shared.ResolveContent(cmd, Note, NoteFile)
 	if err != nil {
 		return cli.Exit(err.Error(), 1)
 	}
 
-	opts := forgejo_sdk.EditReleaseOption{
-		TagName: cmd.String(Tag),
-		Title:   cmd.String(output.FieldTitle),
-		Note:    note,
-		Target:  cmd.String(output.FieldTarget),
+	// TagName/Title/Target are plain strings WITHOUT omitempty in forgejo-sdk
+	// (v2.5.0), so setting them unconditionally would serialize "" and clobber
+	// the existing values — the same bug class as #138. Gate every PATCH field
+	// behind IsSet. Note is *string + omitempty: nil omits "body" (notes
+	// preserved); OptionalString("") clears deliberately.
+	opts := forgejo_sdk.EditReleaseOption{}
+	if cmd.IsSet(Tag) {
+		opts.TagName = cmd.String(Tag)
 	}
+	if cmd.IsSet(output.FieldTitle) {
+		opts.Title = cmd.String(output.FieldTitle)
+	}
+	if cmd.IsSet(output.FieldTarget) {
+		opts.Target = cmd.String(output.FieldTarget)
+	}
+	opts.Note = noteOption(cmd.IsSet(Note) || cmd.IsSet(NoteFile), note)
 	// Only send draft/prerelease when explicitly set (partial PATCH update).
 	if cmd.IsSet(output.FieldDraft) {
 		v := cmd.Bool(output.FieldDraft)
@@ -100,4 +110,15 @@ func performUpdateReleaseByTag(outputSvc output.OutputService, forgejoSvc shared
 		return cli.Exit("", 1)
 	}
 	return performUpdateRelease(outputSvc, forgejoSvc, owner, repo, r.ID, opts)
+}
+
+// noteOption returns the *string for EditReleaseOption.Note. When no note flag
+// was set (noteSet=false), it returns nil so the field is omitted via omitempty
+// and the existing release notes are preserved; otherwise it wraps the resolved
+// note — including "" for a deliberate clear. See forgejo-cli #138.
+func noteOption(noteSet bool, note string) *string {
+	if !noteSet {
+		return nil
+	}
+	return forgejo_sdk.OptionalString(note)
 }
