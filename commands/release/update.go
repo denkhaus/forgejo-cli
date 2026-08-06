@@ -115,7 +115,11 @@ func performUpdateReleaseByTag(outputSvc output.OutputService, forgejoSvc shared
 // noteOption returns the *string for EditReleaseOption.Note. When no note flag
 // was set (noteSet=false), it returns nil so the field is omitted via omitempty
 // and the existing release notes are preserved; otherwise it wraps the resolved
-// note — including "" for a deliberate clear. See forgejo-cli #138.
+// note — including "" for a wire-level clear. NOTE: Forgejo v16 treats body=""
+// as a no-op (the server ignores an empty body), so --note "" does NOT actually
+// clear notes on v16; see TestReleaseUpdatePreservesUnsetFields (integration).
+// The wire contract (OptionalString("") -> body="") is guarded by TestNoteOption.
+// See forgejo-cli #138.
 func noteOption(noteSet bool, note string) *string {
 	if !noteSet {
 		return nil

@@ -142,7 +142,9 @@ func TestPerformUpdateRelease(t *testing.T) {
 // TestNoteOption guards forgejo-cli #138: release update must NOT send a note
 // (opts.Note == nil → "body" omitted via omitempty → existing notes preserved)
 // when neither --note nor --note-file is set. A set note (incl. "") wraps to
-// OptionalString for a deliberate set/clear.
+// OptionalString. NOTE: this guards the WIRE contract only — Forgejo v16 treats
+// body="" as a no-op (server ignores it), so --note "" does not clear notes on
+// v16; see TestReleaseUpdatePreservesUnsetFields (integration).
 func TestNoteOption(t *testing.T) {
 	t.Run("not set -> nil (preserves existing notes)", func(t *testing.T) {
 		require.Nil(t, noteOption(false, ""))
@@ -152,7 +154,7 @@ func TestNoteOption(t *testing.T) {
 		require.NotNil(t, got)
 		require.Equal(t, "new notes", *got)
 	})
-	t.Run(`set empty -> OptionalString("") for a deliberate clear`, func(t *testing.T) {
+	t.Run(`set empty -> OptionalString("") for a wire-level clear (v16 server no-op)`, func(t *testing.T) {
 		got := noteOption(true, "")
 		require.NotNil(t, got)
 		require.Equal(t, "", *got)
