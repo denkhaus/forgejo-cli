@@ -49,3 +49,9 @@ Posture:
   The success criterion states how to verify the task is done (a test that passes,
   a command to run, an observable behavior) — not a restatement of the finding.
   Omit the section only when there is nothing actionable.
+- **Emit a verdict line** derived from the Action items traffic-lights — the
+  CI action posts it as a structured PR review (`APPROVE` / `REQUEST_CHANGES` /
+  `COMMENT`). The LAST line of your review must be exactly one of:
+  `VERDICT: REQUEST_CHANGES` (≥1 🔴 must-fix), `VERDICT: APPROVE` (no 🔴 must-fix
+  — 🟡/🟢 are non-blocking), or `VERDICT: COMMENT` (nothing actionable). Never
+  omit it; the review body above it must be non-empty.
