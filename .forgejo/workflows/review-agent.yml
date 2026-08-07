@@ -21,7 +21,7 @@
 #
 # Secrets (repo/instance): ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, REVIEW_AGENT_TOKEN
 # (REVIEW_AGENT_TOKEN needs scope to read users + post issue/PR comments).
-# Action: https://github.com/denkhaus/forgejo-claude-code-action (fork, tag v1.1.0)
+# Action: https://github.com/denkhaus/forgejo-claude-code-action (fork, tag v1.1.1)
 name: review-agent
 
 on:
@@ -54,7 +54,7 @@ jobs:
           fetch-depth: 1
 
       - name: Run review agent
-        uses: https://github.com/denkhaus/forgejo-claude-code-action@v1.1.0
+        uses: https://github.com/denkhaus/forgejo-claude-code-action@v1.1.1
         env:
           # Routed to a GLM endpoint, not Anthropic (scoped to this step).
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
