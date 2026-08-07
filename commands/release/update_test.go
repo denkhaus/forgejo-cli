@@ -1,12 +1,19 @@
 package release
 
 import (
+	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	"github.com/denkhaus/forgejo-cli/internal/output"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"github.com/samber/do/v2"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
@@ -159,4 +166,120 @@ func TestNoteOption(t *testing.T) {
 		require.NotNil(t, got)
 		require.Equal(t, "", *got)
 	})
+}
+
+// TestUpdateAction drives the real updateAction through flag parsing + DI
+// (via the di.WithInjector test hatch) and asserts the flag→opts wiring that
+// performUpdateRelease/noteOption tests can't reach: the IsSet gates on
+// TagName/Title/Target, the *bool draft/prerelease gates, and the --body→note
+// alias (#140 review #519, 🟢 1). It also covers the ResolveContent guard
+// (update.go): a title-only update must leave opts.Note nil.
+func TestUpdateAction(t *testing.T) {
+	// A note file for the --note-file case (created once; its path is baked
+	// into the table entry below).
+	noteFile := filepath.Join(t.TempDir(), "notes.md")
+	require.NoError(t, os.WriteFile(noteFile, []byte("from file"), 0o644))
+
+	tests := []struct {
+		name string
+		args []string // appended after "update 1 --repo owner/repo"
+		want func(t *testing.T, opts forgejo_sdk.EditReleaseOption)
+	}{
+		{
+			name: "--note sets Note, leaves other PATCH fields zero",
+			args: []string{"--note", "x"},
+			want: func(t *testing.T, opts forgejo_sdk.EditReleaseOption) {
+				require.NotNil(t, opts.Note)
+				require.Equal(t, "x", *opts.Note)
+				require.Equal(t, "", opts.Title)
+				require.Equal(t, "", opts.TagName)
+				require.Equal(t, "", opts.Target)
+				require.Nil(t, opts.IsDraft)
+				require.Nil(t, opts.IsPrerelease)
+			},
+		},
+		{
+			name: "--body alias wires to IsSet(note) like --note",
+			args: []string{"--body", "x"},
+			want: func(t *testing.T, opts forgejo_sdk.EditReleaseOption) {
+				require.NotNil(t, opts.Note)
+				require.Equal(t, "x", *opts.Note)
+				require.Equal(t, "", opts.Title)
+			},
+		},
+		{
+			name: `--note "" deliberately clears`,
+			args: []string{"--note", ""},
+			want: func(t *testing.T, opts forgejo_sdk.EditReleaseOption) {
+				require.NotNil(t, opts.Note)
+				require.Equal(t, "", *opts.Note)
+			},
+		},
+		{
+			name: "--title without note preserves notes (Note nil, ResolveContent skipped)",
+			args: []string{"--title", "T"},
+			want: func(t *testing.T, opts forgejo_sdk.EditReleaseOption) {
+				require.Nil(t, opts.Note)
+				require.Equal(t, "T", opts.Title)
+			},
+		},
+		{
+			name: "all fields set",
+			args: []string{"--title", "T", "--tag", "v2", "--target", "main", "--draft", "--prerelease"},
+			want: func(t *testing.T, opts forgejo_sdk.EditReleaseOption) {
+				require.Equal(t, "T", opts.Title)
+				require.Equal(t, "v2", opts.TagName)
+				require.Equal(t, "main", opts.Target)
+				require.NotNil(t, opts.IsDraft)
+				require.True(t, *opts.IsDraft)
+				require.NotNil(t, opts.IsPrerelease)
+				require.True(t, *opts.IsPrerelease)
+			},
+		},
+		{
+			name: "--draft=false sets an explicit false *bool",
+			args: []string{"--draft=false"},
+			want: func(t *testing.T, opts forgejo_sdk.EditReleaseOption) {
+				require.NotNil(t, opts.IsDraft)
+				require.False(t, *opts.IsDraft)
+				require.Nil(t, opts.IsPrerelease)
+			},
+		},
+		{
+			name: "--note-file resolves file content into Note",
+			args: []string{"--note-file", noteFile},
+			want: func(t *testing.T, opts forgejo_sdk.EditReleaseOption) {
+				require.NotNil(t, opts.Note)
+				require.Equal(t, "from file", *opts.Note)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			mockSvc := mocks.NewMockForgejoService(ctrl)
+			mockOutput := mocks.NewMockOutputService(ctrl)
+
+			// "1" parses as a numeric ID, so only UpdateRelease is expected —
+			// no GetReleaseByTag.
+			mockSvc.EXPECT().
+				UpdateRelease("owner", "repo", int64(1), gomock.Any()).
+				DoAndReturn(func(_, _ string, _ int64, opts forgejo_sdk.EditReleaseOption) (*models.Release, error) {
+					tt.want(t, opts)
+					return defaultRelease(1, "v1.0.0"), nil
+				})
+			mockOutput.EXPECT().PrintSuccess(gomock.Any()).Return(nil)
+
+			inj := do.New()
+			do.Provide(inj, func(do.Injector) (shared.ForgejoService, error) { return mockSvc, nil })
+			do.Provide(inj, func(do.Injector) (output.OutputService, error) { return mockOutput, nil })
+			ctx := di.WithInjector(context.Background(), inj)
+
+			runArgs := append([]string{"update", "1", "--repo", "owner/repo"}, tt.args...)
+			require.NoError(t, UpdateCmd().Run(ctx, runArgs))
+		})
+	}
 }

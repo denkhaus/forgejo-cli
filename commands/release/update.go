@@ -57,11 +57,6 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 		id = r.ID
 	}
 
-	note, err := shared.ResolveContent(cmd, Note, NoteFile)
-	if err != nil {
-		return cli.Exit(err.Error(), 1)
-	}
-
 	// TagName/Title/Target are plain strings WITHOUT omitempty in forgejo-sdk
 	// (v2.5.0), so setting them unconditionally would serialize "" and clobber
 	// the existing values — the same bug class as #138. Gate every PATCH field
@@ -77,7 +72,19 @@ func updateAction(ctx context.Context, cmd *cli.Command) error {
 	if cmd.IsSet(output.FieldTarget) {
 		opts.Target = cmd.String(output.FieldTarget)
 	}
-	opts.Note = noteOption(cmd.IsSet(Note) || cmd.IsSet(NoteFile), note)
+	// Resolve note content only when a note flag is set, matching the issue
+	// update guard (commands/issue/update.go). When neither is set, Note stays
+	// nil → existing notes are preserved via omitempty (forgejo-cli #138).
+	noteSet := cmd.IsSet(Note) || cmd.IsSet(NoteFile)
+	var note string
+	if noteSet {
+		n, err := shared.ResolveContent(cmd, Note, NoteFile)
+		if err != nil {
+			return cli.Exit(err.Error(), 1)
+		}
+		note = n
+	}
+	opts.Note = noteOption(noteSet, note)
 	// Only send draft/prerelease when explicitly set (partial PATCH update).
 	if cmd.IsSet(output.FieldDraft) {
 		v := cmd.Bool(output.FieldDraft)
