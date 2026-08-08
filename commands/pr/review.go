@@ -102,15 +102,7 @@ func reviewListAction(ctx context.Context, cmd *cli.Command) error {
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 	output.ApplyOutput(cmd, outputSvc)
 
-	reviews, err := forgejoSvc.ListPRReviews(cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, forgejo_sdk.ListPullReviewsOptions{
-		ListOptions: pageListOptions(cmd),
-	})
-	if err != nil {
-		outputSvc.PrintError(err)
-		return cli.Exit("", 1)
-	}
-
-	return outputSvc.Print(reviews)
+	return doListReviews(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index, cmd.Int("page"), cmd.Int("limit"), cmd.Bool("all"))
 }
 
 func reviewCreateAction(ctx context.Context, cmd *cli.Command) error {
