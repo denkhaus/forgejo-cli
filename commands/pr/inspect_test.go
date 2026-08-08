@@ -1,6 +1,7 @@
 package pr
 
 import (
+	"fmt"
 	"testing"
 
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
@@ -121,7 +122,7 @@ func TestDoListCommits(t *testing.T) {
 
 		fullPage := make([]*models.Commit, shared.DefaultPaginationSize)
 		for i := range fullPage {
-			fullPage[i] = &models.Commit{SHA: "sha" + string(rune(i))}
+			fullPage[i] = &models.Commit{SHA: fmt.Sprintf("sha%d", i)}
 		}
 		shortPage := []*models.Commit{{SHA: "tail"}}
 
