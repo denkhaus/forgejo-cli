@@ -1,7 +1,6 @@
 package pr
 
 import (
-	"context"
 	"errors"
 	"testing"
 
@@ -10,7 +9,6 @@ import (
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/urfave/cli/v3"
 	"go.uber.org/mock/gomock"
 )
 
@@ -31,23 +29,6 @@ func TestUpdateCmd(t *testing.T) {
 	assert.True(t, flagNames["body"])
 	assert.True(t, flagNames["body-file"], "--body-file flag must be registered")
 	assert.True(t, flagNames["state"])
-}
-
-func TestPageListOptions(t *testing.T) {
-	app := &cli.Command{
-		Flags: []cli.Flag{
-			&cli.IntFlag{Name: "page", Value: 2},
-			&cli.IntFlag{Name: "limit", Value: 25},
-		},
-		Action: func(_ context.Context, cmd *cli.Command) error {
-			opts := pageListOptions(cmd)
-			assert.Equal(t, 2, opts.Page)
-			assert.Equal(t, 25, opts.PageSize)
-			return nil
-		},
-	}
-	err := app.Run(context.Background(), []string{"pr"})
-	assert.NoError(t, err)
 }
 
 func TestDoUpdate(t *testing.T) {

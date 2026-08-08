@@ -1,11 +1,12 @@
 package pr
 
 import (
+	"fmt"
 	"testing"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -45,6 +46,7 @@ func TestInspectCmds(t *testing.T) {
 		assert.True(t, names["output"])
 		assert.True(t, names["limit"])
 		assert.True(t, names["page"])
+		assert.True(t, names["all"])
 	})
 }
 
@@ -102,7 +104,7 @@ func TestDoListCommits(t *testing.T) {
 				mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
 			}
 
-			err := doListCommits(mockOutput, mockSvc, "owner", "repo", 42, forgejo_sdk.ListOptions{Page: 1, PageSize: 10})
+			err := doListCommits(mockOutput, mockSvc, "owner", "repo", 42, 1, 10, false)
 			if tt.expectError {
 				require.Error(t, err)
 			} else {
@@ -110,6 +112,33 @@ func TestDoListCommits(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("fetchAll paginates across multiple pages", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockSvc := mocks.NewMockForgejoService(ctrl)
+		mockOutput := mocks.NewMockOutputService(ctrl)
+
+		fullPage := make([]*models.Commit, shared.DefaultPaginationSize)
+		for i := range fullPage {
+			fullPage[i] = &models.Commit{SHA: fmt.Sprintf("sha%d", i)}
+		}
+		shortPage := []*models.Commit{{SHA: "tail"}}
+
+		gomock.InOrder(
+			mockSvc.EXPECT().
+				ListPRCommits("owner", "repo", int64(42), gomock.Any()).
+				Return(fullPage, nil),
+			mockSvc.EXPECT().
+				ListPRCommits("owner", "repo", int64(42), gomock.Any()).
+				Return(shortPage, nil),
+		)
+		mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
+
+		err := doListCommits(mockOutput, mockSvc, "owner", "repo", 42, 1, 5, true)
+		require.NoError(t, err)
+	})
 }
 
 func TestDoListFiles(t *testing.T) {
@@ -166,7 +195,7 @@ func TestDoListFiles(t *testing.T) {
 				mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
 			}
 
-			err := doListFiles(mockOutput, mockSvc, "owner", "repo", 42, forgejo_sdk.ListOptions{Page: 1, PageSize: 10})
+			err := doListFiles(mockOutput, mockSvc, "owner", "repo", 42, 1, 10, false)
 			if tt.expectError {
 				require.Error(t, err)
 			} else {
@@ -174,6 +203,33 @@ func TestDoListFiles(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("fetchAll paginates across multiple pages", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockSvc := mocks.NewMockForgejoService(ctrl)
+		mockOutput := mocks.NewMockOutputService(ctrl)
+
+		fullPage := make([]*models.ChangedFile, shared.DefaultPaginationSize)
+		for i := range fullPage {
+			fullPage[i] = &models.ChangedFile{Filename: "file.go", Status: "modified"}
+		}
+		shortPage := []*models.ChangedFile{{Filename: "tail.go", Status: "added"}}
+
+		gomock.InOrder(
+			mockSvc.EXPECT().
+				ListPRFiles("owner", "repo", int64(42), gomock.Any()).
+				Return(fullPage, nil),
+			mockSvc.EXPECT().
+				ListPRFiles("owner", "repo", int64(42), gomock.Any()).
+				Return(shortPage, nil),
+		)
+		mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
+
+		err := doListFiles(mockOutput, mockSvc, "owner", "repo", 42, 1, 5, true)
+		require.NoError(t, err)
+	})
 }
 
 func TestDoListReviews(t *testing.T) {
@@ -230,7 +286,7 @@ func TestDoListReviews(t *testing.T) {
 				mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
 			}
 
-			err := doListReviews(mockOutput, mockSvc, "owner", "repo", 42, forgejo_sdk.ListOptions{Page: 1, PageSize: 10})
+			err := doListReviews(mockOutput, mockSvc, "owner", "repo", 42, 1, 10, false)
 			if tt.expectError {
 				require.Error(t, err)
 			} else {
@@ -238,4 +294,31 @@ func TestDoListReviews(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("fetchAll paginates across multiple pages", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		mockSvc := mocks.NewMockForgejoService(ctrl)
+		mockOutput := mocks.NewMockOutputService(ctrl)
+
+		fullPage := make([]*models.PullReview, shared.DefaultPaginationSize)
+		for i := range fullPage {
+			fullPage[i] = &models.PullReview{ID: int64(i), State: "COMMENTED"}
+		}
+		shortPage := []*models.PullReview{{ID: 99, State: "APPROVED"}}
+
+		gomock.InOrder(
+			mockSvc.EXPECT().
+				ListPRReviews("owner", "repo", int64(42), gomock.Any()).
+				Return(fullPage, nil),
+			mockSvc.EXPECT().
+				ListPRReviews("owner", "repo", int64(42), gomock.Any()).
+				Return(shortPage, nil),
+		)
+		mockOutput.EXPECT().Print(gomock.Any()).Return(nil)
+
+		err := doListReviews(mockOutput, mockSvc, "owner", "repo", 42, 1, 5, true)
+		require.NoError(t, err)
+	})
 }
