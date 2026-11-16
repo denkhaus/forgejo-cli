@@ -7,3 +7,6 @@
 
 # mise: per-developer tool overrides (mise.toml itself is committed)
 mise.local.toml
+
+# mulch: transient write lock (expertise data itself is committed)
+.mulch/.lock
