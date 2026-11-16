@@ -7,8 +7,11 @@
 # each trigger path is correct (see ADR 0006).
 #
 # Prompts live as files under .forgejo/prompts/review/ and are fed via the
-# fork's *_file inputs; suppress_claude_md removes the repo's dev CLAUDE.md so
-# the agent is steered only by its prompt file (ADR 0006).
+# fork's *_file inputs; suppress_claude_md removes the repo's dev CLAUDE.md and
+# .claude/CLAUDE.md so the agent is steered only by its prompt file (ADR 0006).
+# NOTE: the repo's agent memory moved CLAUDE.md → AGENTS.md (2026-11). As of
+# fork v1.1.4 the action removes AGENTS.md itself (suppress_agents_md, #152);
+# the local "Suppress AGENTS.md" step below stays as belt-and-suspenders.
 #
 # Posture: review-only. The agent has no "write"/"bash" tool and only
 # contents:read — it can't modify the repo, run shell, or reach the network; no
@@ -21,7 +24,7 @@
 #
 # Secrets (repo/instance): ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, REVIEW_AGENT_TOKEN
 # (REVIEW_AGENT_TOKEN needs scope to read users + post issue/PR comments).
-# Action: https://github.com/denkhaus/forgejo-claude-code-action (fork, tag v1.1.3)
+# Action: https://github.com/denkhaus/forgejo-claude-code-action (fork, tag v1.1.4)
 name: review-agent
 
 on:
@@ -53,8 +56,14 @@ jobs:
         with:
           fetch-depth: 1
 
+      # Belt-and-suspenders: suppress_agents_md (fork v1.1.4+, #152) already
+      # removes AGENTS.md; this step keeps the guarantee if the action tag is
+      # ever pinned to a version lacking the switch.
+      - name: Suppress AGENTS.md
+        run: rm -f AGENTS.md .claude/AGENTS.md
+
       - name: Run review agent
-        uses: https://github.com/denkhaus/forgejo-claude-code-action@v1.1.3
+        uses: https://github.com/denkhaus/forgejo-claude-code-action@v1.1.4
         env:
           # Routed to a GLM endpoint, not Anthropic (scoped to this step).
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
@@ -74,7 +83,8 @@ jobs:
           # Action behavior — prompt delivered from files (ADR 0006).
           direct_prompt_file: .forgejo/prompts/review/direct-prompt.md
           custom_instructions_file: .forgejo/prompts/review/instructions.md
-          suppress_claude_md: "true" # remove the repo's dev CLAUDE.md; steer only via the prompt file
+          suppress_claude_md: "true" # removes dev CLAUDE.md + .claude/CLAUDE.md; steer only via the prompt file
+          suppress_agents_md: "true" # removes dev AGENTS.md (fork v1.1.4+, #152)
           timeout_minutes: "60"
 
           # Tools — review-only: read/search only. No "write" and no "bash" (no

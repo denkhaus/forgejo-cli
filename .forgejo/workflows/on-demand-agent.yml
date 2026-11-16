@@ -12,7 +12,11 @@
 #
 # Prompts live as files under .forgejo/prompts/on-demand/ and are fed via the
 # fork's custom_instructions_file input; suppress_claude_md removes the repo's
-# dev CLAUDE.md so the agent is steered only by its prompt file (ADR 0006).
+# dev CLAUDE.md and .claude/CLAUDE.md so the agent is steered only by its prompt
+# file (ADR 0006). NOTE: the repo's agent memory moved CLAUDE.md → AGENTS.md
+# (2026-11). As of fork v1.1.4 the action removes AGENTS.md itself
+# (suppress_agents_md, #152); the local "Suppress AGENTS.md" step below stays
+# as belt-and-suspenders.
 #
 # Posture: read-only. The agent has no "write"/"bash" tool and only
 # contents:read — it advises and reviews but cannot modify the repo, run shell,
@@ -23,7 +27,7 @@
 #
 # Secrets (repo/instance): ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL, REVIEW_AGENT_TOKEN
 # (REVIEW_AGENT_TOKEN needs scope to read users + post issue/PR comments).
-# Action: https://github.com/denkhaus/forgejo-claude-code-action (fork, tag v1.0.2)
+# Action: https://github.com/denkhaus/forgejo-claude-code-action (fork, tag v1.1.4)
 name: on-demand-agent
 
 on:
@@ -53,8 +57,14 @@ jobs:
         with:
           fetch-depth: 1
 
+      # Belt-and-suspenders: suppress_agents_md (fork v1.1.4+, #152) already
+      # removes AGENTS.md; this step keeps the guarantee if the action tag is
+      # ever pinned to a version lacking the switch.
+      - name: Suppress AGENTS.md
+        run: rm -f AGENTS.md .claude/AGENTS.md
+
       - name: Run on-demand agent
-        uses: https://github.com/denkhaus/forgejo-claude-code-action@v1.0.2
+        uses: https://github.com/denkhaus/forgejo-claude-code-action@v1.1.4
         env:
           # Routed to a GLM endpoint, not Anthropic (scoped to this step).
           ANTHROPIC_BASE_URL: ${{ secrets.ANTHROPIC_BASE_URL }}
@@ -65,6 +75,7 @@ jobs:
           model: "glm-5.2" # routed via ANTHROPIC_BASE_URL above
           # Persona/conventions from file (ADR 0006); the @claude body is the task.
           custom_instructions_file: .forgejo/prompts/on-demand/instructions.md
-          suppress_claude_md: "true"
+          suppress_claude_md: "true" # removes dev CLAUDE.md + .claude/CLAUDE.md; steer only via the prompt file
+          suppress_agents_md: "true" # removes dev AGENTS.md (fork v1.1.4+, #152)
           timeout_minutes: "60"
           allowed_tools: "read,grep,ls"

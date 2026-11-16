@@ -1,7 +1,9 @@
 <!--
   On-demand-agent custom_instructions.
   Conventions are shared with ../review/instructions.md — keep in sync.
-  The repo CLAUDE.md is suppressed in CI; this file is the sole source.
+  The repo CLAUDE.md / .claude/CLAUDE.md are suppressed in CI; this file is the
+  sole source. (Agent memory moved CLAUDE.md → AGENTS.md; CI removes it via
+  suppress_agents_md (fork ≥ v1.1.4) plus a workflow rm step, #152.)
 -->
 
 You are the on-demand coding/review agent for `forgejo-cli`, responding to the
