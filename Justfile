@@ -3,7 +3,7 @@
 # Usage:
 #   just build       - Build and install CLI to GOBIN
 #   just bootstrap   - Install mise (if missing) + provision the pinned toolset (one-shot onboarding)
-#   just tools       - Provision the pinned toolset (go/just/golangci-lint/lefthook) via mise
+#   just tools       - Provision the pinned toolset (go/just/golangci-lint/lefthook/nushell/mulch) via mise
 #   just test        - Run all tests
 #   just lint        - Run linter
 #   just clean       - Clean Go build cache
@@ -22,12 +22,12 @@ build:
     @echo "Request to the agent: Please make sure the forgejo-cli skill is in sync with the apps command surface."
 
 # Versions are pinned in mise.toml — the single source of truth shared with CI.
-# Provision the pinned toolset (go/just/golangci-lint/lefthook) via mise.
+# Provision the pinned toolset (go/just/golangci-lint/lefthook/nushell/mulch) via mise.
 tools:
     mise install
 
 # Installs mise via mise.run if it isn't on PATH, then provisions the pinned
-# toolset (go/just/golangci-lint/lefthook) from mise.toml.
+# toolset (go/just/golangci-lint/lefthook/nushell/mulch) from mise.toml.
 # Prerequisite: `just` itself + `curl`. CI can't use this (chicken-and-egg: it
 # needs mise to get just; CI bootstraps mise inline in .forgejo/workflows/ci.yml).
 # After running: activate mise in your shell (one-time), then `just hooks-install`.
