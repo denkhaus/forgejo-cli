@@ -47,7 +47,11 @@ jobs:
         run: |
           curl -L https://mise.run | sh
           export GITHUB_TOKEN="$GH_TOOL_TOKEN"
-          "$HOME/.local/bin/mise" install
+          # Scoped install: CI needs go/just/golangci-lint only. A bare
+          # `mise install` would also build cargo:mulch from source — no cargo
+          # on the runner, and mulch is not used in CI (#153 review finding).
+          # Keep this list in sync with mise.toml.
+          "$HOME/.local/bin/mise" install go just golangci-lint
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
       - run: just vet
       # Explicit non-mutating gofmt gate. golangci-lint's `formatters` block
@@ -73,6 +77,10 @@ jobs:
         run: |
           curl -L https://mise.run | sh
           export GITHUB_TOKEN="$GH_TOOL_TOKEN"
-          "$HOME/.local/bin/mise" install
+          # Scoped install: CI needs go/just/golangci-lint only. A bare
+          # `mise install` would also build cargo:mulch from source — no cargo
+          # on the runner, and mulch is not used in CI (#153 review finding).
+          # Keep this list in sync with mise.toml.
+          "$HOME/.local/bin/mise" install go just golangci-lint
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
       - run: just test-integration

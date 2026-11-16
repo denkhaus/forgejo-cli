@@ -85,3 +85,14 @@ Collapse back to a single workflow with inline `custom_instructions` /
 `direct_prompt` (no fork dependency), or consolidate the per-scope prompt files
 into a shared `conventions.md`. Viable if per-scope divergence proves
 unnecessary or the fork ceases to be maintained.
+
+## Addendum (2026-11): agent memory moved CLAUDE.md → AGENTS.md
+
+The repo's dev agent memory is now `AGENTS.md` (cross-agent standard); the root
+`CLAUDE.md` was removed, the `.claude/CLAUDE.md` overlay stays. The suppression
+mechanics extend to it: forgejo-claude-code-action v1.1.4 adds `suppress_agents_md`
+(input + conditional rm step, mirroring `suppress_claude_md`), both agent
+workflows set it, and each additionally runs a local "Suppress AGENTS.md" step as
+belt-and-suspenders. The posture is unchanged: persona in-prompt, agent memory
+suppressed, prompt file as the sole curated steering source. (Tracked in #152;
+bundled claude-code is still pinned to 1.0.62, which predates AGENTS.md auto-load.)

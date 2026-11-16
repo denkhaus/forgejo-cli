@@ -30,7 +30,7 @@ Local hooks give fast feedback before you push; **CI is the authoritative, non-b
    - **pre-push** runs two independent gates:
      - `lint` (`just lint`): `golangci-lint run` — the same lint CI runs, so revive / golangci-lint failures surface locally before push (CI remains the authoritative gate).
      - `unit-tests` (`just test-unit`): `go test -short ./...`.
-      Both block the push on failure.
+       Both block the push on failure.
 4. Escape hatch: `git commit --no-verify` / `git push --no-verify`.
 
 ## Conventions

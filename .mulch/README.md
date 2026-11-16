@@ -36,3 +36,4 @@ search:
   boost_factor: 0.1        # multiplier on BM25 scores for confirmed records.
                            # 0 disables (pure BM25). Override with
                            # `mulch search --no-boost`.
+```
