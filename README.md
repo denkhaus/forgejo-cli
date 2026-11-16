@@ -93,7 +93,7 @@ just hooks-install                                    # idempotent — re-run af
 
 ## Further reading
 
-- [`CLAUDE.md`](./CLAUDE.md) — engineering conventions and the agent-facing command surface.
+- [`AGENTS.md`](./AGENTS.md) — engineering conventions and the agent-facing command surface.
 - [`CONTEXT.md`](./CONTEXT.md) — domain context and ubiquitous language.
 - [`docs/adr/`](./docs/adr/) — architecture decision records.
 - [`docs/agents/`](./docs/agents) — issue-tracker workflow, triage labels, and domain-docs conventions.

@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ml prime"
+            "command": "mulch prime"
           }
         ]
       }
