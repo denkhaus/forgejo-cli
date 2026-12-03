@@ -1,7 +1,7 @@
 package shared
 
 import (
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 )
 
 // ActionTaskListItem is a compact action task for the `actions tasks list` command.

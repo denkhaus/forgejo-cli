@@ -3,7 +3,7 @@ package pr
 import (
 	"testing"
 
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 )
 
 func TestFilterPRsByLabels(t *testing.T) {

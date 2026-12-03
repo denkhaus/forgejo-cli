@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/url"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/config"
+	forgejo_sdk "github.com/denkhaus/forgejo-sdk/forgejo/v2"
 	"github.com/samber/do/v2"
 )
 

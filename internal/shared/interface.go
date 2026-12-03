@@ -6,8 +6,8 @@ package shared
 import (
 	"io"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	forgejo_sdk "github.com/denkhaus/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 )
 
 // ForgejoService defines the interface for Forgejo API operations.

@@ -13,9 +13,9 @@ import (
 	io "io"
 	reflect "reflect"
 
-	forgejo "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
-	models "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	shared "github.com/denkhaus/forgejo-cli/internal/shared"
+	forgejo "github.com/denkhaus/forgejo-sdk/forgejo/v2"
+	models "github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 	gomock "go.uber.org/mock/gomock"
 )
 

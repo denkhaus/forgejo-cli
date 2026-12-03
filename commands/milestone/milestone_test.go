@@ -3,8 +3,8 @@ package milestone
 import (
 	"testing"
 
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
 )

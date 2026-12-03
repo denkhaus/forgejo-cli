@@ -6,7 +6,7 @@ package shared
 import (
 	"time"
 
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 )
 
 // RepoListItem represents a compact repository for list/search commands.

@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/config"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 	"github.com/olekukonko/tablewriter"
 	"github.com/samber/do/v2"
 )

@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	forgejo_sdk "github.com/denkhaus/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )

@@ -3,8 +3,8 @@ package output
 import (
 	"strconv"
 
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 )
 
 // Default column sets for each list type (JSON field keys).
