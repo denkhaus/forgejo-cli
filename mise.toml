@@ -4,10 +4,12 @@
 [tools]
 go = "1.25.0"          # keep aligned with the go.mod `go` directive
 just = "1.57.0"        # was drifting (local 1.51.0 vs CI 1.57.0)
-# ubi backend (direct GitHub releases) for these two: the default aqua backend's
-# sigstore artifact-attestation misfires (cert identity "dotcom.releases.github.com"
-# ≠ expected …/release.yml workflow), so aqua rejects them.
-"ubi:golangci/golangci-lint" = "2.12.2"
-"ubi:evilmartians/lefthook" = "2.1.10"   # bump from local 1.13.6 (was unpinned @latest)
-"ubi:nushell/nushell" = { version = "0.116.1", exe = "nu" }  # binary is "nu" not "nushell"; exe tells ubi what to extract (for the .nu review/ci scripts)
+# github backend (direct GitHub releases): mise removed the ubi backend after
+# 2026.11.14. The registry's default aqua backend is not an alternative here —
+# its sigstore artifact-attestation check misfires for these releases (cert
+# identity "dotcom.releases.github.com" ≠ expected …/release.yml workflow).
+"github:golangci/golangci-lint" = "2.12.2"
+"github:evilmartians/lefthook" = "2.1.10"   # bump from local 1.13.6 (was unpinned @latest)
+"github:nushell/nushell" = "0.117.0"  # the github backend extracts the archive and exposes the "nu" binary
+"cargo:seeds" = "0.14.0"  # standard tracker (see AGENTS.md); crates.io default_version
 "cargo:mulch" = "0.1.0"  # native Rust mulch (expertise management, .mulch/); replaces the retired npm @os-eco/mulch-cli

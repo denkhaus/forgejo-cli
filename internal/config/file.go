@@ -44,8 +44,16 @@ func loadFileConfig(path string) (*fileConfig, error) {
 		return nil, fmt.Errorf("reading config file: %w", err)
 	}
 
+	// Decode through a yaml.Node so unquoted gopass directives (YAML custom
+	// tags) survive parsing — see normalizeGopassTags.
+	var doc yaml.Node
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return nil, fmt.Errorf("parsing config file: %w", err)
+	}
+	normalizeGopassTags(&doc)
+
 	var cfg fileConfig
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
+	if err := doc.Decode(&cfg); err != nil {
 		return nil, fmt.Errorf("parsing config file: %w", err)
 	}
 

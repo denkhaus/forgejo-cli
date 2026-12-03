@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	forgejo_sdk "github.com/denkhaus/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 )
 
 // ResolveLabelName resolves a label name to its ID.

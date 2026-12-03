@@ -38,6 +38,24 @@ token: test-token-123
 			wantToken: "",
 			wantErr:   false,
 		},
+		{
+			name: "gopass directive (unquoted yaml tag)",
+			content: `url: https://git.example.com
+token: !gopass show -o gruppe/eintrag
+`,
+			wantURL:   "https://git.example.com",
+			wantToken: "!gopass show -o gruppe/eintrag",
+			wantErr:   false,
+		},
+		{
+			name: "gopass directive (quoted string)",
+			content: `url: https://git.example.com
+token: "!gopass show -o gruppe/eintrag"
+`,
+			wantURL:   "https://git.example.com",
+			wantToken: "!gopass show -o gruppe/eintrag",
+			wantErr:   false,
+		},
 	}
 
 	for _, tt := range tests {

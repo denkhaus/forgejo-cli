@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	forgejo_sdk "github.com/denkhaus/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 )
 
 // ActionRunListItem is a compact workflow run for the `actions runs list` command.

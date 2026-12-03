@@ -1,7 +1,7 @@
 package shared
 
 import (
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 )
 
 // ActionRunnerListItem is a compact runner for the `actions runners list` command.

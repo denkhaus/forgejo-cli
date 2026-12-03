@@ -3,7 +3,7 @@ package shared
 import (
 	"strings"
 
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 )
 
 // ActionRunJobListItem is a compact workflow-run job for the

@@ -50,8 +50,11 @@ jobs:
           # Scoped install: CI needs go/just/golangci-lint only. A bare
           # `mise install` would also build cargo:mulch from source — no cargo
           # on the runner, and mulch is not used in CI (#153 review finding).
-          # Keep this list in sync with mise.toml.
-          "$HOME/.local/bin/mise" install go just golangci-lint
+          # Tools declared with a backend prefix in mise.toml must be installed
+          # by that full identity ("github:..."): the bare registry name
+          # (golangci-lint) resolves to a different backend and leaves the shim
+          # unactivated ("installed but not activated" → exit 127).
+          "$HOME/.local/bin/mise" install go just "github:golangci/golangci-lint"
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
       - run: just vet
       # Explicit non-mutating gofmt gate. golangci-lint's `formatters` block
@@ -77,10 +80,12 @@ jobs:
         run: |
           curl -L https://mise.run | sh
           export GITHUB_TOKEN="$GH_TOOL_TOKEN"
-          # Scoped install: CI needs go/just/golangci-lint only. A bare
-          # `mise install` would also build cargo:mulch from source — no cargo
-          # on the runner, and mulch is not used in CI (#153 review finding).
-          # Keep this list in sync with mise.toml.
-          "$HOME/.local/bin/mise" install go just golangci-lint
+          # Scoped install: go/just/golangci-lint for the build, plus nushell —
+          # the forgejo-provision readiness poll runs nu docker/forgejo/provision.nu.
+          # A bare `mise install` would also build cargo:mulch from source — no
+          # cargo on the runner, and mulch is not used in CI (#153 review finding).
+          # Tools declared with a backend prefix in mise.toml must be installed
+          # by that full identity ("github:...") — see the checks job comment.
+          "$HOME/.local/bin/mise" install go just "github:golangci/golangci-lint" "github:nushell/nushell"
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
       - run: just test-integration

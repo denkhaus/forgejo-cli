@@ -12,9 +12,9 @@ package mocks
 import (
 	reflect "reflect"
 
-	models "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	output "github.com/denkhaus/forgejo-cli/internal/output"
 	shared "github.com/denkhaus/forgejo-cli/internal/shared"
+	models "github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 	gomock "go.uber.org/mock/gomock"
 )
 

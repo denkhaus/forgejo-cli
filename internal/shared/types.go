@@ -3,7 +3,7 @@
 //nolint:revive // shared is a common convention for utility packages
 package shared
 
-import "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
+import "github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 
 // Dependencies holds issue dependency information.
 type Dependencies struct {

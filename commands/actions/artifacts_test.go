@@ -8,11 +8,11 @@ import (
 	"testing"
 	"testing/iotest"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
-	"codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2/models"
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/denkhaus/forgejo-cli/internal/testutil"
+	forgejo_sdk "github.com/denkhaus/forgejo-sdk/forgejo/v2"
+	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"

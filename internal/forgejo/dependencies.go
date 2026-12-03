@@ -2,8 +2,8 @@
 package forgejo
 
 import (
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
+	forgejo_sdk "github.com/denkhaus/forgejo-sdk/forgejo/v2"
 )
 
 // GetDependencies returns issue dependencies (both blocked by and blocking).

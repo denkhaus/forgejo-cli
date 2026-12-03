@@ -3,11 +3,11 @@ package branch
 import (
 	"context"
 
-	forgejo_sdk "codeberg.org/mvdkleijn/forgejo-sdk/forgejo/v2"
 	"github.com/denkhaus/forgejo-cli/internal/constants"
 	"github.com/denkhaus/forgejo-cli/internal/di"
 	"github.com/denkhaus/forgejo-cli/internal/output"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
+	forgejo_sdk "github.com/denkhaus/forgejo-sdk/forgejo/v2"
 	"github.com/urfave/cli/v3"
 )
 

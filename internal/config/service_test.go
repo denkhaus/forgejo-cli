@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/samber/do/v2"
@@ -256,10 +257,11 @@ func TestMissingBothSources(t *testing.T) {
 	}
 }
 
+// TestProvideServiceUsesDIConfigPath asserts that ProvideService (the exported
+// production entry) passes the injector through so the bootstrap's config-path
+// override (do.ProvideValue, sourced from the --config flag / FORGEJO_CONFIG
+// env) is honored (ADR 0008).
 func TestProvideServiceUsesDIConfigPath(t *testing.T) {
-	// ProvideService (the exported production entry) must pass the injector through
-	// so the bootstrap's config-path override (do.ProvideValue, sourced from the
-	// --config flag / FORGEJO_CONFIG env) is honored (ADR 0008).
 	tmpDir := t.TempDir()
 	configPath := filepath.Join(tmpDir, "config.yaml")
 	content := `url: https://di.example.com
@@ -281,5 +283,83 @@ token: di-token
 	}
 	if got := cfg.GetForgejoURL(); got != "https://di.example.com" {
 		t.Errorf("GetForgejoURL() = %v, want the DI-overridden path's url", got)
+	}
+}
+
+func provideServiceWithFile(t *testing.T, content string) (ConfigService, error) {
+	t.Helper()
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+	if err := os.WriteFile(configPath, []byte(content), 0600); err != nil {
+		t.Fatalf("failed to write test config: %v", err)
+	}
+
+	t.Setenv("FORGEJO_URL", "")
+	t.Setenv("FORGEJO_TOKEN", "")
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, provideServiceWithPath)
+	return do.Invoke[ConfigService](injector)
+}
+
+func TestFileTokenGopassDirective(t *testing.T) {
+	var gotArgs []string
+	stubRunGopass(t, func(args []string) (string, error) {
+		gotArgs = args
+		return "resolved-gopass-token", nil
+	})
+
+	cfg, err := provideServiceWithFile(t, "url: https://file.example.com\ntoken: !gopass show -o gruppe/eintrag\n")
+	if err != nil {
+		t.Fatalf("provideServiceWithPath() error = %v", err)
+	}
+	if got := cfg.GetForgejoToken(); got != "resolved-gopass-token" {
+		t.Errorf("GetForgejoToken() = %q, want the resolved gopass secret", got)
+	}
+	if len(gotArgs) != 3 || gotArgs[2] != "gruppe/eintrag" {
+		t.Errorf("runGopass args = %v, want the directive arguments", gotArgs)
+	}
+}
+
+func TestEnvTokenOverridesGopassDirective(t *testing.T) {
+	stubRunGopass(t, func(args []string) (string, error) {
+		t.Fatal("runGopass must not be spawned when FORGEJO_TOKEN overrides the file")
+		return "", nil
+	})
+
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+	content := "url: https://file.example.com\ntoken: !gopass show -o gruppe/eintrag\n"
+	if err := os.WriteFile(configPath, []byte(content), 0600); err != nil {
+		t.Fatalf("failed to write test config: %v", err)
+	}
+
+	t.Setenv("FORGEJO_URL", "")
+	t.Setenv("FORGEJO_TOKEN", "env-token")
+
+	injector := do.New()
+	do.ProvideValue(injector, configPath)
+	do.Provide(injector, provideServiceWithPath)
+	cfg, err := do.Invoke[ConfigService](injector)
+	if err != nil {
+		t.Fatalf("provideServiceWithPath() error = %v", err)
+	}
+	if got := cfg.GetForgejoToken(); got != "env-token" {
+		t.Errorf("GetForgejoToken() = %q, want env-token", got)
+	}
+}
+
+func TestGopassDirectiveFailureSurfaces(t *testing.T) {
+	stubRunGopass(t, func(args []string) (string, error) {
+		return "", errors.New("exit status 1: entry not found")
+	})
+
+	_, err := provideServiceWithFile(t, "url: https://file.example.com\ntoken: !gopass show -o gruppe/eintrag\n")
+	if err == nil {
+		t.Fatal("provideServiceWithPath() should fail when gopass cannot resolve the token")
+	}
+	if !strings.Contains(err.Error(), "resolving file config token") {
+		t.Errorf("error = %v, want resolution context", err)
 	}
 }

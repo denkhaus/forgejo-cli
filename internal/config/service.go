@@ -87,6 +87,17 @@ func provideServiceWithPath(injector do.Injector) (ConfigService, error) {
 		return nil, fmt.Errorf("processing env config: %w", err)
 	}
 
+	// 2b. Resolve gopass-backed tokens from the file. Skipped when the
+	// environment provides FORGEJO_TOKEN: the env override wins and gopass is
+	// never spawned.
+	if cfg.env.Forgejo.Token == "" {
+		token, err := resolveFileToken(cfg.file.Token)
+		if err != nil {
+			return nil, fmt.Errorf("resolving file config token: %w", err)
+		}
+		cfg.file.Token = token
+	}
+
 	// 3. Validate: at least one source provides credentials
 	if cfg.GetForgejoURL() == "" || cfg.GetForgejoToken() == "" {
 		return nil, ErrNoConfig
