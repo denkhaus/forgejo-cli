@@ -8,7 +8,7 @@
 # review from a prior push can't satisfy it (see #136).
 # If the run is already done when invoked, it reports immediately.
 #
-# Usage (usually via `just ci-wait`, but runnable directly):
+# Usage (usually via `just review ci`, but runnable directly):
 #   nu scripts/ci_wait.nu 96            # wait for the latest ci.yml run on PR #96
 #
 # Exit 0 if CI succeeds, 1 on failure/timeout.

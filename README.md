@@ -58,35 +58,37 @@ forgejo actions dispatch deploy.yml --ref main --input env=prod
 
 ## Development
 
-The [`Justfile`](./Justfile) defines the lifecycle targets:
+The module-mode [`justfile`](./justfile) (domain modules under `just/`) defines the lifecycle recipes — invoked as `just <module> <recipe>`; `just` lists them all:
 
-| Target | What it does |
+| Recipe | What it does |
 |---|---|
-| `just build` | build + install the CLI to `$GOBIN` |
-| `just test` / `just test-unit` | `go test -short ./...` |
-| `just test-integration` | full suite against a fresh ephemeral Forgejo via docker compose |
-| `just vet` / `just lint` / `just fmt-check` | `go vet`, `golangci-lint`, non-mutating `gofmt` check |
-| `just check` | lint + vet + test |
-| `just check-fast` | vet + fmt-check (the pre-commit gate) |
-| `just mocks` | regenerate gomock mocks |
-| `just cover` | per-package coverage summary |
+| `just go build` | build + install the CLI to `$GOBIN` |
+| `just go unit-tests` (`just go`) | `go test -short ./...` |
+| `just forgejo` | full suite against a fresh ephemeral Forgejo via docker compose (`just forgejo up` / `provision` / `test` / `down` for the iterative loop) |
+| `just lint vet` / `just lint go` / `just lint fmt-check` | `go vet`, `golangci-lint`, non-mutating `gofmt` check |
+| `just lint` | lint-nu over every `scripts/*.nu` |
+| `just lint check` | lint + vet + unit tests |
+| `just lint check-fast` | vet + fmt-check (the pre-commit fast gate) |
+| `just go mocks` | regenerate gomock mocks |
+| `just go cover` | per-package coverage summary |
+| `just secrets` | betterleaks over staged changes (pre-commit secrets gate) |
+| `just bootstrap` | toolchain enforcement gate: installs mise (if missing), resolves every tool, installs git hooks |
 
 ### Local git hooks (lefthook)
 
 Local hooks give fast feedback before you push. **CI is the authoritative, non-bypassable quality gate** (#63); the hooks exist only for early local signal — `--no-verify` bypasses them but never CI.
 
 ```sh
-go install github.com/evilmartians/lefthook@latest   # once
-just hooks-install                                    # idempotent — re-run after pulling hook changes
+just bootstrap                                       # installs hooks (idempotent, mise-managed)
 ```
 
-- **pre-commit** → `just check-fast` (`go vet` + non-mutating `gofmt` check; never rewrites files)
-- **pre-push** → `just test-unit` (`go test -short ./...`)
+- **pre-commit** → `just lint check-fast` (vet + gofmt check) · `just secrets` (betterleaks over staged changes) · `just lint` (lint-nu)
+- **pre-push** → `just lint go` (golangci-lint) + `just go unit-tests`
 - Escape hatch: `git commit --no-verify` / `git push --no-verify`
 
 ### Conventions
 
-- **Service-interface-first loop**: add a method to `ForgejoService` (`internal/shared/interface.go`) → implement on `forgejoImpl` (`internal/forgejo/service.go`) → `just mocks` → add a command in `commands/<group>` → test.
+- **Service-interface-first loop**: add a method to `ForgejoService` (`internal/shared/interface.go`) → implement on `forgejoImpl` (`internal/forgejo/service.go`) → `just go mocks` → add a command in `commands/<group>` → test.
 - **Mocks** are generated with `go.uber.org/mock` (`internal/mocks/`); no hand-written mocks.
 - **Shared package** (`internal/shared`): reusable flags, parsing, pagination, bulk, and output helpers — commands stay thin.
 - **Output** defaults to JSON; list commands support `--fields` and `--color auto|always|never`.

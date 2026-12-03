@@ -1,7 +1,7 @@
 # CI for forgejo-cli — Forgejo Actions (GitHub Actions-compatible).
 #
 #   checks      - vet + lint + unit tests (no docker)
-#   integration - full `just test-integration` against an ephemeral docker-compose Forgejo
+#   integration - full `just forgejo` (the integration suite) against an ephemeral docker-compose Forgejo
 #
 # Tool versions (go, just, golangci-lint, lefthook) are pinned in mise.toml — the
 # SINGLE source of truth, shared with local dev (`mise install`). CI installs mise,
@@ -47,24 +47,24 @@ jobs:
         run: |
           curl -L https://mise.run | sh
           export GITHUB_TOKEN="$GH_TOOL_TOKEN"
-          # Scoped install: CI needs go/just/golangci-lint only. A bare
+          # Scoped install: CI needs go/just/golangci-lint/nushell (nu runs the
+          # lint-nu gate). A bare
           # `mise install` would also build cargo:mulch from source — no cargo
           # on the runner, and mulch is not used in CI (#153 review finding).
           # Tools declared with a backend prefix in mise.toml must be installed
           # by that full identity ("github:..."): the bare registry name
           # (golangci-lint) resolves to a different backend and leaves the shim
           # unactivated ("installed but not activated" → exit 127).
-          "$HOME/.local/bin/mise" install go just "github:golangci/golangci-lint"
+          "$HOME/.local/bin/mise" install go just "github:golangci/golangci-lint" "github:nushell/nushell"
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
-      - run: just vet
-      # Explicit non-mutating gofmt gate. golangci-lint's `formatters` block
-      # (see .golangci.yml) already enforces gofmt, but running the literal
-      # `just fmt-check` — the same command the pre-commit hook's check-fast
+      - run: just lint vet
+      # `just lint fmt-check` — the same command the pre-commit hook's check-fast
       # runs — makes CI↔hook parity explicit and survives formatter-config
       # drift. CI is the authoritative, non-bypassable gate (#63).
-      - run: just fmt-check
+      - run: just lint fmt-check
       - run: just lint
-      - run: just test
+      - run: just lint go
+      - run: just go unit-tests
 
   integration:
     runs-on: ubuntu-latest
@@ -88,4 +88,4 @@ jobs:
           # by that full identity ("github:...") — see the checks job comment.
           "$HOME/.local/bin/mise" install go just "github:golangci/golangci-lint" "github:nushell/nushell"
           echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
-      - run: just test-integration
+      - run: just forgejo

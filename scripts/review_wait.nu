@@ -15,7 +15,7 @@
 # structured reviews (posting_mode: review, PR #146 / ADR 0005), the review
 # itself is the readiness signal — the run is no longer needed as a proxy.
 #
-# Usage (usually via `just review-wait`, but runnable directly):
+# Usage (usually via `just review wait`, but runnable directly):
 #   nu scripts/review_wait.nu 91                 # HEAD auto-resolved via git rev-parse HEAD
 #   nu scripts/review_wait.nu 91 e620718d1441..  # explicit head sha (full or short; short resolved via git)
 #
