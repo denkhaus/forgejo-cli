@@ -5,6 +5,8 @@ domains:
   conventions: {}
   actions: {}
   infra: {}
+  sdk: {}
+  forgejo-cli: {}
 governance:
   max_entries: 100
   warn_entries: 150
