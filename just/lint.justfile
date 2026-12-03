@@ -36,4 +36,4 @@ check-fast: vet fmt-check
 check:
     @cd {{ ROOT }} && just lint go
     @cd {{ ROOT }} && just lint vet
-    @cd {{ ROOT }} && just go unit
+    @cd {{ ROOT }} && just go unit-tests

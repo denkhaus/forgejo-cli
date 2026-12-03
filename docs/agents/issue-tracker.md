@@ -1,5 +1,13 @@
 # Issue tracker: Forgejo
 
+> **Division of labor with seeds:** Forgejo Issues (this document) are the
+> **canonical** tracker — durable, public work items, bug reports, feature
+> requests, triage labels, PR references. **Seeds** (`.seeds/`, see the
+> AGENTS.md seeds section) are the **local, session-scoped** layer: handovers
+> between sessions/machines, agent task queues, plans and working notes that
+> travel git-natively with the clone. Promote a seed to a Forgejo issue when
+> it matures into durable work.
+
 Issues and PRDs for this repo live as **Forgejo issues** on our self-hosted instance. We **dogfood**: this repo *is* the `forgejo` CLI, so every command below is this project's own binary, run against our own server.
 
 - **Instance host**: `git.cluster.mirtuell.net` (run `forgejo config show` to see the configured URL/scheme)

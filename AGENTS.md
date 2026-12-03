@@ -60,6 +60,11 @@ Groups: `issue`, `pr`, `repo`, `branch`, `milestone`, `release`, `org`, `wiki`, 
 
 Issues live in this repo's Forgejo Issues at `git.cluster.mirtuell.net/denkhaus/forgejo-cli`, worked via our own `forgejo` CLI (dogfooded). See `docs/agents/issue-tracker.md`.
 
+**Division of labor with seeds** (both exist — the split is deliberate):
+- **Forgejo Issues are canonical**: durable, public work items — bug reports, feature requests, triage labels, anything a PR references (`#<n>`). Triage vocabulary in `docs/agents/triage-labels.md`.
+- **Seeds (`.seeds/`) are the local, session-scoped layer**: working-state handovers between sessions/machines, agent task queues, plans and working notes that should not pollute the public tracker. Git-native — the tracker state travels with the clone.
+- When a seed matures into durable work, promote it: create a Forgejo issue and reference the seed id in its description.
+
 ### Triage labels
 
 Default canonical labels, each equal to its role name (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.

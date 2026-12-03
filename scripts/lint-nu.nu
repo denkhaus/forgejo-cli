@@ -27,6 +27,7 @@
 def script-paths [] {
     (glob scripts/*.nu)
     | append (glob scripts/**/*.nu)
+    | append (glob docker/**/*.nu)
     | uniq
     | sort
 }
@@ -194,7 +195,7 @@ def bare-paren-check [file: string] {
         | flatten
     )
     let hits = ($text | lines | enumerate | where {|it|
-        (($it.item | str trim | str starts-with '#') == false) and (($it.item | str contains '$"') and ((paren-comma-bare $it.item) or (paren-prose-bare $it.item $defined)))
+        (($it.item | str trim | str starts-with '#') == false) and ((($it.item | str contains '$"') or ($it.item | str contains "$'")) and ((paren-comma-bare $it.item) or (paren-prose-bare $it.item $defined)))
     })
     if ($hits | is-not-empty) {
         for h in $hits {
