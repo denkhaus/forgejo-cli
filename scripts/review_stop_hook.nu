@@ -92,7 +92,7 @@ def main [] {
 
         # New review -> ask Claude to keep going. Marker already advanced, so this fires
         # at most once for this comment id.
-        let reason = $"A new review-agent review landed on PR #($best_pr) (comment id ($best_id)). Fetch it with `just review-show ($best_pr)` and address any findings before stopping."
+        let reason = $"A new review-agent review landed on PR #($best_pr) \(comment id ($best_id)\). Fetch it with `just review show ($best_pr)` and address any findings before stopping."
         print ({ decision: "block", reason: $reason } | to json --indent 0 | str replace --all "\n" "")
         exit 0
     } catch {

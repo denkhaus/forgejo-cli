@@ -6,7 +6,7 @@
 #
 # Designed for a freshly-started container (data is wiped on `down -v`), so the
 # admin user never pre-exists within one up->down cycle. To re-provision, run
-# `just forgejo-down` then `just forgejo-up` first.
+# `just forgejo down` then `just forgejo up` first.
 
 # The user-create command prints a line of exactly this shape, immediately
 # followed by the bare token (proven invocation from ../forgejo-sdk/Makefile).
@@ -65,11 +65,11 @@ let token = if ($token_lines | is-empty) {
 
 if ($token | is-empty) {
     print -e 'ERROR: no token captured — the admin user likely already exists.'
-    print -e '       Run just forgejo-down then just forgejo-up to reset, then re-provision.'
+    print -e '       Run just forgejo down then just forgejo up to reset, then re-provision.'
     exit 1
 }
 
-# Write env file consumed by `just forgejo-test` (sourced via `set -a; . file`).
+# Write env file consumed by `just forgejo test` (sourced via `set -a; . file`).
 let env_dir = ($env_file | path dirname)
 if not ($env_dir | path exists) {
     mkdir $env_dir

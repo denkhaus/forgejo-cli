@@ -1,46 +1,53 @@
 - forgejo-sdk: `../forgejo-sdk`
 - repo on forgejo: `denkhaus/forgejo-cli`
-- use `just` lifecycle targets from the given `justfile`
+- use `just` recipes from the module-mode justfile (invoked as `just <module> <recipe>`)
 
-## Lifecycle targets (`justfile`)
+## Lifecycle recipes (module-mode justfile)
 
-- `just build` — build and install the CLI to `GOBIN`
-- `just test` / `just test-unit` — run unit tests (`go test -short ./...`)
-- `just test-integration` — run the full integration suite against a **fresh ephemeral Forgejo** in docker compose (one-shot: `forgejo-up → forgejo-provision → forgejo-test → forgejo-down`). Run the steps individually for an iterative loop: `just forgejo-up` → `just forgejo-provision` → repeat `just forgejo-test` → `just forgejo-down`. Override the host port with `FORGEJO_PORT`. (Build tag `integration`; the harness builds the binary itself.)
-- `just mocks` — regenerate gomock mocks (`go generate ./internal/mocks/...`). **Run this after every change to `internal/shared/interface.go` (ForgejoService) or `internal/output/service.go` (OutputService).**
-- `just cover` — print per-package coverage summary
-- `just lint` / `just vet` / `just check` — lint, vet, and the combined gate (lint + vet + test)
-- `just hooks-install` — install/refresh local git hooks (lefthook): pre-commit fast gate + pre-push lint and unit tests
+The justfile is in module mode: the root `justfile` declares domain modules
+under `just/`, every recipe is invoked as `just <module> <recipe>` (run `just`
+to list them all). Logic lives in `scripts/*.nu`; recipes stay thin wrappers.
+
+- `just bootstrap` — enforcement gate: installs mise (if missing), provisions the pinned toolset, resolves every binary, installs git hooks (idempotent)
+- `just go build` — build and install the CLI to `GOBIN`
+- `just go unit-tests` (`just go`) — run unit tests (`go test -short ./...`)
+- `just forgejo` — run the full integration suite against a **fresh ephemeral Forgejo** in docker compose (one-shot: `up → provision → test → down`; down always runs). Run the steps individually for an iterative loop: `just forgejo up` → `just forgejo provision` → repeat `just forgejo test` → `just forgejo down`. Override the host port with `FORGEJO_PORT`. (Build tag `integration`; the harness builds the binary itself.)
+- `just go mocks` — regenerate gomock mocks (`go generate ./internal/mocks/...`). **Run this after every change to `internal/shared/interface.go` (ForgejoService) or `internal/output/service.go` (OutputService).**
+- `just go cover` — print per-package coverage summary
+- `just lint go` / `just lint vet` / `just lint check` — golangci-lint, vet, and the combined gate (lint + vet + unit tests)
+- `just lint` — lint-nu over every `scripts/*.nu` (also wired into pre-commit)
+- `just secrets` — betterleaks over staged changes (pre-commit secrets gate; pinned go.mod `tool`)
 
 ## Local git hooks (lefthook)
 
 Local hooks give fast feedback before you push; **CI is the authoritative, non-bypassable gate** (#63 audits parity).
 
 1. Provision the toolchain with one command — `just bootstrap` installs mise
-   (if missing) and the pinned toolset (versions in `mise.toml`). (Equivalently:
-   install mise, then `mise install` / `just tools`.) betterleaks needs no
-   separate install — it is a pinned `go.mod` tool dependency, resolved
-   automatically by `go tool` via `just leaks-staged`; bump it with
+   (if missing), resolves the pinned toolset (versions in `mise.toml`) and
+   installs the hooks. betterleaks needs no separate install — it is a pinned
+   `go.mod` tool dependency, resolved automatically by `go tool` via
+   `just secrets`; bump it with
    `go get -tool github.com/betterleaks/betterleaks@<version>`.
-2. `just hooks-install` (idempotent — re-run after pulling hook changes).
+2. `just bootstrap` is idempotent — re-run it after pulling hook changes.
 3. What runs:
-   - **pre-commit** runs two independent gates:
-     - `fast-gate` (`just check-fast`): `go vet` + non-mutating `gofmt` check over staged Go files. Fast; never rewrites files.
-     - `secrets` (`just leaks-staged`): the pinned betterleaks tool (version fixed in `go.mod`) scans staged changes of any file type and blocks the commit on a finding (redacted).
+   - **pre-commit** runs three independent gates:
+     - `fast-gate` (`just lint check-fast`): `go vet` + non-mutating `gofmt` check over staged Go files. Fast; never rewrites files.
+     - `secrets` (`just secrets`): the pinned betterleaks tool (version fixed in `go.mod`) scans staged changes of any file type and blocks the commit on a finding (redacted).
+     - `lint-nu` (`just lint`): lints every `scripts/*.nu` (parse errors, interpolated-string traps, NUL bytes, deprecated commands).
    - **pre-push** runs two independent gates:
-     - `lint` (`just lint`): `golangci-lint run` — the same lint CI runs, so revive / golangci-lint failures surface locally before push (CI remains the authoritative gate).
-     - `unit-tests` (`just test-unit`): `go test -short ./...`.
+     - `lint` (`just lint go`): `golangci-lint run` — the same lint CI runs, so revive / golangci-lint failures surface locally before push (CI remains the authoritative gate).
+     - `unit-tests` (`just go unit-tests`): `go test -short ./...`.
        Both block the push on failure.
 4. Escape hatch: `git commit --no-verify` / `git push --no-verify`.
 
 ## Conventions
 
-- **Service-interface-first loop**: every feature = add a method to `ForgejoService` (`internal/shared/interface.go`) → implement on `forgejoImpl` (`internal/forgejo/service.go`) → `just mocks` → add a command in `commands/<group>` → test.
+- **Service-interface-first loop**: every feature = add a method to `ForgejoService` (`internal/shared/interface.go`) → implement on `forgejoImpl` (`internal/forgejo/service.go`) → `just go mocks` → add a command in `commands/<group>` → test.
 - **Mocks**: all test mocks are generated with `go.uber.org/mock` via `internal/mocks/generate.go`. **No hand-written mocks.**
 - **Output**: default JSON (LLM-friendly); `--output` supports `json|table|plain|csv|markdown|yaml|minimal` with `--fields` and `--color auto|always|never` on list commands. `OUTPUT_FORMAT` sets the default format.
 - **Shared package**: reusable flags, parsing, pagination, bulk, output helpers, and error suggestions live in `internal/shared`. Commands stay thin.
 - **Test files** are named after their source file (`abc.go` → `abc_test.go`).
-- **Scripts** are Nushell (`.nu`) only — create/use `.nu` scripts, not Python or bash (existing `.py` one-offs migrate via #104). nushell is pinned via mise (`ubi:nushell/nushell`).
+- **Scripts** are Nushell (`.nu`) only — create/use `.nu` scripts, not Python or bash. nushell is pinned via mise (`github:nushell/nushell`) and every `scripts/*.nu` is gated by lint-nu (`just lint`, pre-commit).
 
 ## Command surface
 
@@ -127,3 +134,44 @@ mulch sync                                                                     #
 
 Skip if no insight surfaced. Unrecorded learnings are lost; ritual filler records are also noise.
 <!-- mulch:end -->
+
+<!-- seeds:start -->
+## Issue Tracking (Seeds)
+<!-- seeds-onboard:v0.14.0 -->
+<!-- seeds-onboard-schema:7 -->
+
+This project uses [Seeds](https://github.com/denkhaus/seeds) v0.14.0 for git-native issue tracking.
+
+**At the start of every session**, run:
+```
+seeds prime
+```
+
+This injects session context: rules, command reference, and workflows. Pass `--format json|compact|markdown|plain|ids` on any command for agent-friendly output.
+
+**Quick reference:**
+- `seeds ready` — Find unblocked work
+- `seeds search <query>` — Full-text search across titles + descriptions
+- `seeds create --title "..." --type task --priority 2` — Create issue
+- `seeds update <id> --status in_progress` — Claim work
+- `seeds update <id> --append-description <text>` — Extend a seed's narrative (appends, never replaces)
+- `seeds close <id>` — Complete work
+- `seeds dep add <id> <depends-on>` — Add dependency between issues
+- `seeds sync` — Sync with git (run before pushing)
+
+### Planning
+Use `seeds plan` when work is large or ambiguous enough that an LLM benefits from structured decomposition. Submit spawns one child seed per step; `step.blocks` uses forward semantics (step i with `blocks: [j]` means step i blocks step j, and step j gets step i's id in its `blockedBy`).
+
+- `seeds plan templates` — List built-ins (`feature`, `bug`, `refactor`) plus custom templates
+- `seeds plan prompt <seed-id>` — Emit a structured prompt the LLM fills
+- `seeds plan submit <seed-id> --plan <file>` — Validate + spawn child seeds
+- `seeds plan show <pl-id>` — View sections, children, sub-plans
+- `seeds plan edit <id> [--name | --section <name> <text> | --step <i> --title/--priority/--type]` — In-place field edits; bumps revision
+- `seeds plan outcome <pl-id> --result success|partial|failure` — Record outcome (storage-only)
+- `seeds plan review <pl-id> --by <name>` — Record reviewer (informational)
+
+### Before You Finish
+1. Close completed issues: `seeds close <id>`
+2. File issues for remaining work: `seeds create --title "..."`
+3. Sync and push: `seeds sync && git push`
+<!-- seeds:end -->

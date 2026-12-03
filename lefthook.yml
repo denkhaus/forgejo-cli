@@ -1,6 +1,6 @@
 # lefthook.yml — local git hooks for forgejo-cli
 #
-# Activate once per clone:    just hooks-install   (requires lefthook on PATH)
+# Activate once per clone:    just bootstrap   (runs lefthook install; idempotent)
 # Bypass a hook (escape hatch): git commit --no-verify  |  git push --no-verify
 #
 # CI is the authoritative, non-bypassable quality gate. These hooks exist only
@@ -10,13 +10,15 @@ pre-commit:
   commands:
     fast-gate:
       glob: "*.go"          # skip the gate entirely when no Go files are staged
-      run: just check-fast  # go vet + non-mutating gofmt check (never rewrites files)
+      run: just lint check-fast  # go vet + non-mutating gofmt check (never rewrites files)
     secrets:
-      run: just leaks-staged  # go tool betterleaks (version pinned in go.mod) — no network: --validation=false
+      run: just secrets     # betterleaks over staged changes (pinned go.mod tool) — no network: --validation=false
+    lint-nu:
+      run: just lint        # lint every scripts/*.nu (parse errors, interpolated-string traps, NUL bytes, deprecated commands)
 
 pre-push:
   commands:
     lint:
-      run: just lint         # golangci-lint run — same lint CI runs; catch revive/linter failures before push
+      run: just lint go     # golangci-lint run — same lint CI runs; catch revive/linter failures before push
     unit-tests:
-      run: just test-unit   # go test -short ./...
+      run: just go unit-tests  # go test -short ./...
