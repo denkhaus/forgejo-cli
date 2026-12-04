@@ -30,7 +30,7 @@ forgejo login --url https://git.cluster.mirtuell.net --token <token>
 forgejo config test   # verify URL + token resolve
 ```
 
-Build and install the binary from this repo with `just build`.
+Build and install the binary from this repo with `just go build`.
 
 ## Conventions
 

@@ -15,7 +15,7 @@ Requires Go 1.25+ and (optionally) [`just`](https://github.com/casey/just).
 
 ```sh
 # Build + install to $GOBIN
-just build
+just go build
 
 # Or install directly:
 go install github.com/denkhaus/forgejo-cli/cmd/forgejo@latest
