@@ -47,6 +47,12 @@ type ForgejoService interface {
 	PinIssue(owner, repo string, index int64) error
 	UnpinIssue(owner, repo string, index int64) error
 
+	// Issue conversation locking — the server requires a lock reason (422
+	// without) and rejects re-locking a locked issue with 409; both surface
+	// as CLI errors (SDK-17.0.2).
+	LockIssue(owner, repo string, index int64, reason string) error
+	UnlockIssue(owner, repo string, index int64) error
+
 	// Milestone operations
 	ListMilestones(owner, repo string, opts forgejo_sdk.ListMilestoneOption) ([]*models.Milestone, error)
 	GetMilestone(owner, repo string, id int64) (*models.Milestone, error)
@@ -188,6 +194,16 @@ type ForgejoService interface {
 	// are what runs logs --job (W3) needs. The v16 route carries no pagination/
 	// filter params (SDK-bound), so large runs return all jobs in one page.
 	ListActionRunJobs(owner, repo string, runID int64) ([]*models.ActionRunJob, error)
+
+	// GetActionRunJob fetches a single job by its internal id (repo-scoped
+	// SDK-17.0.2 route), including the job's step list.
+	GetActionRunJob(owner, repo string, jobID int64) (*models.ActionRunJob, error)
+	// RerunActionRun re-runs a completed workflow run (by internal id);
+	// rerunning a pending/running run fails server-side with 400.
+	RerunActionRun(owner, repo string, runID int64) error
+	// RerunActionJob re-runs a completed job together with its dependents
+	// (by internal id); rerunning a pending/running job fails with 400.
+	RerunActionJob(owner, repo string, jobID int64) error
 
 	// GetActionRunLogs streams a ZIP of per-job logs for a workflow run (plan
 	// 0001 W3). The caller must close the returned reader.

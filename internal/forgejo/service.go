@@ -343,6 +343,16 @@ func (p *forgejoImpl) UnpinIssue(owner, repo string, index int64) error {
 	return err
 }
 
+func (p *forgejoImpl) LockIssue(owner, repo string, index int64, reason string) error {
+	_, err := p.client.LockIssue(owner, repo, index, models.IssueLockOption{Reason: reason})
+	return err
+}
+
+func (p *forgejoImpl) UnlockIssue(owner, repo string, index int64) error {
+	_, err := p.client.UnlockIssue(owner, repo, index)
+	return err
+}
+
 // Milestone operations
 
 func (p *forgejoImpl) ListMilestones(owner, repo string, opts forgejo_sdk.ListMilestoneOption) ([]*models.Milestone, error) {
@@ -650,6 +660,21 @@ func (p *forgejoImpl) DeleteActionRun(owner, repo string, runID int64) error {
 func (p *forgejoImpl) ListActionRunJobs(owner, repo string, runID int64) ([]*models.ActionRunJob, error) {
 	jobs, _, err := p.client.ListActionRunJobs(owner, repo, runID)
 	return jobs, err
+}
+
+func (p *forgejoImpl) GetActionRunJob(owner, repo string, jobID int64) (*models.ActionRunJob, error) {
+	job, _, err := p.client.GetActionRunJob(owner, repo, jobID)
+	return job, err
+}
+
+func (p *forgejoImpl) RerunActionRun(owner, repo string, runID int64) error {
+	_, err := p.client.RerunActionRun(owner, repo, runID)
+	return err
+}
+
+func (p *forgejoImpl) RerunActionJob(owner, repo string, jobID int64) error {
+	_, err := p.client.RerunActionJob(owner, repo, jobID)
+	return err
 }
 
 func (p *forgejoImpl) GetActionRunLogs(owner, repo string, runID int64) (io.ReadCloser, error) {

@@ -64,6 +64,9 @@ type OutputService interface {
 
 	// PrintActionRunView prints a single workflow run detail (format-aware).
 	PrintActionRunView(run shared.ActionRunViewResponse) error
+	// PrintActionRunJobView prints a single workflow job detail incl. steps
+	// (format-aware).
+	PrintActionRunJobView(job shared.ActionRunJobViewResponse) error
 
 	// PrintActionTasks prints a list of action tasks (format-aware).
 	PrintActionTasks(tasks []*models.ActionTask) error

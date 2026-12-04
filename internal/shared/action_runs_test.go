@@ -61,3 +61,37 @@ func TestMapActionRunsToListItems_SkipsNil(t *testing.T) {
 	assert.Equal(t, int64(1), items[0].Num)
 	assert.Equal(t, int64(2), items[1].Num)
 }
+
+func TestMapActionRunJobToView(t *testing.T) {
+	t.Run("maps job with steps", func(t *testing.T) {
+		job := &models.ActionRunJob{
+			ID:      5,
+			Name:    "build",
+			Status:  "success",
+			RunID:   42,
+			Attempt: 2,
+			HTMLURL: "https://example/actions/runs/42/job/5",
+			Steps: []*models.ActionRunJobStep{
+				{Number: 0, Name: "Set up job", Status: "success"},
+				nil, // skipped defensively
+				{Number: 1, Name: "checkout", Status: "success"},
+			},
+		}
+		v := MapActionRunJobToView(job)
+		assert.Equal(t, int64(5), v.ID)
+		assert.Equal(t, "build", v.Name)
+		assert.Equal(t, "success", v.Status)
+		assert.Equal(t, int64(42), v.RunID)
+		assert.Equal(t, int64(2), v.Attempt)
+		assert.Equal(t, "https://example/actions/runs/42/job/5", v.URL)
+		assert.Len(t, v.Steps, 2) // nil step skipped
+		assert.Equal(t, int64(0), v.Steps[0].Number)
+		assert.Equal(t, "Set up job", v.Steps[0].Name)
+		assert.Equal(t, "checkout", v.Steps[1].Name)
+	})
+
+	t.Run("nil job yields empty view", func(t *testing.T) {
+		v := MapActionRunJobToView(nil)
+		assert.Equal(t, ActionRunJobViewResponse{}, v)
+	})
+}

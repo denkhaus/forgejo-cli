@@ -13,7 +13,7 @@ import (
 func TestActionsCommand(t *testing.T) {
 	cmd := Command()
 	require.Equal(t, "actions", cmd.Name)
-	require.Len(t, cmd.Commands, 14)
+	require.Len(t, cmd.Commands, 15) // + job subgroup (SDK-17.0.2)
 
 	names := map[string]bool{}
 	for _, sub := range cmd.Commands {
