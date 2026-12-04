@@ -1,14 +1,16 @@
 # Ephemeral Forgejo instance for forgejo-cli integration tests.
 #
-# Matches the live instance version (15.0.3). Data lives in an anonymous volume
-# wiped by `docker compose down -v`, so every up->down cycle is a clean slate.
-# Config is supplied via FORGEJO__<section>__<key> env vars (see
-# research/forgejo-1503-provisioning.md, issue #35).
+# Matches the live instance version (17.0.2 — verified via /api/v1/version;
+# the earlier '15.0.3' pin was stale and lacked the 17-only routes the CLI
+# now surfaces: issue lock, actions job view, rerun). Data lives in an
+# anonymous volume wiped by `docker compose down -v`, so every up->down
+# cycle is a clean slate. Config is supplied via FORGEJO__<section>__<key>
+# env vars (see research/forgejo-1503-provisioning.md, issue #35).
 name: forgejo-cli-itest
 
 services:
   forgejo:
-    image: codeberg.org/forgejo/forgejo:15.0.3
+    image: codeberg.org/forgejo/forgejo:17.0.2
     environment:
       - USER_UID=1000
       - USER_GID=1000

@@ -66,10 +66,11 @@ func TestIssueLockUnlock(t *testing.T) {
 		defer resp.Body.Close()
 		require.Equal(t, http.StatusOK, resp.StatusCode)
 		var issue struct {
-			Locked bool `json:"locked"`
+			// the Forgejo API exposes the lock state as is_locked (not locked)
+			IsLocked bool `json:"is_locked"`
 		}
 		require.NoError(t, json.NewDecoder(resp.Body).Decode(&issue))
-		return issue.Locked
+		return issue.IsLocked
 	}
 
 	require.False(t, issueLocked(), "fresh issue must not be locked")
