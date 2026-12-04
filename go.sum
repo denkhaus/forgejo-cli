@@ -36,6 +36,8 @@ github.com/davidmz/go-pageant v1.0.2 h1:bPblRCh5jGU+Uptpz6LgMZGD5hJoOt7otgT454Wv
 github.com/davidmz/go-pageant v1.0.2/go.mod h1:P2EDDnMqIwG5Rrp05dTRITj9z2zpGcD9efWSkTNKLIE=
 github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.6.0-forgejo-16.0.2 h1:vLiZDBmJ2yYvUxq31Cp8N5nEGYRNmwJHyvWz+z9wU34=
 github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.6.0-forgejo-16.0.2/go.mod h1:QDibhTtsO4YJCAJUrxz3GCGU50xZy7a+svbe9dMP4n4=
+github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.7.0-forgejo-17.0.2 h1:cEaCfUoR7idFdCxJ0ITUYWUDzrwv8xBmSk5fpoKEeX8=
+github.com/denkhaus/forgejo-sdk/forgejo/v2 v2.7.0-forgejo-17.0.2/go.mod h1:QDibhTtsO4YJCAJUrxz3GCGU50xZy7a+svbe9dMP4n4=
 github.com/dlclark/regexp2 v1.11.5 h1:Q/sSnsKerHeCkc/jSTNq1oCm7KiVgUMZRDUoRu0JQZQ=
 github.com/dlclark/regexp2 v1.11.5/go.mod h1:DHkYz0B9wPfa6wondMfaivmHpzrQ3v9q8cnmRbL6yW8=
 github.com/dsnet/compress v0.0.2-0.20230904184137-39efe44ab707 h1:2tV76y6Q9BB+NEBasnqvs7e49aEBFI8ejC89PSnWH+4=

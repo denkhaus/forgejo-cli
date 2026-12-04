@@ -25,6 +25,7 @@ func runsCmd() *cli.Command {
 			runJobsCmd(),
 			runLogsCmd(),
 			runCancelCmd(),
+			runRerunCmd(),
 			runDeleteCmd(),
 			runArtifactsCmd(),
 		},
@@ -285,6 +286,46 @@ func doListActionRunJobs(out output.OutputService, svc shared.ForgejoService, ow
 		return err
 	}
 	return out.PrintActionRunJobs(jobs)
+}
+
+func runRerunCmd() *cli.Command {
+	return &cli.Command{
+		Name:      constants.Rerun,
+		Usage:     "Re-run a completed workflow run (by run-number; needs Forgejo 17+ on the server)",
+		ArgsUsage: "<run-number>",
+		Flags:     []cli.Flag{shared.RepoFlag},
+		Action:    runRerunAction,
+	}
+}
+
+func runRerunAction(ctx context.Context, cmd *cli.Command) error {
+	cmdCtx, err := shared.ParseCommandContext(cmd, true)
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
+	outputSvc := di.MustInvoke[output.OutputService](ctx)
+
+	if err := doRerunActionRun(outputSvc, forgejoSvc, cmdCtx.Owner, cmdCtx.Repo, cmdCtx.Index); err != nil {
+		return cli.Exit("", 1)
+	}
+	return nil
+}
+
+// doRerunActionRun re-runs a workflow run by run-number. Extracted for testing.
+// The server rejects rerunning a pending/running run with 400 ("may not be
+// completed") — surfaced as a regular CLI error via PrintError.
+func doRerunActionRun(out output.OutputService, svc shared.ForgejoService, owner, repo string, runNumber int64) error {
+	runID, err := shared.ResolveRunID(svc, owner, repo, runNumber)
+	if err != nil {
+		out.PrintError(err)
+		return err
+	}
+	if err := svc.RerunActionRun(owner, repo, runID); err != nil {
+		out.PrintError(err)
+		return err
+	}
+	return out.PrintSuccess(fmt.Sprintf("Re-running workflow run %d", runNumber))
 }
 
 // splitCSV splits a comma-separated string into trimmed, non-empty values.

@@ -27,6 +27,8 @@ func Command() *cli.Command {
 			MilestoneCmd(),
 			DeadlineCmd(),
 			PinCmd(),
+			LockCmd(),
+			UnlockCmd(),
 			BulkCmd(),
 		},
 	}

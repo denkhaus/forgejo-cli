@@ -302,6 +302,78 @@ func TestDoCancelActionRun(t *testing.T) {
 	}
 }
 
+func TestDoRerunActionRun(t *testing.T) {
+	tests := []struct {
+		name      string
+		setupMock func(*mocks.MockForgejoService)
+		wantErr   bool
+	}{
+		{
+			name: "successfully reruns run by run-number",
+			setupMock: func(m *mocks.MockForgejoService) {
+				// run-number 7 resolves to the run with DB id 42
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Cond(func(o forgejo_sdk.ListActionRunsOption) bool {
+					return o.RunNumber == 7
+				})).Return([]*models.ActionRun{{ID: 42, Index: 7}}, nil)
+				m.EXPECT().RerunActionRun("owner", "repo", int64(42)).Return(nil)
+			},
+			wantErr: false,
+		},
+		{
+			name: "returns error on list failure",
+			setupMock: func(m *mocks.MockForgejoService) {
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return(nil, errors.New("list failed"))
+			},
+			wantErr: true,
+		},
+		{
+			name: "returns error when run-number not found",
+			setupMock: func(m *mocks.MockForgejoService) {
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return([]*models.ActionRun{}, nil)
+			},
+			wantErr: true,
+		},
+		{
+			name: "surfaces the server's not-completed rejection",
+			setupMock: func(m *mocks.MockForgejoService) {
+				// a pending/running run is rejected with 400 by the server
+				m.EXPECT().ListActionRuns("owner", "repo", gomock.Any()).
+					Return([]*models.ActionRun{{ID: 42, Index: 7}}, nil)
+				m.EXPECT().RerunActionRun("owner", "repo", int64(42)).
+					Return(errors.New("bad request: run may not be completed"))
+			},
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			mockSvc := mocks.NewMockForgejoService(ctrl)
+			mockOut := mocks.NewMockOutputService(ctrl)
+
+			tt.setupMock(mockSvc)
+
+			if !tt.wantErr {
+				mockOut.EXPECT().PrintSuccess(gomock.Any()).Return(nil)
+			} else {
+				mockOut.EXPECT().PrintError(gomock.Any()).Return(nil)
+			}
+
+			err := doRerunActionRun(mockOut, mockSvc, "owner", "repo", 7)
+			if tt.wantErr {
+				require.Error(t, err)
+			} else {
+				require.NoError(t, err)
+			}
+		})
+	}
+}
+
 func TestDoDeleteActionRun(t *testing.T) {
 	tests := []struct {
 		name      string

@@ -83,6 +83,62 @@ func MapActionRunToListItem(run *models.ActionRun) ActionRunListItem {
 	return item
 }
 
+// ActionRunJobStepItem is one step of a workflow job (`actions job view`).
+// Number is the value the job-logs endpoint's ?step= filter accepts; 0 is the
+// "Set up job" head entry, the last index is "Complete job".
+type ActionRunJobStepItem struct {
+	Number  int64  `json:"number"`
+	Name    string `json:"name"`
+	Status  string `json:"status,omitempty"`
+	Started string `json:"started,omitempty"`
+	Stopped string `json:"stopped,omitempty"`
+}
+
+// ActionRunJobViewResponse is the detail view for `actions job view <job-id>`.
+type ActionRunJobViewResponse struct {
+	ID      int64                  `json:"id"`
+	Name    string                 `json:"name"`
+	Status  string                 `json:"status"`
+	RunID   int64                  `json:"run_id,omitempty"`
+	Attempt int64                  `json:"attempt,omitempty"`
+	URL     string                 `json:"url,omitempty"`
+	Steps   []ActionRunJobStepItem `json:"steps,omitempty"`
+}
+
+// MapActionRunJobToView converts a single SDK action run job to its detail
+// view, including the step list (SDK-17.0.2).
+func MapActionRunJobToView(job *models.ActionRunJob) ActionRunJobViewResponse {
+	if job == nil {
+		return ActionRunJobViewResponse{}
+	}
+	v := ActionRunJobViewResponse{
+		ID:      job.ID,
+		Name:    job.Name,
+		Status:  job.Status,
+		RunID:   job.RunID,
+		Attempt: job.Attempt,
+		URL:     job.HTMLURL,
+	}
+	for _, s := range job.Steps {
+		if s == nil {
+			continue
+		}
+		item := ActionRunJobStepItem{
+			Number: s.Number,
+			Name:   s.Name,
+			Status: s.Status,
+		}
+		if !s.Started.IsZero() {
+			item.Started = s.Started.String()
+		}
+		if !s.Stopped.IsZero() {
+			item.Stopped = s.Stopped.String()
+		}
+		v.Steps = append(v.Steps, item)
+	}
+	return v
+}
+
 // MapActionRunToView converts a single SDK action run to a detail view.
 func MapActionRunToView(run *models.ActionRun) ActionRunViewResponse {
 	if run == nil {

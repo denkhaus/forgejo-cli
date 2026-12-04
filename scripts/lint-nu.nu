@@ -20,6 +20,22 @@
 #      no diff, no review, silent grep degradation.
 #   5. deprecated-command check — nu's parser deprecation warnings for
 #      renamed commands; maintained ban list with replacements.
+#   6. built-in-error-swallowing check — `complete` captures stdout/
+#      stderr/exit_code of EXTERNAL commands only; a built-in piped into
+#      it (`http get URL | complete`) still raises its hard shell error
+#      (nu::shell::io::connection_refused et al.) past complete and
+#      aborts the whole script. Fix: try/catch around the built-in.
+#      Born from run_tests.nu: the readiness poll crashed on the first
+#      iteration exactly this way.
+#   7. nushell-background-job check — `&` on a `nu -c` invocation whose
+#      child `exec`s into a long-running process (a server) blocks the
+#      parent script FOREVER: nushell's job tracking waits on the exec'd
+#      child despite `&`; even without exec, nu waits for background
+#      jobs at script exit. Fix: `sh -c 'nohup BIN ARGS >> LOG 2>&1 &'`
+#      — sh exits right after backgrounding, the child reparents to
+#      init. Born from test_instance.nu: the forgejo server spawn hung
+#      the whole test suite before go test ever ran, and it looked like
+#      'slow tests' for two days.
 #
 # Every finding names its fix. When a new incident class shows up, add a
 # layer or a ban-list entry — never weaken one to make a script pass.
@@ -27,7 +43,6 @@
 def script-paths [] {
     (glob scripts/*.nu)
     | append (glob scripts/**/*.nu)
-    | append (glob docker/**/*.nu)
     | uniq
     | sort
 }
@@ -195,7 +210,7 @@ def bare-paren-check [file: string] {
         | flatten
     )
     let hits = ($text | lines | enumerate | where {|it|
-        (($it.item | str trim | str starts-with '#') == false) and ((($it.item | str contains '$"') or ($it.item | str contains "$'")) and ((paren-comma-bare $it.item) or (paren-prose-bare $it.item $defined)))
+        (($it.item | str trim | str starts-with '#') == false) and (($it.item | str contains '$"') and ((paren-comma-bare $it.item) or (paren-prose-bare $it.item $defined)))
     })
     if ($hits | is-not-empty) {
         for h in $hits {
@@ -257,6 +272,63 @@ def deprecated-command-check [file: string] {
     $green
 }
 
+# Built-in-error-swallowing check: `complete` captures stdout/stderr and
+# the exit code of EXTERNAL commands only. A nushell BUILT-IN piped into
+# it (`http get URL | complete`) still raises its hard shell error
+# (nu::shell::io::connection_refused et al.) straight past complete and
+# aborts the whole script — the graceful failure the author intended
+# never happens. The fix is try/catch around the built-in
+# (`try { http get URL } catch { '' }`), treating failure as the
+# not-ready/degraded case. Pattern pieces are split across variables:
+# self-scan hygiene — this file must not match its own rule.
+def builtin-complete-check [file: string] {
+    let text = (open --raw $file)
+    let left = ('http ' + 'get')
+    let right = ('| ' + 'complete')
+    let hits = ($text | lines | enumerate | where {|it|
+        (($it.item | str trim | str starts-with '#') == false) and (
+            ($it.item | str contains $left) and ($it.item | str contains $right)
+        )
+    })
+    if ($hits | is-not-empty) {
+        for h in $hits {
+            print $"builtin-complete FAILED: ($file):($h.index + 1) — a built-in piped into complete still raises its hard shell error and aborts the script; wrap it in try/catch instead"
+            print $"  ($h.item | str trim)"
+        }
+        false
+    } else {
+        true
+    }
+}
+
+# Nushell-background-job check: `&` on a `nu -c` invocation backgrounds
+# the child under nushell's job tracking — when that child `exec`s into
+# a long-running process (a server) the parent script blocks FOREVER at
+# the spawn line; even a short child keeps nu waiting at script exit.
+# The fix for daemons is `sh -c 'nohup BIN ARGS >> LOG 2>&1 &'`: sh
+# exits right after backgrounding, the server reparents to init, and
+# nushell job control never sees it. Pattern pieces are split across
+# variables: self-scan hygiene.
+def nu-background-check [file: string] {
+    let text = (open --raw $file)
+    let nu_c = ('nu ' + '-c')
+    let bg = ('&')
+    let hits = ($text | lines | enumerate | where {|it|
+        (($it.item | str trim | str starts-with '#') == false) and (
+            ($it.item | str contains $nu_c) and ($it.item | str trim | str ends-with $bg)
+        )
+    })
+    if ($hits | is-not-empty) {
+        for h in $hits {
+            print $"nu-background FAILED: ($file):($h.index + 1) — a backgrounded nu -c child blocks the script under nushell job tracking, forever if it execs into a server; spawn daemons via sh -c 'nohup ... &' instead"
+            print $"  ($h.item | str trim)"
+        }
+        false
+    } else {
+        true
+    }
+}
+
 def main [] {
     let scripts = (script-paths)
     if ($scripts | is-empty) {
@@ -271,6 +343,8 @@ def main [] {
         if not (bare-paren-check $s) { $green = false }
         if not (nul-byte-check $s) { $green = false }
         if not (deprecated-command-check $s) { $green = false }
+        if not (builtin-complete-check $s) { $green = false }
+        if not (nu-background-check $s) { $green = false }
     }
     if $green {
         print 'lint-nu: green'

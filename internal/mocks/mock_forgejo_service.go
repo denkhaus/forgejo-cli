@@ -916,6 +916,21 @@ func (mr *MockForgejoServiceMockRecorder) GetActionRun(owner, repo, runID any) *
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetActionRun", reflect.TypeOf((*MockForgejoService)(nil).GetActionRun), owner, repo, runID)
 }
 
+// GetActionRunJob mocks base method.
+func (m *MockForgejoService) GetActionRunJob(owner, repo string, jobID int64) (*models.ActionRunJob, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetActionRunJob", owner, repo, jobID)
+	ret0, _ := ret[0].(*models.ActionRunJob)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetActionRunJob indicates an expected call of GetActionRunJob.
+func (mr *MockForgejoServiceMockRecorder) GetActionRunJob(owner, repo, jobID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetActionRunJob", reflect.TypeOf((*MockForgejoService)(nil).GetActionRunJob), owner, repo, jobID)
+}
+
 // GetActionRunLogs mocks base method.
 func (m *MockForgejoService) GetActionRunLogs(owner, repo string, runID int64) (io.ReadCloser, error) {
 	m.ctrl.T.Helper()
@@ -1951,6 +1966,20 @@ func (mr *MockForgejoServiceMockRecorder) ListWikiPages(owner, repo, opts any) *
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListWikiPages", reflect.TypeOf((*MockForgejoService)(nil).ListWikiPages), owner, repo, opts)
 }
 
+// LockIssue mocks base method.
+func (m *MockForgejoService) LockIssue(owner, repo string, index int64, reason string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LockIssue", owner, repo, index, reason)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// LockIssue indicates an expected call of LockIssue.
+func (mr *MockForgejoServiceMockRecorder) LockIssue(owner, repo, index, reason any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LockIssue", reflect.TypeOf((*MockForgejoService)(nil).LockIssue), owner, repo, index, reason)
+}
+
 // MergePullRequest mocks base method.
 func (m *MockForgejoService) MergePullRequest(owner, repo string, index int64, opts forgejo.MergePullRequestOption) (bool, error) {
 	m.ctrl.T.Helper()
@@ -2049,6 +2078,34 @@ func (m *MockForgejoService) ReplaceIssueLabels(owner, repo string, index int64,
 func (mr *MockForgejoServiceMockRecorder) ReplaceIssueLabels(owner, repo, index, opts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReplaceIssueLabels", reflect.TypeOf((*MockForgejoService)(nil).ReplaceIssueLabels), owner, repo, index, opts)
+}
+
+// RerunActionJob mocks base method.
+func (m *MockForgejoService) RerunActionJob(owner, repo string, jobID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RerunActionJob", owner, repo, jobID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RerunActionJob indicates an expected call of RerunActionJob.
+func (mr *MockForgejoServiceMockRecorder) RerunActionJob(owner, repo, jobID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RerunActionJob", reflect.TypeOf((*MockForgejoService)(nil).RerunActionJob), owner, repo, jobID)
+}
+
+// RerunActionRun mocks base method.
+func (m *MockForgejoService) RerunActionRun(owner, repo string, runID int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RerunActionRun", owner, repo, runID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RerunActionRun indicates an expected call of RerunActionRun.
+func (mr *MockForgejoServiceMockRecorder) RerunActionRun(owner, repo, runID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RerunActionRun", reflect.TypeOf((*MockForgejoService)(nil).RerunActionRun), owner, repo, runID)
 }
 
 // RunCronTask mocks base method.
@@ -2208,6 +2265,20 @@ func (m *MockForgejoService) UnfollowUser(target string) error {
 func (mr *MockForgejoServiceMockRecorder) UnfollowUser(target any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UnfollowUser", reflect.TypeOf((*MockForgejoService)(nil).UnfollowUser), target)
+}
+
+// UnlockIssue mocks base method.
+func (m *MockForgejoService) UnlockIssue(owner, repo string, index int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UnlockIssue", owner, repo, index)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UnlockIssue indicates an expected call of UnlockIssue.
+func (mr *MockForgejoServiceMockRecorder) UnlockIssue(owner, repo, index any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UnlockIssue", reflect.TypeOf((*MockForgejoService)(nil).UnlockIssue), owner, repo, index)
 }
 
 // UnpinIssue mocks base method.
