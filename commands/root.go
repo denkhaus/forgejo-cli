@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/denkhaus/forgejo-cli/commands/actions"
@@ -29,8 +30,40 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-// version is set at build time via -ldflags
+// version is set at build time via -ldflags. When unset (plain `go
+// install <module>@<version>`), it falls back to the module version the
+// toolchain embeds in the build info.
 var version = "dev"
+
+func init() {
+	if info, ok := debug.ReadBuildInfo(); ok {
+		if v, found := moduleVersionFrom(info); found {
+			version = v
+		}
+	}
+}
+
+// moduleVersion reports the concrete module version embedded in the
+// current binary's build info. Local source builds carry "(devel)" —
+// reported as absent so they keep the "dev" default.
+func moduleVersion() (string, bool) {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return "", false
+	}
+	return moduleVersionFrom(info)
+}
+
+// moduleVersionFrom extracts the concrete main-module version from a
+// build info: present for `go install <module>@<version>` builds, absent
+// for local source builds ("(devel)" or empty).
+func moduleVersionFrom(info *debug.BuildInfo) (string, bool) {
+	v := info.Main.Version
+	if v == "" || v == "(devel)" {
+		return "", false
+	}
+	return v, true
+}
 
 // Execute runs the CLI application.
 func Execute() error {
