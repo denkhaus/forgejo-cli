@@ -6,6 +6,7 @@ import (
 
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
 	"github.com/denkhaus/forgejo-cli/internal/shared"
+	"github.com/denkhaus/forgejo-cli/internal/testutil"
 	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/mock/gomock"
@@ -218,17 +219,8 @@ func TestResolveLabelRefFromLabelsOrRepo(t *testing.T) {
 // and removes are resolved against every resource's current labels BEFORE any
 // mutation, so an unknown remove ref aborts the whole batch with zero changes.
 func TestPerformBatchLabels(t *testing.T) {
-	// fetchIssues wraps svc.GetIssue so the helper's fetchLabels closure maps to
-	// an expected GetIssue call per index.
-	fetchIssues := func(svc *mocks.MockForgejoService) func(int64) ([]*models.Label, error) {
-		return func(index int64) ([]*models.Label, error) {
-			iss, err := svc.GetIssue("owner", "repo", index)
-			if err != nil {
-				return nil, err
-			}
-			return iss.Labels, nil
-		}
-	}
+	// Each fetchLabels call maps to one expected GetIssue call per index.
+	fetchIssues := testutil.FetchIssueLabels
 
 	t.Run("multi-index add+remove happy path", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
