@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/denkhaus/forgejo-cli/internal/constants"
@@ -20,30 +19,8 @@ func LabelCmd() *cli.Command {
 		Usage:     "Manage labels on an issue",
 		Aliases:   []string{"labels"},
 		ArgsUsage: "<issue-numbers>",
-		Flags: []cli.Flag{
-			shared.RepoFlag,
-			&cli.StringFlag{
-				Name:  "add",
-				Usage: "Labels to add (comma-separated, by name or ID)",
-			},
-			&cli.StringFlag{
-				Name:  "remove",
-				Usage: "Labels to remove (comma-separated, by name or ID); a label in both --add and --remove ends up removed",
-			},
-			&cli.StringFlag{
-				Name:  "set",
-				Usage: "Replace all labels (comma-separated, by name or ID)",
-			},
-			&cli.StringFlag{
-				Name:  "from",
-				Usage: "Label to remove in atomic transition (use with --to)",
-			},
-			&cli.StringFlag{
-				Name:  "to",
-				Usage: "Label to add in atomic transition (use with --from)",
-			},
-		},
-		Action: labelAction,
+		Flags:     shared.LabelFlags(),
+		Action:    labelAction,
 	}
 }
 
@@ -61,33 +38,25 @@ func labelAction(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err.Error(), 1)
 	}
 
+	// The action flags are validated as one operation before anything touches
+	// the server (#160): --from/--to belong together and may carry extra
+	// --add/--remove labels, --set excludes every other action flag.
+	action, err := shared.ParseLabelAction(cmd)
+	if err != nil {
+		return cli.Exit(err.Error(), 1)
+	}
+
 	forgejoSvc := di.MustInvoke[shared.ForgejoService](ctx)
 	outputSvc := di.MustInvoke[output.OutputService](ctx)
 
-	// Set labels (replace all)
-	if setLabels := cmd.String("set"); setLabels != "" {
-		labels := strings.Split(setLabels, ",")
-		return performSetLabels(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, labels, forgejoSvc, outputSvc)
+	switch action.Kind {
+	case shared.LabelActionSet:
+		return performSetLabels(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, strings.Split(action.Set, ","), forgejoSvc, outputSvc)
+	case shared.LabelActionTransition:
+		return performLabelTransition(indexes, cmdCtx.Owner, cmdCtx.Repo, action, forgejoSvc, outputSvc)
+	default:
+		return performBatchLabels(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, action.Add, action.Remove, forgejoSvc, outputSvc)
 	}
-
-	// Atomic transition: --from X --to Y
-	if fromLabel := cmd.String("from"); fromLabel != "" {
-		toLabel := strings.TrimSpace(cmd.String("to"))
-		if toLabel == "" {
-			return cli.Exit("--to is required when using --from", 1)
-		}
-		return performAtomicTransition(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, fromLabel, toLabel, forgejoSvc, outputSvc)
-	}
-
-	// Add and/or remove labels (batch operation)
-	addLabels := cmd.String("add")
-	removeLabels := cmd.String("remove")
-
-	if addLabels == "" && removeLabels == "" {
-		return cli.Exit("no label action specified (use --add, --remove, --set, or --from/--to)", 1)
-	}
-
-	return performBatchLabels(cmd, indexes, cmdCtx.Owner, cmdCtx.Repo, addLabels, removeLabels, forgejoSvc, outputSvc)
 }
 
 // performSetLabels replaces all labels on each issue with the given set.
@@ -120,59 +89,30 @@ func performSetLabels(_ *cli.Command, indexes []int64, owner, repo string, label
 	return outputSvc.Print(results)
 }
 
-// performAtomicTransition performs atomic label transition (--from X --to Y):
-// remove --from, add --to. --to is validated+resolved up front so an unknown name
-// hard-fails instead of being silently dropped while --from is removed (#69/#70).
-// Existing labels are kept by ID (preserves org-scoped labels).
-func performAtomicTransition(_ *cli.Command, indexes []int64, owner, repo, fromLabel, toLabel string, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
-	toIDs, err := shared.ResolveLabelIDs(owner, repo, []string{toLabel}, forgejoSvc)
+// performLabelTransition runs the --from/--to transition, with optional extra
+// --add/--remove labels, on each issue in one replacement per issue.
+// Delegates to shared.PerformLabelTransition, which hard-fails before any
+// mutation when --from is unknown or not on an issue (#160).
+func performLabelTransition(indexes []int64, owner, repo string, action *shared.LabelAction, forgejoSvc shared.ForgejoService, outputSvc output.OutputService) error {
+	responses, err := shared.PerformLabelTransition(
+		indexes, owner, repo, action.From, action.To,
+		shared.ParseIDList(action.Add), shared.ParseIDList(action.Remove),
+		func(index int64) ([]*models.Label, error) {
+			issue, ferr := forgejoSvc.GetIssue(owner, repo, index)
+			if ferr != nil {
+				return nil, ferr
+			}
+			return issue.Labels, nil
+		},
+		forgejoSvc,
+		output.FieldSuccess,
+		"issue",
+	)
 	if err != nil {
 		outputSvc.PrintError(err)
 		return cli.Exit("", 1)
 	}
-	if len(toIDs) == 0 {
-		outputSvc.PrintError(fmt.Errorf("--to label is required"))
-		return cli.Exit("", 1)
-	}
-	toID := toIDs[0]
-
-	results := make([]shared.LabelOperationResponse, 0, len(indexes))
-	for _, index := range indexes {
-		issue, err := forgejoSvc.GetIssue(owner, repo, index)
-		if err != nil {
-			outputSvc.PrintError(err)
-			return cli.Exit("", 1)
-		}
-
-		// Keep current labels (by ID) except --from; add --to by ID.
-		newIDs := make([]int64, 0, len(issue.Labels)+1)
-		for _, l := range issue.Labels {
-			if !strings.EqualFold(l.Name, fromLabel) {
-				newIDs = append(newIDs, l.ID)
-			}
-		}
-		newIDs = append(newIDs, toID)
-
-		result, err := forgejoSvc.ReplaceIssueLabels(owner, repo, index, models.IssueLabelsOption{
-			Labels: shared.ToAny(newIDs),
-		})
-		if err != nil {
-			outputSvc.PrintError(err)
-			return cli.Exit("", 1)
-		}
-
-		results = append(results, shared.LabelOperationResponse{
-			Status:  output.FieldSuccess,
-			Action:  "transition",
-			From:    fromLabel,
-			To:      toLabel,
-			Num:     index,
-			Labels:  shared.Labels2LabelNames(result),
-			Message: fmt.Sprintf("Transitioned label from '%s' to '%s'", fromLabel, toLabel),
-		})
-	}
-
-	return outputSvc.Print(results)
+	return outputSvc.Print(responses)
 }
 
 // performBatchLabels performs batch add/remove label operations across one or

@@ -6,10 +6,13 @@ import (
 	"time"
 
 	"github.com/denkhaus/forgejo-cli/internal/mocks"
+	"github.com/denkhaus/forgejo-cli/internal/output"
+	"github.com/denkhaus/forgejo-cli/internal/shared"
 	"github.com/denkhaus/forgejo-cli/internal/testutil"
 	"github.com/denkhaus/forgejo-sdk/forgejo/v2/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/urfave/cli/v3"
 	"go.uber.org/mock/gomock"
 )
 
@@ -272,10 +275,10 @@ func TestPerformBatchLabels_MultiIndex(t *testing.T) {
 	})
 }
 
-// --- performAtomicTransition (--from X --to Y) ---
+// --- performLabelTransition (--from X --to Y, with optional --add/--remove) ---
 
-func TestPerformAtomicTransition(t *testing.T) {
-	t.Run("resolves --to and transitions from in-review to ready-to-merge", func(t *testing.T) {
+func TestPerformLabelTransition(t *testing.T) {
+	t.Run("prints the shared transition result", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
@@ -286,51 +289,124 @@ func TestPerformAtomicTransition(t *testing.T) {
 			Return(&models.PullRequest{Labels: testutil.Lbls(testutil.Lbl(1, "in-review"), testutil.Lbl(2, "bug"))}, nil)
 		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
 			Return(testutil.Lbls(testutil.Lbl(2, "bug"), testutil.Lbl(3, "ready-to-merge")), nil)
-		out.EXPECT().Print(gomock.Any()).Return(nil)
+		out.EXPECT().Print(gomock.Any()).DoAndReturn(func(v any) error {
+			results, ok := v.([]shared.LabelOperationResponse)
+			require.True(t, ok, "Print must receive the transition results, got %T", v)
+			require.Len(t, results, 1)
+			assert.Equal(t, shared.LabelOperationResponse{
+				Status:  output.FieldSuccess,
+				Action:  "transition",
+				Num:     42,
+				Labels:  []string{"bug", "ready-to-merge"},
+				From:    "in-review",
+				To:      "ready-to-merge",
+				Message: "Transitioned label from 'in-review' to 'ready-to-merge'",
+			}, results[0])
+			return nil
+		})
 
-		assert.NoError(t, performAtomicTransition(nil, []int64{42}, "owner", "repo", "in-review", "ready-to-merge", svc, out))
+		action := &shared.LabelAction{Kind: shared.LabelActionTransition, From: "in-review", To: "ready-to-merge"}
+		assert.NoError(t, performLabelTransition([]int64{42}, "owner", "repo", action, svc, out))
 	})
 
-	t.Run("propagates GetPullRequest error (--to resolves first)", func(t *testing.T) {
+	t.Run("reports a missing --from and exits 1 without a mutation (#160)", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		svc := mocks.NewMockForgejoService(ctrl)
 		out := mocks.NewMockOutputService(ctrl)
 
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(9, "b")), nil)
-		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(nil, assert.AnError)
-		out.EXPECT().PrintError(assert.AnError).Return(nil)
-
-		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "a", "b", svc, out)
-		assert.Error(t, err)
-	})
-
-	t.Run("unknown --to hard-fails before any mutation (#69)", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		svc := mocks.NewMockForgejoService(ctrl)
-		out := mocks.NewMockOutputService(ctrl)
-
-		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(testutil.Lbl(1, "bug")), nil)
-		// GetPullRequest and ReplaceIssueLabels intentionally NOT expected.
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).AnyTimes().
+			Return(testutil.Lbls(testutil.Lbl(1, "in-review"), testutil.Lbl(3, "ready-to-merge")), nil)
+		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).
+			Return(&models.PullRequest{Labels: testutil.Lbls(testutil.Lbl(2, "bug"))}, nil)
+		// ReplaceIssueLabels is intentionally NOT expected.
 		reported := testutil.CaptureReported(t, out)
 
-		err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "bug", "ghost", svc, out)
+		action := &shared.LabelAction{Kind: shared.LabelActionTransition, From: "in-review", To: "ready-to-merge"}
+		err := performLabelTransition([]int64{42}, "owner", "repo", action, svc, out)
 		require.Error(t, err)
-		assert.Contains(t, reported().Error(), "ghost")
+		assert.Contains(t, reported().Error(), "is not on PR 42")
 	})
 }
 
-func TestPerformAtomicTransition_WhitespaceTo(t *testing.T) {
-	// A whitespace-only --to must error (not panic on toIDs[0]); labelAction
-	// trim-checks it, and performAtomicTransition guards len(toIDs)==0 as defense.
-	ctrl := gomock.NewController(t)
-	svc := mocks.NewMockForgejoService(ctrl)
-	out := mocks.NewMockOutputService(ctrl)
+// --- labelAction (flag validation + dispatch) ---
 
-	reported := testutil.CaptureReported(t, out)
+// runLabelAction runs the real command end-to-end against mock services.
+func runLabelAction(svc *mocks.MockForgejoService, out *mocks.MockOutputService, args ...string) error {
+	return testutil.RunAsSubcommand(testutil.InjectorContext(svc, out), LabelCmd(), append([]string{"42", "--repo", "owner/repo"}, args...)...)
+}
 
-	err := performAtomicTransition(nil, []int64{42}, "owner", "repo", "bug", "   ", svc, out)
-	require.Error(t, err)
-	require.Error(t, reported())
+// TestLabelAction_Validation drives the real command: every invalid flag
+// combination exits 1 with its message before any service call.
+func TestLabelAction_Validation(t *testing.T) {
+	for _, tc := range testutil.InvalidLabelActions() {
+		t.Run(tc.Name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			// No expectations: any service call fails the test.
+			svc := mocks.NewMockForgejoService(ctrl)
+			out := mocks.NewMockOutputService(ctrl)
+
+			err := runLabelAction(svc, out, tc.Args...)
+			require.ErrorContains(t, err, tc.WantErr)
+			var exitErr cli.ExitCoder
+			require.ErrorAs(t, err, &exitErr)
+			assert.Equal(t, 1, exitErr.ExitCode())
+		})
+	}
+}
+
+// TestLabelAction_Dispatch maps each validated operation to the service calls
+// it must produce.
+func TestLabelAction_Dispatch(t *testing.T) {
+	inReview := testutil.Lbl(1, "in-review")
+	wontfix := testutil.Lbl(2, "wontfix")
+	readyToMerge := testutil.Lbl(3, "ready-to-merge")
+	bug := testutil.Lbl(4, "bug")
+
+	t.Run("transition with extra --add/--remove", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).
+			Return(testutil.Lbls(inReview, wontfix, readyToMerge, bug), nil)
+		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).
+			Return(&models.PullRequest{Labels: testutil.Lbls(inReview, wontfix)}, nil)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).
+			DoAndReturn(func(_, _ string, _ int64, o models.IssueLabelsOption) ([]*models.Label, error) {
+				assert.Equal(t, []int64{3, 4}, testutil.ToInt64s(o.Labels))
+				return testutil.Lbls(readyToMerge, bug), nil
+			})
+		out.EXPECT().Print(gomock.Any()).Return(nil)
+
+		require.NoError(t, runLabelAction(svc, out, "--from", "in-review", "--to", "ready-to-merge", "--add", "bug", "--remove", "wontfix"))
+	})
+
+	t.Run("set", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(bug), nil)
+		svc.EXPECT().ReplaceIssueLabels("owner", "repo", int64(42), gomock.Any()).Return(testutil.Lbls(bug), nil)
+		out.EXPECT().Print(gomock.Any()).Return(nil)
+
+		require.NoError(t, runLabelAction(svc, out, "--set", "bug"))
+	})
+
+	t.Run("add and remove", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		svc := mocks.NewMockForgejoService(ctrl)
+		out := mocks.NewMockOutputService(ctrl)
+
+		svc.EXPECT().ListRepoLabels("owner", "repo", gomock.Any()).Return(testutil.Lbls(wontfix, bug), nil)
+		svc.EXPECT().GetPullRequest("owner", "repo", int64(42)).
+			Return(&models.PullRequest{Labels: testutil.Lbls(wontfix)}, nil)
+		svc.EXPECT().AddIssueLabels("owner", "repo", int64(42), gomock.Any()).Return(testutil.Lbls(wontfix, bug), nil)
+		svc.EXPECT().RemoveIssueLabel("owner", "repo", int64(42), int64(2)).Return(nil)
+		out.EXPECT().Print(gomock.Any()).Return(nil)
+
+		require.NoError(t, runLabelAction(svc, out, "--add", "bug", "--remove", "wontfix"))
+	})
 }
 
 func TestLabelCmd(t *testing.T) {

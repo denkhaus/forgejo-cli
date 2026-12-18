@@ -136,13 +136,7 @@ func PerformBatchLabels(
 		return nil, err
 	}
 
-	// Trim remove refs once.
-	removeRefs := make([]string, 0, len(removeLabels))
-	for _, r := range removeLabels {
-		if r = strings.TrimSpace(r); r != "" {
-			removeRefs = append(removeRefs, r)
-		}
-	}
+	removeRefs := trimLabelRefs(removeLabels)
 	hasAdd := len(addIDs) > 0
 	hasRemove := len(removeRefs) > 0
 
@@ -164,28 +158,11 @@ func PerformBatchLabels(
 		}
 		plan[i].current = current
 
-		rids := make([]int64, 0, len(removeRefs))
-		seenID := make(map[int64]bool, len(removeRefs))
-		for _, ref := range removeRefs {
-			id, rerr := ResolveLabelRefFromLabelsOrRepo(owner, repo, ref, current, svc)
-			if rerr != nil {
-				if !seenUnknown[ref] {
-					seenUnknown[ref] = true
-					unknown = append(unknown, ref)
-				}
-				continue
-			}
-			// Dedup resolved IDs per resource: equivalent refs ("wontfix" and its
-			// numeric ID "2", or a name repeated) must not call RemoveIssueLabel
-			// twice — a non-idempotent DELETE would error mid-apply and break the
-			// batch's atomicity (#91).
-			if seenID[id] {
-				continue
-			}
-			seenID[id] = true
-			rids = append(rids, id)
-		}
+		rids, unresolved := resolveRemoveRefs(owner, repo, removeRefs, current, svc)
 		plan[i].removeIDs = rids
+		for _, ref := range unresolved {
+			unknown = appendUnknown(unknown, seenUnknown, ref)
+		}
 	}
 	if len(unknown) > 0 {
 		return nil, fmt.Errorf("label(s) not found: %s", strings.Join(unknown, ", "))
@@ -242,4 +219,47 @@ func PerformBatchLabels(
 		results = append(results, result)
 	}
 	return results, nil
+}
+
+// trimLabelRefs drops empty entries and surrounding whitespace from label refs.
+func trimLabelRefs(refs []string) []string {
+	trimmed := make([]string, 0, len(refs))
+	for _, ref := range refs {
+		if ref = strings.TrimSpace(ref); ref != "" {
+			trimmed = append(trimmed, ref)
+		}
+	}
+	return trimmed
+}
+
+// resolveRemoveRefs resolves every --remove ref against a resource's current
+// labels (ResolveLabelRefFromLabelsOrRepo). It returns the distinct label IDs
+// to drop and the refs that resolved nowhere. Equivalent refs ("wontfix" and
+// its numeric ID "2", or a name repeated) collapse to one ID, so the apply
+// phase never issues a non-idempotent DELETE twice (#91).
+func resolveRemoveRefs(owner, repo string, refs []string, current []*models.Label, svc ForgejoService) (removeIDs []int64, unknown []string) {
+	removeIDs = make([]int64, 0, len(refs))
+	seenID := make(map[int64]bool, len(refs))
+	for _, ref := range refs {
+		id, err := ResolveLabelRefFromLabelsOrRepo(owner, repo, ref, current, svc)
+		if err != nil {
+			unknown = append(unknown, ref)
+			continue
+		}
+		if seenID[id] {
+			continue
+		}
+		seenID[id] = true
+		removeIDs = append(removeIDs, id)
+	}
+	return removeIDs, unknown
+}
+
+// appendUnknown adds ref to unknown unless seen already collected it.
+func appendUnknown(unknown []string, seen map[string]bool, ref string) []string {
+	if seen[ref] {
+		return unknown
+	}
+	seen[ref] = true
+	return append(unknown, ref)
 }
