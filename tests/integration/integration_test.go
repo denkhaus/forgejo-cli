@@ -241,6 +241,12 @@ func TestFullLifecycle(t *testing.T) {
 			branch := ParseJSON[BranchResponse](t, output)
 			require.Equal(t, branchName, branch.Name)
 			t.Logf("Created branch: %s", branchName)
+
+			// Give the branch a real commit: `branch create` forks main
+			// without changes, and Forgejo refuses to merge a PR with an
+			// empty diff (405 "Please try again later"). See #163.
+			require.NoError(t, fixture.CommitFileToBranch(ctx, "feature.txt", "feature content for merge test\n", branchName),
+				"Failed to commit feature file to branch")
 		})
 
 		t.Run("create_pr", func(t *testing.T) {
