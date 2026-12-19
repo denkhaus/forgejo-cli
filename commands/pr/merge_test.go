@@ -223,6 +223,23 @@ func TestDoMerge(t *testing.T) {
 			expectError: true,
 		},
 		{
+			name:         "server rejects merge without error (branch protection)",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: true,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				// (false, nil) = the server answered with a non-200
+				// verdict, e.g. unmet branch protection. No error.
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(false, nil)
+				// DeleteBranch must NOT be called for a rejected merge.
+			},
+			expectError: true,
+		},
+		{
 			name:         "get PR fails",
 			comment:      "",
 			squash:       false,

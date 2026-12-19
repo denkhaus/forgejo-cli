@@ -119,9 +119,19 @@ func doMerge(outputSvc output.OutputService, forgejoSvc shared.ForgejoService, o
 		opts.Message = commitMessage
 	}
 
-	_, err = forgejoSvc.MergePullRequest(owner, repo, index, opts)
+	merged, err := forgejoSvc.MergePullRequest(owner, repo, index, opts)
 	if err != nil {
 		_ = outputSvc.PrintError(err)
+		return cli.Exit("", 1)
+	}
+
+	// The SDK reports the server verdict via merged (HTTP 200 vs any
+	// other status) and leaves err nil for rejections such as unmet
+	// branch protection. A false verdict means nothing was merged —
+	// fail loudly and skip side effects like branch deletion.
+	if !merged {
+		rejected := fmt.Errorf("the server did not merge PR #%d — check branch protection rules (approvals, status checks) and that the PR is still open", index)
+		_ = outputSvc.PrintError(rejected)
 		return cli.Exit("", 1)
 	}
 
