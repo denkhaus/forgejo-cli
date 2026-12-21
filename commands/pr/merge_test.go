@@ -223,6 +223,66 @@ func TestDoMerge(t *testing.T) {
 			expectError: true,
 		},
 		{
+			name:         "server rejects merge persistently (branch protection)",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: true,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				// (false, nil) = non-200 verdict, no error — e.g. unmet
+				// branch protection. The verification loop re-reads the
+				// PR after every attempt; it stays unmerged.
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil).Times(mergeRetryAttempts + 1)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(false, nil).Times(mergeRetryAttempts)
+				// DeleteBranch must NOT be called for a rejected merge.
+			},
+			expectError: true,
+		},
+		{
+			name:         "non-200 verdict but server merged the PR anyway",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: true,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(false, nil)
+				mergedPR := &models.PullRequest{
+					Index:     42,
+					State:     StateType(constants.StateClosed),
+					Mergeable: true,
+					HasMerged: true,
+					Head:      &models.PRBranchInfo{Ref: "feature-branch"},
+				}
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(mergedPR, nil)
+				m.EXPECT().DeleteBranch("owner", "repo", "feature-branch").Return(nil)
+			},
+			expectError: false,
+		},
+		{
+			name:         "transient non-200 verdict, retry succeeds",
+			comment:      "",
+			squash:       false,
+			rebase:       false,
+			commitMsg:    "",
+			deleteBranch: false,
+			force:        true,
+			setupMock: func(m *mocks.MockForgejoService, pr *models.PullRequest) {
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				// First attempt: mergeability still computing (405).
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(false, nil)
+				// Verification: still unmerged.
+				m.EXPECT().GetPullRequest("owner", "repo", int64(42)).Return(pr, nil)
+				// Second attempt: the check completed, merge goes through.
+				m.EXPECT().MergePullRequest("owner", "repo", int64(42), gomock.Any()).Return(true, nil)
+			},
+			expectError: false,
+		},
+		{
 			name:         "get PR fails",
 			comment:      "",
 			squash:       false,

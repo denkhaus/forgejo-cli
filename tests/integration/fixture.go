@@ -5,6 +5,7 @@ package integration
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -198,6 +199,59 @@ func (f *TestFixture) InitializeRepo(ctx context.Context) error {
 	body := map[string]interface{}{
 		"message": "Initial commit",
 		"content": content,
+	}
+	bodyBytes, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("marshaling file body: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, apiURL, bytes.NewReader(bodyBytes))
+	if err != nil {
+		return fmt.Errorf("creating file request: %w", err)
+	}
+	req.Header.Set("Authorization", "token "+forgejoToken)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("creating file: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
+		bodyBytes, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("creating file: unexpected status %d, body: %s", resp.StatusCode, string(bodyBytes))
+	}
+
+	return nil
+}
+
+// CommitFileToBranch creates a file on the given branch via the contents
+// API, producing a real commit. The merge_pr phase needs a PR with a
+// non-empty diff: Forgejo refuses to merge empty PRs with 405 "Please
+// try again later", and a branch created with `branch create` alone
+// carries no changes.
+func (f *TestFixture) CommitFileToBranch(ctx context.Context, path, content, branch string) error {
+	forgejoURL := os.Getenv("FORGEJO_URL")
+	forgejoToken := os.Getenv("FORGEJO_TOKEN")
+
+	repoRef := f.env["FORGEJO_REPO"]
+	if repoRef == "" {
+		return fmt.Errorf("FORGEJO_REPO not set in fixture")
+	}
+
+	owner, repo, err := parseRepoRef(repoRef)
+	if err != nil {
+		return err
+	}
+
+	apiURL := fmt.Sprintf("%s/api/v1/repos/%s/%s/contents/%s", forgejoURL, owner, repo, path)
+
+	body := map[string]interface{}{
+		"message": "add " + path + " for PR merge test",
+		"content": base64.StdEncoding.EncodeToString([]byte(content)),
+		"branch":  branch,
 	}
 	bodyBytes, err := json.Marshal(body)
 	if err != nil {
